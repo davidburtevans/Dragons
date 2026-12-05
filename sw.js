@@ -1,9 +1,9 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v17';
+var APP = 'ddd-app-v19';
 var TILES = 'ddd-tiles-v1';
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
-  './lib/leaflet.js', './lib/leaflet.css', './lib/qrcode.js', './lib/dragons.js',
+  './lib/leaflet.js', './lib/leaflet.css', './lib/qrcode.js', './lib/dragons.js', './lib/wmm.js',
   './lib/fonts/uncial.woff2', './lib/icons/bog.png', './lib/icons/web.png', './lib/icons/mist.png', './lib/icons/spider.png', './lib/icons/wight.png', './lib/icons/cactus.png', './lib/icons/bog-map.png', './lib/icons/web-map.png', './lib/icons/mist-map.png', './lib/icons/spider-map.png', './lib/icons/wight-map.png', './lib/icons/cactus-map.png', './lib/fonts/fell.woff2', './lib/fonts/fell-italic.woff2'];
 var TILE_HOSTS = ['basemap.nationalmap.gov', 'elevation.nationalmap.gov'];
 

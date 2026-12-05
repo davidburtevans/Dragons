@@ -102,7 +102,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 #pStep{font-family:Uncial,serif}
 #pBadges{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;flex:1}
 .badge{font-size:13px;padding:1px 8px;border:1px solid var(--quest);color:var(--quest);border-radius:99px;white-space:nowrap}
-.pmapwrap{position:relative;flex:1;min-height:180px;background:var(--paper)}
+.pmapwrap{position:relative;flex:1;min-height:180px;background:var(--paper);overflow:hidden}
 .pmapbtns{position:absolute;right:8px;top:8px;z-index:500;display:flex;flex-direction:column;gap:6px}
 .sheet{flex:none;padding:8px 16px 12px;border-top:4px double var(--ink)}
 .pwho{font-size:15px;color:var(--muted);font-style:italic}
@@ -154,6 +154,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 #mistCover img{width:150px;height:150px}
 .misted #mistCover{display:flex}.misted #pmap,.misted .pmapbtns{visibility:hidden}
 .flipped #pmap{transform:rotate(180deg)}
+.w-mirror #pmap{transform:scaleX(-1)}
+.w-spin #pmap{animation:wspin 40s linear infinite}
+@keyframes wspin{from{transform:scale(1.45) rotate(0deg)}to{transform:scale(1.45) rotate(360deg)}}
+.misty #mistCover{display:flex;pointer-events:none}
 .clueTag{display:inline-block;border:1.5px solid var(--rubric);color:var(--rubric);font-size:15px;padding:1px 12px;border-radius:99px;margin-top:6px;font-style:italic}
 .journal{text-align:left;max-width:440px;width:100%}
 .advlist{width:100%;max-width:440px}
@@ -166,6 +170,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .questlog p:first-child::first-letter{font-family:Uncial,serif;font-style:normal;font-size:46px;float:left;line-height:.9;margin:4px 6px 0 0;color:#8e2b1c}
 .questlog p:last-child{font-style:normal;font-size:15px;opacity:.8}
 .pin.missed{opacity:.45}
+.locbtn{display:flex!important;align-items:center;justify-content:center;width:34px;height:34px;background:#f6eedb;color:#6e1610!important;cursor:pointer}
+.locbtn:hover{background:#efe2c4}
 .replaybar{position:absolute;left:8px;right:56px;bottom:22px;z-index:600;background:#f3e9d0;border:1.5px solid #6e1610;border-radius:8px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .rbrow{display:flex;align-items:center;gap:8px}
 .rbrow select{width:auto;flex:0 0 auto;padding:4px}
@@ -313,8 +319,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <label for="pin">Parent code (4 digits, unlocks pause, skip and end on players' phones)</label>
       <input id="pin" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="e.g. 2580">
       <label for="decl">Magnetic declination (degrees; east = positive, west = negative)</label>
-      <input id="decl" type="number" step="0.1" inputmode="decimal">
-      <p class="hint">Look up your property on NOAA's declination calculator (ngdc.noaa.gov/geomag/calculators/magcalc.shtml). If the compass already has declination set, leave this at 0.</p>
+      <div class="row" style="align-items:center"><input id="decl" type="number" step="0.1" inputmode="decimal" style="flex:1"><button class="small" id="declAuto" style="flex:0 0 auto">Use first sign</button></div>
+      <p class="hint" id="declHint">Filled in automatically from your first dragon sign, using the World Magnetic Model (works with no internet). If your compass already has declination set, type 0.</p>
       <div class="row">
         <div><label for="units">Distance units</label><select id="units"><option value="ft">Feet</option><option value="m">Meters</option></select></div>
         <div><label for="pace">Pace length (feet)</label><input id="pace" type="number" step="0.1" inputmode="decimal"></div>
@@ -434,6 +440,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script src="lib/leaflet.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/dragons.js"></script>
+<script src="lib/wmm.js"></script>
 <script>
 {
 /* ================= storage & helpers ================= */
@@ -463,8 +470,32 @@ var QUESTS = {
   spyglass: { name: 'Elven Spyglass', short: 'Spyglass', giver: 'A traveling elf has lost her spyglass. "Find it, friend, and you may borrow it for your hunt."', item: 'the elven spyglass', reward: 'You get one more level of help on your screen.' },
   hourglass: { name: 'Hourglass of the Ancients', short: 'Hourglass', giver: 'Strange sand is trickling from the ground. Somewhere close, a magic hourglass is buried.', item: 'the hourglass', reward: '2 minutes come off your time.' },
   whistle: { name: 'Dragon Whistle', short: 'Whistle', giver: 'A hermit tells you about a whistle that only dragons can hear. "It is hidden near here. Blow it and the dragon will reveal a secret."', item: 'the dragon whistle', reward: 'You learn an extra clue about the dragon right away.' },
-  chest: { name: 'Mystery Chest', short: 'Chest', giver: 'An old map shows a treasure chest hidden nearby. It could hold something wonderful... or something with teeth.', item: 'the treasure chest', reward: 'A random reward. Or a mimic!' }
+  chest: { name: 'Mystery Chest', short: 'Chest', giver: 'An old map shows a treasure chest hidden nearby. It could hold something wonderful... or something with teeth.', item: 'the treasure chest', reward: 'A random reward. Or a mimic!' },
+  amulet: { name: 'Warding Amulet', short: 'Amulet', giver: 'A wise woman sits by a smoldering fire. "My grandmother\'s amulet is lost somewhere near. Find it, and it will guard you against the dangers of these woods."', item: 'the warding amulet', reward: 'Obstacles and traps only do half as much harm.' }
 };
+/* settings the Quest Leader can change for each side quest, with their defaults */
+var QPARAMS = {
+  boots: [{ k: 'slow', label: 'Timer runs slower by (%)', def: 25 }],
+  falcon: [{ k: 'reach', label: 'Spots signs from farther away (times)', def: 1.5 }],
+  spyglass: [{ k: 'lv', label: 'Levels of help gained', def: 1 }, { k: 'ward', label: 'At Level 1: protection from obstacles & traps (%)', def: 50 }],
+  hourglass: [{ k: 'mins', label: 'Minutes off the time', def: 2 }],
+  whistle: [{ k: 'clues', label: 'Extra clues', def: 1 }],
+  chest: [{ k: 'mimic', label: 'Chance of a mimic (%)', def: 33 }, { k: 'bite', label: 'Mimic bite adds (minutes)', def: 1 }],
+  amulet: [{ k: 'ward', label: 'Protection from obstacles & traps (%)', def: 50 }]
+};
+function qp(q, k) { var t = q && q.type, d = (QPARAMS[t] || []).filter(function (x) { return x.k === k; })[0]; return q && q.p && q.p[k] != null ? +q.p[k] : d ? d.def : 0; }
+function plural(n, w) { return n + ' ' + w + (+n === 1 ? '' : 's'); }
+function rewardText(q) {
+  var t = q.type;
+  if (t === 'boots') return 'Your timer runs ' + qp(q, 'slow') + '% slower for the rest of the hunt.';
+  if (t === 'falcon') return 'Your falcon spots dragon signs ' + qp(q, 'reach') + ' times farther away.';
+  if (t === 'spyglass') return 'You get ' + plural(qp(q, 'lv'), 'more level') + ' of help. Already at Level 1? Obstacles and traps do ' + qp(q, 'ward') + '% less harm instead.';
+  if (t === 'hourglass') return plural(qp(q, 'mins'), 'minute') + ' come off your time.';
+  if (t === 'whistle') return 'You learn ' + plural(qp(q, 'clues'), 'extra clue') + ' about the dragon.';
+  if (t === 'chest') return 'A random reward, or a mimic (' + qp(q, 'mimic') + '% chance) that adds ' + plural(qp(q, 'bite'), 'minute') + '.';
+  if (t === 'amulet') return 'Obstacles and traps do ' + qp(q, 'ward') + '% less harm. With the spyglass at Level 1 too, nothing can touch you.';
+  return QUESTS[t].reward;
+}
 var QUEST_KEYS = Object.keys(QUESTS);
 
 var hunt = load(K.hunt) || {};
@@ -695,11 +726,24 @@ document.querySelector('.tabs').addEventListener('click', function (e) { var t =
 function initMap() {
   map = L.map('map', { zoomControl: false }).setView([39.5, -77], 5);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
+  var Locate = L.Control.extend({ options: { position: 'bottomright' }, onAdd: function () {
+    var b = L.DomUtil.create('a', 'leaflet-bar locbtn'); b.href = '#'; b.title = 'Go to my location'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Go to my location');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2"/></svg>';
+    L.DomEvent.on(b, 'click', function (e) { L.DomEvent.stop(e); goToMe(); }); L.DomEvent.disableClickPropagation(b); return b; } });
+  new Locate().addTo(map);
   routeLayer = L.layerGroup().addTo(map); stopLayer = L.layerGroup().addTo(map); liveLayer = L.layerGroup().addTo(map);
   $('mapStyle').innerHTML = STYLES.map(function (s) { return '<option value="' + s.k + '">' + s.name + '</option>'; }).join('');
   setLayer(styleKey(load(K.layer)));
   map.on('click', onMapTap); map.on('popupopen', onEditPopup);
   drawStops(); drawRoutes();
+}
+function goToMe() {
+  var go = function (f) { map.setView([f.lat, f.lon], Math.max(map.getZoom(), 17)); msg('You are here' + (f.acc ? ' (GPS \u00b1' + fmtDist(f.acc) + ')' : '') + '.'); };
+  if (fix && Date.now() - (fix.t || 0) < 60000) { go(fix); return; }
+  if (!navigator.geolocation) { msg('This device can\u2019t tell where it is.'); return; }
+  msg('Finding you\u2026');
+  navigator.geolocation.getCurrentPosition(function (p) { go({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }); },
+    function () { msg('Couldn\u2019t find your location. Check that location is allowed for this app.'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
 }
 function setLayer(k) {
   curLayer = useStyle(map, curLayer, k); save(K.layer, k); $('mapStyle').value = k;
@@ -742,7 +786,7 @@ function drawStops() {
     var m = L.marker([s.lat, s.lon], { draggable: true, icon: pinIcon('', String(i + 1)) }).addTo(stopLayer);
     m.bindTooltip(esc(s.name || 'Sign ' + (i + 1)), { direction: 'top', offset: [0, -14] });
     m.bindPopup(function () { return editPopup('stop', i); }, { minWidth: 200 });
-    m.on('dragend', function () { var p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; s.acc = 0; persistHunt(); drawStops(); msg('Moved sign ' + (i + 1) + '.'); });
+    m.on('dragend', function () { var p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; s.acc = 0; if (i === 0) autoDecl(); persistHunt(); drawStops(); msg('Moved sign ' + (i + 1) + '.'); });
   });
   if (line.length > 1) L.polyline(line, { color: '#e8642c', weight: 2, dashArray: '6 8', opacity: 0.8 }).addTo(stopLayer);
   hunt.quests.forEach(function (q, i) {
@@ -772,7 +816,7 @@ function editPopup(kind, i) {
 function onEditPopup(e) {
   var el = e.popup.getElement(), box = el && el.querySelector('.mpop'); if (!box) return;
   var kind = box.getAttribute('data-kind'), i = +box.getAttribute('data-i');
-  var done = function (note) { map.closePopup(); persistHunt(); drawStops(); renderStops(); renderQuests(); renderHazards(); if (note) msg(note); };
+  var done = function (note) { map.closePopup(); autoDecl(); persistHunt(); drawStops(); renderStops(); renderQuests(); renderHazards(); if (note) msg(note); };
   box.querySelector('.mpType').addEventListener('change', function () {
     var v = this.value;
     if (kind === 'quest') { hunt.quests[i].type = v; done('Side quest ' + (i + 1) + ' is now ' + QUESTS[v].name + '.'); return; }
@@ -812,7 +856,9 @@ $('fitBtn').addEventListener('click', fit);
 
 function addStop(lat, lon, acc) {
   hunt.stops.push({ name: 'Sign ' + (hunt.stops.length + 1), clue: '', r: 12, lat: lat, lon: lon, acc: acc || 0 });
+  var first = hunt.stops.length === 1 && autoDecl();
   persistHunt(); drawStops(); renderStops();
+  if (first) setTimeout(function () { msg('Declination set to ' + declText(hunt.decl) + ' for this spot (see the Setup tab).'); }, 0);
 }
 $('mapMark').addEventListener('click', function () {
   if (marking) return;
@@ -880,14 +926,18 @@ function renderQuests() {
   $('quests').innerHTML = hunt.quests.map(function (q, i) {
     var opts = QUEST_KEYS.map(function (k) { return '<option value="' + k + '"' + (k === q.type ? ' selected' : '') + '>' + esc(QUESTS[k].name) + '</option>'; }).join('');
     return '<div class="card" data-q="' + i + '"><div class="stopHead"><span class="num q">Q' + (i + 1) + '</span><select data-qf="type">' + opts + '</select></div>' +
-      '<p class="hint" style="margin:8px 0 4px">Reward: ' + esc(QUESTS[q.type].reward) + '</p>' +
+      '<p class="hint" style="margin:8px 0 4px">Reward: ' + esc(rewardText(q)) + '</p>' +
+      '<div class="row">' + (QPARAMS[q.type] || []).map(function (p) { return '<div><label>' + esc(p.label) + '</label><input type="number" inputmode="decimal" data-qp="' + p.k + '" value="' + esc(qp(q, p.k)) + '"></div>'; }).join('') + '</div>' +
       '<p class="coords" style="margin:0">Item is ' + fmtDist(dist({ lat: q.glat, lon: q.glon }, { lat: q.ilat, lon: q.ilon })) + ' from where the quest pops up. Drag the markers on the map to move them.</p>' +
       '<button class="small danger" data-qa="del" style="margin-top:8px">Delete</button></div>';
   }).join('');
 }
 $('quests').addEventListener('change', function (e) {
-  var c = e.target.closest('[data-q]'); if (!c || e.target.getAttribute('data-qf') !== 'type') return;
-  hunt.quests[+c.getAttribute('data-q')].type = e.target.value; persistHunt(); renderQuests(); drawStops();
+  var c = e.target.closest('[data-q]'); if (!c) return;
+  var q = hunt.quests[+c.getAttribute('data-q')], k = e.target.getAttribute('data-qp');
+  if (k) { var v = parseFloat(e.target.value); if (!isFinite(v) || v < 0) { e.target.value = qp(q, k); return; } q.p = q.p || {}; q.p[k] = v; persistHunt(); renderQuests(); return; }
+  if (e.target.getAttribute('data-qf') !== 'type') return;
+  q.type = e.target.value; q.p = {}; persistHunt(); renderQuests(); drawStops();
 });
 $('quests').addEventListener('click', function (e) {
   if (e.target.getAttribute('data-qa') !== 'del') return;
@@ -900,7 +950,24 @@ function bindSetting(id, key, num) {
 }
 $('huntName').value = hunt.name || '';
 $('huntName').addEventListener('change', function () { hunt.name = $('huntName').value; persistHunt(); });
-bindSetting('decl', 'decl', true); bindSetting('units', 'units'); $('units').addEventListener('change', function () { renderHazards(); }); bindSetting('pace', 'pace', true);
+bindSetting('decl', 'decl', true);
+$('decl').addEventListener('change', function () { hunt.declAuto = false; persistHunt(); declHint(); });
+$('declAuto').addEventListener('click', function () { hunt.declAuto = true; if (!autoDecl()) { $('declHint').textContent = 'Place your first dragon sign on the map, then tap this again.'; return; } persistHunt(); declHint(true); });
+/* magnetic declination from the World Magnetic Model at the first sign (unless the leader typed their own) */
+function declText(d) { d = +d || 0; return Math.abs(d).toFixed(1) + '\u00b0 ' + (d >= 0 ? 'east' : 'west'); }
+function declIsAuto() { return hunt.declAuto === true || (hunt.declAuto == null && !+hunt.decl); }   // older quests with a typed value count as typed
+function autoDecl() {
+  if (!declIsAuto() || !hunt.stops.length || !window.WMM) return false;
+  var s0 = hunt.stops[0], d = Math.round(WMM.declination(s0.lat, s0.lon) * 10) / 10;
+  if (!isFinite(d)) return false;
+  hunt.decl = d; hunt.declAuto = true; $('decl').value = d; declHint(); return true;
+}
+function declHint(justSet) {
+  $('declHint').textContent = !hunt.stops.length && declIsAuto() ? 'Fills in automatically when you place your first dragon sign, using the World Magnetic Model (works with no internet). If your compass already has declination set, type 0.'
+    : declIsAuto() ? (justSet ? 'Set to ' : 'Automatically set to ') + declText(hunt.decl) + ' from your first sign (World Magnetic Model). If your compass already has declination set, type 0.'
+    : 'You typed this one yourself, so it won\u2019t change on its own. Tap Use first sign to fill it in automatically again.';
+}
+declHint(); bindSetting('units', 'units'); $('units').addEventListener('change', function () { renderHazards(); }); bindSetting('pace', 'pace', true);
 $('pin').value = hunt.pin || '';
 $('pin').addEventListener('change', function () { hunt.pin = this.value.replace(/\D/g, '').slice(0, 4); this.value = hunt.pin; persistHunt(); });
 $('leaderPlay').addEventListener('click', function () { openPlayer(); });
@@ -960,8 +1027,8 @@ function huntCode(team) {
   team = team || 0; var one = teamCount() === 1;
   var c = { k: 'h', id: hunt.id, n: hunt.name, d: hunt.decl, u: hunt.units, p: hunt.pace, pin: hunt.pin || '', dg: huntDragon().code, dn: hunt.dragonName || '',
     s: hunt.stops.map(function (s) { return [r6(s.lat), r6(s.lon), s.r, s.name, s.clue]; }),
-    q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon)]; }),
-    hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0]; }),
+    q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon), q.p || {}]; }),
+    hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
     a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [] };
   return b64e(JSON.stringify(c));
@@ -1045,8 +1112,8 @@ function importCode(txt) {
     var keep = hunt;
     hunt = { id: o.id || 'n:' + (o.n || ''), name: o.n || '', decl: o.d || 0, units: o.u || 'ft', pace: o.p || 2.5, pin: o.pin || '', dragon: o.dg || '', dragonName: o.dn || '',
       stops: o.s.map(function (a) { return { lat: a[0], lon: a[1], r: a[2] || 12, name: a[3] || '', clue: a[4] || '', acc: 0 }; }),
-      quests: (o.q || []).filter(function (a) { return QUESTS[a[0]]; }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4] }; }),
-      hazards: (o.hz || []).filter(function (a) { return HAZ[a[0]]; }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } return h; }),
+      quests: (o.q || []).filter(function (a) { return QUESTS[a[0]]; }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4], p: a[5] || {} }; }),
+      hazards: (o.hz || []).filter(function (a) { return HAZ[a[0]]; }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } if (a[0] === 'wight') { h.mode = ['spin', 'mirror', 'flip'][a[10]] || 'spin'; if (a[11]) h.turn = a[11]; } return h; }),
       teams: keep.teams || 2, finale: !!keep.finale, teamNames: keep.teamNames || DEF.teamNames.slice(),
       startMode: o.a ? 'time' : 'tap', startAt: o.a || 0, limit: o.lm || 0, roster: Array.isArray(o.r) ? o.r : (keep.roster || []) };
     if (Array.isArray(o.o) && o.o.length) hunt.myTeam = { name: o.tn || '', color: o.tc || '', order: o.o };
@@ -1126,7 +1193,7 @@ function switchHunt(h, note) {
 }
 $('bookSave').addEventListener('click', function () { if (!hunt.name) { hunt.name = 'Untitled quest'; $('huntName').value = hunt.name; persistHunt(); } saveToBook(); $('bookMsg').textContent = 'Saved “' + hunt.name + '” to the quest book.'; });
 $('bookNew').addEventListener('click', function () {
-  var h = { id: rid(), name: '', units: hunt.units, decl: hunt.decl, pace: hunt.pace, pin: hunt.pin, roster: hunt.roster || [], teams: hunt.teams, teamNames: hunt.teamNames };
+  var h = { id: rid(), name: '', units: hunt.units, decl: hunt.decl, declAuto: declIsAuto(), pace: hunt.pace, pin: hunt.pin, roster: hunt.roster || [], teams: hunt.teams, teamNames: hunt.teamNames };
   switchHunt(h, hunt.stops.length ? 'Your last quest is safe in the quest book. Here’s a blank one.' : 'Here’s a blank quest.');
 });
 $('bookList').addEventListener('click', function (e) {
@@ -1279,9 +1346,17 @@ var HAZ = {
   spider: { kind: 'trap', name: 'Stung by a Spider', r: 8, params: [{ k: 'secs', label: 'Seconds frozen', def: 20 }],
     warn: 'spiders hiding where you cannot see them, whose sting freezes you in place',
     text: function (h) { return 'A hidden spider stung you! You are frozen until the venom wears off.'; } },
-  wight: { kind: 'trap', name: 'Ensnared by a Wight', r: 8, params: [{ k: 'secs', label: 'Seconds of confusion', def: 60 }],
+  wight: { kind: 'trap', name: 'Ensnared by a Wight', r: 8, params: [
+      { k: 'secs', label: 'Seconds of confusion', def: 60 },
+      { k: 'mode', label: 'What the wight does to the map', def: 'spin', opts: [['spin', 'Slowly spins it'], ['mirror', 'Mirrors it'], ['flip', 'Turns it upside down']] },
+      { k: 'turn', label: 'Seconds for one full turn', def: 40, only: 'spin', onlyKey: 'mode' }],
     warn: 'wights lurking in the shadows that twist your senses backwards',
-    text: function (h) { return 'A wight seized you from the shadows and twisted your senses! For ' + fmtTime(h.secs) + ' everything is backwards: your map is upside down, your bearing points the wrong way, and distances read backwards.'; } },
+    text: function (h, secs) {
+      var t = fmtTime(secs || h.secs), m = h.mode || 'spin';
+      if (m === 'mirror') return 'A wight seized you from the shadows and twisted your senses! For ' + t + ' the whole world is mirrored: left is right on your map, your bearing is reflected, and distances read backwards.';
+      if (m === 'flip') return 'A wight seized you from the shadows and twisted your senses! For ' + t + ' everything is backwards: your map is upside down, your bearing points the wrong way, and distances read backwards.';
+      return 'A wight seized you from the shadows and set your head spinning! For ' + t + ' your map slowly turns round and round, your bearing spins along with it, and distances read backwards.';
+    } },
   cactus: { kind: 'trap', name: 'Fell into a Cactus', r: 8, params: [
       { k: 'how', label: 'How to shake free', def: 'shake', opts: [['shake', 'Shake the phone'], ['walk', 'Walk back and forth']] },
       { k: 'shakes', label: 'Shakes needed', def: 20, only: 'shake' },
@@ -1317,7 +1392,8 @@ function renderHazards() {
       '<div class="row"><div><label>Radius (' + (ftUnits() ? 'feet' : 'meters') + ')</label><input type="number" inputmode="decimal" data-hf="r" data-len="1" value="' + esc(lenShow(+h.r)) + '"></div>' +
       d.params.map(function (p) {
         var v = h[p.k] == null ? p.def : h[p.k];
-        if (p.only && (h.how || 'shake') !== p.only) return '';
+        var ok = p.onlyKey || 'how', okDef = (d.params.filter(function (x) { return x.k === ok; })[0] || {}).def;
+        if (p.only && (h[ok] != null ? h[ok] : okDef) !== p.only) return '';
         if (p.opts) return '<div><label>' + esc(p.label) + '</label><select data-hf="' + p.k + '">' + p.opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>';
         return '<div><label>' + esc(p.label) + (p.len ? ' (' + (ftUnits() ? 'feet' : 'meters') + ')' : '') + '</label><input type="number" inputmode="decimal" data-hf="' + p.k + '"' + (p.len ? ' data-len="1"' : '') + ' value="' + esc(p.len ? lenShow(+v) : v) + '"></div>';
       }).join('') + '</div>' +
@@ -1446,8 +1522,28 @@ function beep0(pattern) {   // a short chirp and buzz for each shake or trip
   try { if (audio) { if (audio.resume) audio.resume(); var t = audio.currentTime; pattern.forEach(function (f, i) { var o = audio.createOscillator(), gn = audio.createGain(); o.frequency.value = f; o.connect(gn); gn.connect(audio.destination); gn.gain.setValueAtTime(0.2, t + i * 0.1); gn.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.09); o.start(t + i * 0.1); o.stop(t + i * 0.1 + 0.1); }); } } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
 }
-function setMist(on) { $('pmapwrap').classList.toggle('misted', !!on); }
-function setFlip(on) { $('pmapwrap').classList.toggle('flipped', !!on); }
+/* how thick the mist is where you stand: solid without charms; with half protection 100% at the middle down to 20% at the edge */
+function mistOpacity(d, r) {
+  var f = wardF(); if (f >= 1) return 1; if (f <= 0) return 0;
+  var edge = Math.max(0, 1 - 1.6 * (1 - f)), x = Math.min(1, Math.max(0, d / (r || 1)));
+  return edge + (1 - edge) * (1 - x);
+}
+function setMist(op) {
+  op = op === true ? 1 : +op || 0;
+  var w = $('pmapwrap'); w.classList.toggle('misted', op >= 0.999); w.classList.toggle('misty', op > 0 && op < 0.999);
+  $('mistCover').style.opacity = op > 0 && op < 0.999 ? op.toFixed(2) : '';
+}
+function setFlip(on) {
+  var w = $('pmapwrap'), m = game && game.flipMode || 'flip';
+  ['flipped', 'w-spin', 'w-mirror'].forEach(function (c) { w.classList.remove(c); });
+  if (!on) { $('pmap').style.animationDuration = ''; $('pmap').style.animationDelay = ''; return; }
+  if (m === 'spin') {
+    var turn = game.flipTurn || 40; $('pmap').style.animationDuration = turn + 's';
+    $('pmap').style.animationDelay = (-((Date.now() - (game.flipStart || Date.now())) / 1000) % turn) + 's';   // pick up where it was
+    w.classList.add('w-spin');
+  } else w.classList.add(m === 'mirror' ? 'w-mirror' : 'flipped');
+}
+function wightAngle() { return ((Date.now() - (game.flipStart || 0)) / 1000 / (game.flipTurn || 40) * 360) % 360; }
 /* called on every GPS fix during the hunt; returns true if a hazard took over the screen */
 function hazardStep() {
   var now = Date.now();
@@ -1462,28 +1558,42 @@ function hazardStep() {
       st.inn++;
       if (st.inn >= 2 && !blocked && !(trap && st.done)) { st.inside = true; st.inn = 0; triggerHazard(i); return true; }
     } else st.inn = 0;
-    if (h.type === 'mist' && st.inside) misted = true;
+    if (h.type === 'mist' && st.inside) { var mo = mistOpacity(d, r); if (mo > 0) misted = Math.max(+misted || 0, mo); }
   }
-  if (!!game.misted !== misted) { game.misted = misted; setMist(misted); }
+  if ((game.misted || 0) !== (misted || 0)) { game.misted = misted || 0; setMist(game.misted); }
   return false;
 }
 function triggerHazard(i) {
   var h = hunt.hazards[i], st = game.hz[i], now = Date.now();
+  var f = wardF(), soft = f < 1 ? ' Your charms glow and soften the blow.' : '';
   st.done = true; game.hzHit = game.hzHit || []; game.hzHit.push(HAZ[h.type].name);
-  logEv({ k: 'haz', h: h.type, lost: h.type === 'web' && (game.rw || []).length > 0, n: +h.shakes || +h.times || 0, how: h.how || '' });
-  beep([392, 330, 262]);
-  if (h.type === 'bog') { game.bogUntil = now + (+h.secs || 60) * 1000; game.bogMult = +h.mult || 2; hazPopup('bog', HAZ.bog.text(h), 'Pull free'); }
-  else if (h.type === 'web') {
-    var lost = (game.rw || []).length > 0;
-    game.rate = 1; game.rmult = 1; game.lvlBonus = 0; game.rw = []; game.mapKey = '';
-    hazPopup('web', HAZ.web.text(h, lost), 'Tear free');
+  logEv({ k: 'haz', h: h.type, lost: h.type === 'web' && (game.rw || []).length > 0 && f > 0, n: +h.shakes || +h.times || 0, how: h.how || '', f: Math.round(f * 100) / 100 });
+  if (f === 0) {   // fully protected: walk right through
+    beep([784, 988]);
+    if (h.type !== 'mist' || !st.seen) hazPopup(h.type, 'Your charms blaze with light! The ' + HAZ[h.type].name.replace(/^(Stung by a |Ensnared by a |Fell into a )/, '').toLowerCase() + ' cannot touch you, and you pass by unharmed.', 'Onward');
+    st.seen = true; renderBadges(); save(K.game, game); return;
   }
-  else if (h.type === 'mist') { game.misted = true; setMist(true); if (!st.seen) hazPopup('mist', HAZ.mist.text(h), 'Into the mist'); st.seen = true; }
-  else if (h.type === 'spider') { game.freezeUntil = now + (+h.secs || 20) * 1000; game.freezeHaz = h; showFreeze(); }
-  else if (h.type === 'wight') { game.flipUntil = now + (+h.secs || 60) * 1000; setFlip(true); hazPopup('wight', HAZ.wight.text(h), 'Stumble on'); }
+  beep([392, 330, 262]);
+  if (h.type === 'bog') { var bm = 1 + ((+h.mult || 2) - 1) * f; game.bogUntil = now + (+h.secs || 60) * 1000; game.bogMult = bm; hazPopup('bog', HAZ.bog.text({ mult: Math.round(bm * 100) / 100, secs: h.secs }) + soft, 'Pull free'); }
+  else if (h.type === 'web') {
+    var held = game.held || [], steal = held.filter(function (x) { return f >= 1 || x.t !== 'ward'; }), nLose = f >= 1 ? steal.length : Math.ceil(steal.length * f), gone = [];
+    while (gone.length < nLose && steal.length) gone.push(steal.splice(Math.floor(Math.random() * steal.length), 1)[0]);
+    var lost = f >= 1 ? (game.rw || []).length > 0 : gone.length > 0;
+    if (f >= 1) { game.held = []; game.rw = []; }
+    else { game.held = held.filter(function (x) { return gone.indexOf(x) < 0; }); gone.forEach(function (g) { var k = game.rw.indexOf(g.n); if (k >= 0) game.rw.splice(k, 1); }); }
+    applyHeld();
+    hazPopup('web', f >= 1 ? HAZ.web.text(h, lost) : (gone.length ? 'You walked into a giant spider web! It snatched your ' + gone.map(function (g) { return g.n.toLowerCase(); }).join(' and ') + ', but your charms kept the rest of your treasures safe.' : 'You walked into a giant spider web, but your charms kept every treasure safe.'), 'Tear free');
+  }
+  else if (h.type === 'mist') { if (!st.seen) hazPopup('mist', f < 1 ? 'A thick mist rolls in around you, but your charms thin it: it is thickest at the middle and fades toward its edges. Trust your compass!' : HAZ.mist.text(h), 'Into the mist'); st.seen = true; }
+  else if (h.type === 'spider') { var ss = Math.max(1, Math.round((+h.secs || 20) * f)); game.freezeUntil = now + ss * 1000; game.freezeHaz = h; showFreeze(); }
+  else if (h.type === 'wight') {
+    var ws = Math.max(1, Math.round((+h.secs || 60) * f));
+    game.flipUntil = now + ws * 1000; game.flipStart = now; game.flipMode = h.mode || 'spin'; game.flipTurn = Math.max(5, +h.turn || 40);
+    setFlip(true); hazPopup('wight', HAZ.wight.text(h, ws) + soft, 'Stumble on');
+  }
   else if (h.type === 'cactus') {
-    var how = h.how === 'walk' ? 'walk' : 'shake', trips = Math.max(1, Math.round(+h.times || 6));
-    game.cactus = { how: how, trips: trips, need: how === 'walk' ? trips : Math.max(1, Math.round(+h.shakes || 20)), done: 0, len: +h.len || 6.1, p0: null, out: false, pts: [] };
+    var how = h.how === 'walk' ? 'walk' : 'shake', trips = Math.max(1, Math.ceil((+h.times || 6) * f));
+    game.cactus = { how: how, trips: trips, need: how === 'walk' ? trips : Math.max(1, Math.ceil((+h.shakes || 20) * f)), done: 0, len: +h.len || 6.1, p0: null, out: false, pts: [] };
     showCactus();
   }
   renderBadges(); save(K.game, game); updatePlayMap();
@@ -1496,6 +1606,7 @@ function tickHazards() {
     else { game.freezeUntil = 0; save(K.game, game); hazPopup('spider', 'The venom has worn off. You can move again!', 'Back to the hunt'); }
   }
   if (game.flipUntil && now >= game.flipUntil) { game.flipUntil = 0; setFlip(false); save(K.game, game); navDisplay(); }
+  else if (flipped() && game.flipMode === 'spin') navDisplay();
 }
 function bogFactor() { return Date.now() < (game.bogUntil || 0) ? (game.bogMult || 2) : 1; }
 function flipped() { return Date.now() < (game.flipUntil || 0); }
@@ -1676,7 +1787,7 @@ function startGame(player) {
     order: order, idx: 0, start: start, began: start <= now, gt: 0, lastT: now, legStartGt: 0, legWalk: 0, last: null, inCount: 0, legs: [], track: [],
     legFrom: null, base: fix && fix.acc <= 25 ? { lat: fix.lat, lon: fix.lon } : null, paused: 0, recall: false, limit: +hunt.limit || 0,
     dg: huntDragon().code, dn: hunt.dragonName || '', clueIdx: 0, journal: [], qs: hunt.quests.map(function () { return 'new'; }), qIn: hunt.quests.map(function () { return 0; }), aq: -1,
-    rate: 1, rmult: 1, lvlBonus: 0, rw: [], mapKey: '',
+    rate: 1, rmult: 1, lvlBonus: 0, rw: [], held: [], wards: [], mapKey: '',
     hz: (hunt.hazards || []).map(function () { return { inn: 0, inside: false, done: false }; }), hzHit: [], bogUntil: 0, flipUntil: 0, freezeUntil: 0, cactus: null, misted: false };
   setMist(false); setFlip(false);
   save(K.game, game); showPlay(); keepAwake();
@@ -1780,7 +1891,7 @@ function navDisplay() {
   if (lvl < 2) { $('pSub').textContent = ''; return; }
   if (!fix || !s) { $('pBear').textContent = '---°'; $('pCard').textContent = 'waiting for GPS'; $('pDist').textContent = ''; $('pSub').textContent = ''; return; }
   var d = dist(fix, s), mag = ((bearing(fix, s) - (parseFloat(hunt.decl) || 0)) % 360 + 360) % 360, flip = flipped();
-  if (flip) mag = (mag + 180) % 360;
+  if (flip) { var fm = game.flipMode || 'flip'; mag = fm === 'mirror' ? (360 - mag) % 360 : fm === 'spin' ? (mag + wightAngle()) % 360 : (mag + 180) % 360; }
   var deg = Math.round(mag) % 360;
   $('pBear').textContent = (deg < 10 ? '00' : deg < 100 ? '0' : '') + deg + '°';
   $('pCard').textContent = game.paused ? 'PAUSED' : cardinal(mag) + (hunt.decl ? ' magnetic' : '');
@@ -1843,34 +1954,59 @@ function offerQuest(i) {
   game.qs[i] = 'offered'; game.qIn[i] = 0; save(K.game, game);
   var Q = QUESTS[hunt.quests[i].type];
   beep([523, 784]);
-  overlay('<div class="offer"><h2>Side quest!</h2><p><b>' + esc(Q.name) + '</b></p><p>' + esc(Q.giver) + '</p><div class="reward">Reward: ' + esc(Q.reward) + '</div>' +
+  overlay('<div class="offer"><h2>Side quest!</h2><p><b>' + esc(Q.name) + '</b></p><p>' + esc(Q.giver) + '</p><div class="reward">Reward: ' + esc(rewardText(hunt.quests[i])) + '</div>' +
     '<button class="primary" data-ov="qaccept" data-q="' + i + '">Accept the quest</button><button data-ov="qdecline" data-q="' + i + '">No thanks, keep hunting</button></div>');
 }
 function completeQuest() {
   var i = game.aq, type = hunt.quests[i].type; game.qs[i] = 'done'; game.aq = -1; game.mapKey = '';
-  var text = applyReward(type);
-  logEv({ k: 'quest', q: type, mimic: (game.rw || []).slice(-1)[0] === 'Mimic bite' });
+  var text = applyReward(type, hunt.quests[i]);
+  var lastH = (game.held || []).slice(-1)[0];
+  logEv({ k: 'quest', q: type === 'spyglass' && lastH && lastH.t === 'ward' ? 'spyward' : type, mimic: (game.rw || []).slice(-1)[0] === 'Mimic bite' });
   beep([784, 988, 1175, 1568]);
   overlay('<h2>Quest complete!</h2><p><b>' + esc(QUESTS[type].name) + '</b></p><p>' + esc(text) + '</p><button class="ember" data-ov="go">Back to the dragon</button>');
   save(K.game, game); showPlay();
 }
-function applyReward(type) {
+/* things a hunter carries (boots, falcon, spyglass help, charms); the effects are worked out from this list */
+function applyHeld() {
+  var h = game.held || [];
+  game.rate = 1; game.rmult = 1; game.lvlBonus = 0; game.wards = [];
+  h.forEach(function (x) {
+    if (x.t === 'boots') game.rate = Math.min(game.rate, Math.max(0.05, 1 - x.v / 100));
+    if (x.t === 'falcon') game.rmult = Math.max(game.rmult, x.v || 1);
+    if (x.t === 'spy') game.lvlBonus += x.v;
+    if (x.t === 'ward') game.wards.push(x.v);
+  });
+  game.mapKey = '';
+}
+function wardF() { var w = 0; (game.wards || []).forEach(function (x) { w += +x || 0; }); return Math.max(0, 1 - w / 100); }   // 1 = full harm, 0 = untouchable
+function hold(t, v, name) { (game.held = game.held || []).push({ t: t, v: v, n: name }); game.rw.push(name); applyHeld(); }
+function applyReward(type, q) {
+  q = q || { type: type };
   if (type === 'chest') {
-    if (Math.random() < 1 / 3) { game.gt += 60; game.rw.push('Mimic bite'); return 'It was a MIMIC! It snapped at your fingers before you got away. 1 minute added to your time.'; }
-    var pickK = ['boots', 'falcon', 'spyglass', 'hourglass', 'whistle'][Math.floor(Math.random() * 5)];
-    return 'Inside the chest: ' + QUESTS[pickK].name + '! ' + applyReward(pickK);
+    if (Math.random() * 100 < qp(q, 'mimic')) { var bite = qp(q, 'bite'); game.gt += bite * 60; game.rw.push('Mimic bite'); return 'It was a MIMIC! It snapped at your fingers before you got away. ' + plural(bite, 'minute') + ' added to your time.'; }
+    var pickK = ['boots', 'falcon', 'spyglass', 'hourglass', 'whistle', 'amulet'][Math.floor(Math.random() * 6)];
+    var same = (hunt.quests || []).filter(function (x) { return x.type === pickK; })[0];   // use the settings of a quest like it, if there is one
+    return 'Inside the chest: ' + QUESTS[pickK].name + '! ' + applyReward(pickK, same || { type: pickK });
   }
-  if (type === 'boots') { game.rate = Math.min(game.rate, 0.75); game.rw.push(QUESTS.boots.short); return 'You lace up the Boots of Swiftness. From now on your timer runs 25% slower.'; }
-  if (type === 'falcon') { game.rmult = 1.5; game.rw.push(QUESTS.falcon.short); return 'The falcon perches on your shoulder. It spots dragon signs from farther away, so you won\'t need to get as close.'; }
+  if (type === 'boots') { var sl = qp(q, 'slow'); hold('boots', sl, QUESTS.boots.short); return 'You lace up the Boots of Swiftness. From now on your timer runs ' + sl + '% slower.'; }
+  if (type === 'falcon') { hold('falcon', qp(q, 'reach'), QUESTS.falcon.short); return 'The falcon perches on your shoulder. It spots dragon signs from farther away, so you won\'t need to get as close.'; }
   if (type === 'spyglass') {
-    if (effLevel() < 3) { game.lvlBonus++; game.rw.push(QUESTS.spyglass.short); return 'Through the spyglass you can now see more: you are now at the ' + LEVELS[effLevel() - 1].name + ' level.'; }
-    game.gt = Math.max(0, game.gt - 60); game.rw.push(QUESTS.spyglass.short); return 'You already see everything, so the elf takes 1 minute off your time instead.';
+    if (effLevel() < 3) { hold('spy', Math.max(1, Math.round(qp(q, 'lv'))), QUESTS.spyglass.short); return 'Through the spyglass you can now see more: you are now at the ' + LEVELS[effLevel() - 1].name + ' level.'; }
+    var w = qp(q, 'ward'); hold('ward', w, QUESTS.spyglass.short);
+    return 'You already see everything, so the elf\'s spyglass shows you something better: where danger hides. Obstacles and traps do ' + w + '% less harm to you.' + (wardF() === 0 ? ' Together with your other charms, nothing in these woods can touch you now!' : '');
   }
-  if (type === 'hourglass') { game.gt = Math.max(0, game.gt - 120); game.rw.push(QUESTS.hourglass.short); return 'You flip the hourglass and the sand flows backward. 2 minutes off your time!'; }
+  if (type === 'amulet') {
+    var aw = qp(q, 'ward'); hold('ward', aw, QUESTS.amulet.short);
+    return 'You fasten the amulet around your neck. It hums softly. Obstacles and traps do ' + aw + '% less harm to you.' + (wardF() === 0 ? ' Together with your other charms, nothing in these woods can touch you now!' : '');
+  }
+  if (type === 'hourglass') { var mn = qp(q, 'mins'); game.gt = Math.max(0, game.gt - mn * 60); game.rw.push(QUESTS.hourglass.short); return 'You flip the hourglass and the sand flows backward. ' + plural(mn, 'minute') + ' off your time!'; }
   if (type === 'whistle') {
     game.rw.push(QUESTS.whistle.short);
-    if (game.clueIdx < Dragons.clues(dragon()).length) { var c = nextClue(); return 'You blow the whistle. Far away, the dragon answers. ' + c.k + ': ' + c.t; }
-    game.gt = Math.max(0, game.gt - 60); return 'The dragon has no secrets left, but the whistle takes 1 minute off your time.';
+    var n = Math.max(1, Math.round(qp(q, 'clues'))), out = [], left = 0;
+    for (var i = 0; i < n; i++) { if (game.clueIdx < Dragons.clues(dragon()).length) { var c = nextClue(); out.push(c.k + ': ' + c.t); } else left++; }
+    if (left) game.gt = Math.max(0, game.gt - 60 * left);
+    return out.length ? 'You blow the whistle. Far away, the dragon answers. ' + out.join(' ') + (left ? ' (No secrets left after that, so ' + plural(left, 'minute') + ' off your time.)' : '')
+      : 'The dragon has no secrets left, but the whistle takes ' + plural(left, 'minute') + ' off your time.';
   }
   return '';
 }
@@ -2044,7 +2180,9 @@ function questLog(r) {
         wight: ['A wight leapt out of the shadows and turned everything upside down, including, briefly, ' + P + '’s idea of which way was north.', 'A wight grabbed ' + P + ' and twisted the whole world backwards. The numbers went wrong, the map flipped, and ' + P + ' was not amused.', 'Cold fingers, a hollow laugh, and suddenly north was south. The wight’s spell left ' + P + ' walking in circles for a while.'],
         cactus: [P + ' fell into a cactus. There is no dignified way to do that.', 'With a yelp heard across the valley, ' + P + ' discovered a hidden cactus, the hard way.', 'A cactus, cunningly hidden in the brush, introduced itself to ' + P + '. Pointedly.']
       };
-      if (H[e.h]) mid.push(pick('haz-' + e.h + (e.lost ? 'x' : ''), H[e.h]));
+      var HN = { bog: 'bog', web: 'giant spider web', mist: 'wall of mist', spider: 'hidden spider', wight: 'wight', cactus: 'cactus' }[e.h] || 'danger';
+      if (e.f === 0) mid.push(pick('immune', [P + '\u2019s charms blazed as a ' + HN + ' loomed, and ' + P + ' strolled past without a scratch.', 'A ' + HN + ' lay in wait, but ' + P + '\u2019s charms shone so brightly that it slunk away.', 'The ' + HN + ' tried its worst. ' + P + '\u2019s charms simply would not allow it.']));
+      else if (H[e.h]) mid.push(pick('haz-' + e.h + (e.lost ? 'x' : ''), H[e.h]) + (e.f != null && e.f < 1 ? pick('soft', [' The charms took the worst of it.', ' Luckily, ' + P + '\u2019s charms softened the blow.', ' It could have been much worse, if not for the charms.']) : ''));
     }
     else if (e.k === 'cactus') mid.push(e.how === 'walk'
       ? pick('cw', ['It took ' + e.n + ' trips back and forth, and a fair amount of muttering, to walk the spines loose.', P + ' paced back and forth ' + e.n + ' times, plucking spines all the while.'])
@@ -2054,9 +2192,9 @@ function questLog(r) {
     else if (e.k === 'qx') mid.push(pick('qx', [P + ' gave up on the ' + qn(e.q) + '. Some quests are just not meant to be.', 'The ' + qn(e.q) + ' was abandoned. Perhaps another hero will find it someday.']));
     else if (e.k === 'quest') {
       var Q = { boots: 'The Boots of Swiftness fit perfectly, and time itself seemed to slow down for ' + P + '.', falcon: 'A falcon settled onto ' + P + '’s shoulder and promised to keep a sharp eye out.',
-        spyglass: 'The elf’s spyglass made everything a little clearer. Mostly the trees.', hourglass: 'The hourglass ran backwards and handed ' + P + ' two minutes of borrowed time.',
+        spyglass: 'The elf’s spyglass made everything a little clearer. Mostly the trees.', hourglass: 'The hourglass ran backwards and handed ' + P + ' a little borrowed time.', amulet: 'The warding amulet settled around ' + P + '\u2019s neck, humming with old magic.', spyward: 'Through the elf\u2019s spyglass, ' + P + ' could suddenly see where every danger lurked.',
         whistle: 'One blow on the dragon whistle, and a secret about the dragon floated back on the wind.', chest: 'The mystery chest held something useful, to everyone’s surprise.' };
-      mid.push(e.mimic ? 'The mystery chest was a mimic! It bit ' + P + ' on the fingers and wasted a whole minute. Lesson learned.' : (Q[e.q] || 'The quest was a success.'));
+      mid.push(e.mimic ? 'The mystery chest was a mimic! It bit ' + P + ' on the fingers and wasted precious time. Lesson learned.' : (Q[e.q] || 'The quest was a success.'));
     }
   });
   if (!(r.ev || []).length) (r.legs || []).forEach(function (l, i) { mid.push(P + ' found the ' + (ord[i] || 'next') + ' dragon sign' + (l[3] ? ', ' + l[3] : '') + ', ' + fmtTime(l[0]) + ' after the last.'); });
