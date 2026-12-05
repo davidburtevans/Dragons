@@ -1,0 +1,3 @@
+Put wyrm pictures here.
+Name each file: wyrm_<body color>_<secondary color>_<size>_<personality>.png
+Example: wyrm_red_yellow_large_calm.png

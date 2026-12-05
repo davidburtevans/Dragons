@@ -1,0 +1,4 @@
+# Dragons, Dragons, Dragons: the list of dragons that have pictures.
+# One file name per line, optionally followed by " | Name | About story | Discovered by".
+# Lines starting with # are ignored. Example (remove the # to use it):
+# amphiptere_green_yellow_large_curious.png | Thistlewing | Thistlewing hatched in a thunderstorm and still chases lightning. | Grandpa Joe
