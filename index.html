@@ -166,6 +166,22 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .questlog p:first-child::first-letter{font-family:Uncial,serif;font-style:normal;font-size:46px;float:left;line-height:.9;margin:4px 6px 0 0;color:#8e2b1c}
 .questlog p:last-child{font-style:normal;font-size:15px;opacity:.8}
 .pin.missed{opacity:.45}
+.replaybar{position:absolute;left:8px;right:56px;bottom:22px;z-index:600;background:#f3e9d0;border:1.5px solid #6e1610;border-radius:8px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.rbrow{display:flex;align-items:center;gap:8px}
+.rbrow select{width:auto;flex:0 0 auto;padding:4px}
+.rpclock{flex:1;font-family:Uncial,serif;font-size:18px;color:#6e1610;text-align:center}
+#rpSlider{width:100%;margin:6px 0 2px;accent-color:#8e2b1c}
+.rptog{font-size:14px;display:flex;align-items:center;gap:6px;margin:0}
+.rptog input{width:auto;margin:0}
+.rpfeed{font-size:14px;line-height:1.35;margin-top:4px;min-height:3.9em}
+.rpfeed span{font-family:Uncial,serif;color:#6e1610}
+.rpfeed .win{font-weight:bold;color:#2f6b2a}
+.rpdot span{display:block;width:16px;height:16px;border-radius:50%;border:2.5px solid #f6eedb;box-shadow:0 0 0 1.5px #2b2118}
+.rpdot b{position:absolute;left:20px;top:-3px;white-space:nowrap;font-size:13px;background:rgba(246,238,219,.9);padding:1px 5px;border-radius:4px;border:1px solid #2b2118}
+.board{width:100%;border-collapse:collapse;font-size:16px;text-align:left}
+.board td,.board th{padding:6px;border-bottom:1px solid rgba(43,33,24,.25);vertical-align:top}
+.board tr.gold td{background:rgba(201,162,39,.18)}
+.curquest{border-color:#8e2b1c;border-width:2px}
 .mpop{font-family:inherit;font-size:16px;min-width:190px}
 .mpop label{display:block;margin:8px 0 2px;font-size:14px}
 .mpop select{width:100%;font-size:16px;padding:6px}
@@ -248,14 +264,27 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <button class="small" id="fitBtn">Fit</button>
       <button class="small" id="saveTiles">Save map offline</button>
     </div>
+    <div id="replayBar" class="replaybar hidden">
+      <div class="rbrow"><button class="small" id="rpPlay">&#10073;&#10073;</button><span id="rpClock" class="rpclock">0:00</span>
+        <select id="rpSpeed" aria-label="Replay speed"><option value="10">10&times;</option><option value="30">30&times;</option><option value="60" selected>60&times;</option><option value="120">120&times;</option><option value="300">300&times;</option></select>
+        <button class="small" id="rpClose" aria-label="Close replay">&#10005;</button></div>
+      <input type="range" id="rpSlider" min="0" max="100" value="0" step="1" aria-label="Replay time">
+      <label class="rptog"><input type="checkbox" id="rpTogether"> Start everyone together</label>
+      <div id="rpFeed" class="rpfeed"></div>
+    </div>
     <div class="mapmsg" id="mapMsg">Tap the map to drop dragon signs in order. Drag any marker to move it.</div>
   </div>
 
   <div class="panel hidden" id="stopsPanel"><main>
     <div class="card">
-      <label for="huntName">Hunt name</label>
+      <label for="huntName">Quest name</label>
       <input id="huntName" placeholder="The back forty dragon">
+      <div class="row" style="margin-top:10px"><button class="small primary" id="bookSave">Save to quest book</button><button class="small" id="bookNew">Start a new quest</button></div>
+      <p class="hint" id="bookMsg" style="margin:6px 0 0"></p>
     </div>
+    <h2 id="bookTitle">Quest book</h2>
+    <p class="hint">Saved quests. Load one to run it again or change it. Each keeps its own leaderboard from the hunters' route codes you scan.</p>
+    <div id="bookList"></div>
     <h2 id="stopsTitle">Dragon signs</h2>
     <p class="hint">Each sign reveals a clue about the dragon (the first is always a claw mark showing its size). The last sign is where the dragon is found. Write a hint for each spot so hunters know what to look for when they get there.</p>
     <div id="stops"></div>
@@ -339,6 +368,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <div class="panel hidden" id="routesPanel"><main>
     <h2>Hunters' routes</h2>
     <p class="hint">When a hunter finishes, their phone shows a QR code. Scan it with this phone's camera to add their route to your map.</p>
+    <div class="row" style="margin-bottom:10px"><button class="ember" id="replayBtn">&#9654; Watch the replay</button><button id="boardBtn">Leaderboard</button></div>
     <div id="routeList"></div>
   </main></div>
 </div>
@@ -407,7 +437,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script>
 {
 /* ================= storage & helpers ================= */
-var K = { hunt: 'ddd.hunt', game: 'ddd.game', role: 'ddd.role', routes: 'ddd.routes', last: 'ddd.lastRoute', name: 'ddd.player', level: 'ddd.level', lair: 'ddd.lair', layer: 'ddd.layer', adv: 'ddd.adv' };
+var K = { hunt: 'ddd.hunt', game: 'ddd.game', role: 'ddd.role', routes: 'ddd.routes', last: 'ddd.lastRoute', name: 'ddd.player', level: 'ddd.level', lair: 'ddd.lair', layer: 'ddd.layer', adv: 'ddd.adv', book: 'ddd.book', boards: 'ddd.boards' };
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -439,6 +469,8 @@ var QUEST_KEYS = Object.keys(QUESTS);
 
 var hunt = load(K.hunt) || {};
 for (var dk in DEF) if (hunt[dk] == null) hunt[dk] = JSON.parse(JSON.stringify(DEF[dk]));
+function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+if (!hunt.id) { hunt.id = rid(); save(K.hunt, hunt); }
 function huntDragon() { return Dragons.fromCode(hunt.dragon, hunt.dragonName) || pickDragon(); }
 function pickDragon() { var d = Dragons.random(); hunt.dragon = d.code; hunt.dragonName = d.file ? d.name : ''; save(K.hunt, hunt); return d; }
 var game = load(K.game), routes = load(K.routes) || [], role = load(K.role);
@@ -487,6 +519,16 @@ function encPoly(pts) {
   var out = '', pLat = 0, pLon = 0;
   function enc(v) { v = v < 0 ? ~(v << 1) : v << 1; var s = ''; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); }
   pts.forEach(function (p) { var la = Math.round(p[0] * 1e5), lo = Math.round(p[1] * 1e5); out += enc(la - pLat) + enc(lo - pLon); pLat = la; pLon = lo; });
+  return out;
+}
+function encNums(a) {
+  var out = '', prev = 0;
+  a.forEach(function (n) { var v = Math.round(n) - prev; prev = Math.round(n); v = v < 0 ? ~(v << 1) : v << 1; while (v >= 0x20) { out += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } out += String.fromCharCode(v + 63); });
+  return out;
+}
+function decNums(str) {
+  var i = 0, n = 0, out = [];
+  while (i < str.length) { var r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20); n += r & 1 ? ~(r >> 1) : r >> 1; out.push(n); }
   return out;
 }
 function decPoly(str) {
@@ -630,7 +672,7 @@ document.addEventListener('click', function (e) {
 
 /* ================= QUEST LEADER ================= */
 var map = null, layers = {}, curLayer = null, stopLayer = null, routeLayer = null, liveLayer = null, meMarker = null, addMode = 'stops', pendingGiver = null, marking = null;
-function persistHunt() { save(K.hunt, hunt); }
+function persistHunt() { save(K.hunt, hunt); bookSync(); }
 
 function openLeader() {
   show('leader');
@@ -644,8 +686,9 @@ function selTab(id) {
   for (var i = 0; i < tabs.length; i++) { var t = tabs[i].getAttribute('data-tab'); tabs[i].classList.toggle('sel', t === id); $(t).classList.toggle('hidden', t !== id); }
   if (id === 'mapPanel' && map) setTimeout(function () { map.invalidateSize(); }, 30);
   if (id === 'sharePanel') { renderHuntQr(); renderLibrary(); }
-  if (id === 'stopsPanel') { renderStops(); renderQuests(); renderHazards(); renderTeams(); renderRoster(); }
+  if (id === 'stopsPanel') { renderBook(); renderStops(); renderQuests(); renderHazards(); renderTeams(); renderRoster(); }
   if (id === 'routesPanel') renderRoutes();
+  if (id !== 'mapPanel' && typeof RP !== 'undefined' && RP) stopReplay();
 }
 document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.getAttribute('data-tab'); if (t) selTab(t); });
 
@@ -915,7 +958,7 @@ function startAtValue() { return hunt.startMode === 'time' ? (+hunt.startAt || 0
 function r6(x) { return +(+x).toFixed(6); }
 function huntCode(team) {
   team = team || 0; var one = teamCount() === 1;
-  var c = { k: 'h', n: hunt.name, d: hunt.decl, u: hunt.units, p: hunt.pace, pin: hunt.pin || '', dg: huntDragon().code, dn: hunt.dragonName || '',
+  var c = { k: 'h', id: hunt.id, n: hunt.name, d: hunt.decl, u: hunt.units, p: hunt.pace, pin: hunt.pin || '', dg: huntDragon().code, dn: hunt.dragonName || '',
     s: hunt.stops.map(function (s) { return [r6(s.lat), r6(s.lon), s.r, s.name, s.clue]; }),
     q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon)]; }),
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0]; }),
@@ -1000,7 +1043,7 @@ function importCode(txt) {
   var o; try { o = JSON.parse(b64d(code)); } catch (e) { return ''; }
   if (o.k === 'h' && Array.isArray(o.s)) {
     var keep = hunt;
-    hunt = { name: o.n || '', decl: o.d || 0, units: o.u || 'ft', pace: o.p || 2.5, pin: o.pin || '', dragon: o.dg || '', dragonName: o.dn || '',
+    hunt = { id: o.id || 'n:' + (o.n || ''), name: o.n || '', decl: o.d || 0, units: o.u || 'ft', pace: o.p || 2.5, pin: o.pin || '', dragon: o.dg || '', dragonName: o.dn || '',
       stops: o.s.map(function (a) { return { lat: a[0], lon: a[1], r: a[2] || 12, name: a[3] || '', clue: a[4] || '', acc: 0 }; }),
       quests: (o.q || []).filter(function (a) { return QUESTS[a[0]]; }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4] }; }),
       hazards: (o.hz || []).filter(function (a) { return HAZ[a[0]]; }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } return h; }),
@@ -1017,12 +1060,164 @@ function importCode(txt) {
   if (o.k === 'r') {
     var id = o.n + '|' + o.t;
     routes = routes.filter(function (r) { return r.id !== id; });
-    routes.push({ id: id, n: o.n || 'Hunter', tm: o.tm || '', h: o.h || '', t: o.t, legs: o.l || [], pts: decPoly(o.p || ''), end: o.e || '', dn: o.dn || '', lv: o.lv || 0, rw: o.rw || [], hz: o.hz || [], color: o.c || COLORS[routes.length % COLORS.length] });
+    var nr = { id: id, n: o.n || 'Hunter', tm: o.tm || '', h: o.h || '', hid: o.hid || '', t: o.t, legs: o.l || [], pts: decPoly(o.p || ''), ts: o.pt ? decNums(o.pt) : null,
+      g: o.g || 0, ns: o.ns || 0, ev: o.ev || [], end: o.e || '', dn: o.dn || '', lv: o.lv || 0, rw: o.rw || [], hz: o.hz || [], color: o.c || COLORS[routes.length % COLORS.length] };
+    routes.push(nr); addToBoard(nr);
     save(K.routes, routes); drawRoutes(); renderRoutes();
     return 'Added ' + (o.n || 'a hunter') + "'s route.";
   }
   return '';
 }
+
+/* ================= quest book & leaderboards ================= */
+function bookList() { return load(K.book) || []; }
+function huntCopy(h) { var c = JSON.parse(JSON.stringify(h)); delete c.myTeam; delete c.clockOffset; return c; }
+function bookSync() {   // keep the saved copy up to date while the Quest Leader edits
+  var b = bookList(), i = b.map(function (x) { return x.id; }).indexOf(hunt.id); if (i < 0) return;
+  b[i].hunt = huntCopy(hunt); b[i].name = hunt.name || 'Untitled quest'; b[i].saved = Date.now(); save(K.book, b);
+}
+function saveToBook() {
+  var b = bookList(), i = b.map(function (x) { return x.id; }).indexOf(hunt.id), e = { id: hunt.id, name: hunt.name || 'Untitled quest', saved: Date.now(), hunt: huntCopy(hunt) };
+  if (i < 0) b.unshift(e); else b[i] = e; save(K.book, b); renderBook();
+}
+function inBook() { return bookList().some(function (x) { return x.id === hunt.id; }); }
+function boardFor(id) { return (load(K.boards) || {})[id] || []; }
+function addToBoard(r) {
+  var id = r.hid; if (!id) { var m = bookList().filter(function (x) { return x.name === r.h; })[0]; id = m ? m.id : (r.h ? 'n:' + r.h : ''); }
+  if (!id) return;
+  var all = load(K.boards) || {}, list = (all[id] || []).filter(function (x) { return x.id !== r.id; });
+  var tot = 0; r.legs.forEach(function (l) { tot += l[0]; });
+  list.push({ id: r.id, n: r.n, tm: r.tm, c: r.color, won: !!r.dn, dn: r.dn, found: r.legs.length, ns: r.ns || r.legs.length, g: r.g || tot, lv: r.lv || 0, t: r.t, e: r.end });
+  all[id] = list; save(K.boards, all);
+}
+function rankBoard(list) {
+  return list.slice().sort(function (a, b) { return (b.won - a.won) || (b.found - a.found) || (a.g - b.g); });
+}
+function showBoard(id, name) {
+  var list = rankBoard(boardFor(id));
+  overlay('<h2>Leaderboard</h2><p class="advsub">' + esc(name || 'This quest') + '</p>' +
+    (list.length ? '<div style="width:100%;max-width:520px;overflow-x:auto"><table class="board"><tr><th>#</th><th>Hunter</th><th>Result</th><th class="n">Time</th><th class="n">Level</th></tr>' +
+      list.map(function (x, i) {
+        return '<tr' + (i === 0 ? ' class="gold"' : '') + '><td>' + (i < 3 ? ['\u{1F947}', '\u{1F948}', '\u{1F949}'][i] : i + 1) + '</td><td><span class="swatch" style="background:' + esc(x.c || '#888') + '"></span>' + esc(x.n) + (x.tm ? '<br><span class="hint">' + esc(x.tm) + '</span>' : '') + '</td>' +
+          '<td>' + (x.won ? 'Caught ' + esc(String(x.dn).split(' the ')[0]) : x.found + ' of ' + x.ns + ' signs') + '</td><td class="n">' + fmtTime(x.g) + '</td><td class="n">' + (x.lv || '–') + '</td></tr>';
+      }).join('') + '</table></div><p class="hint">Ranked by: dragon caught, then signs found, then fastest time.</p>'
+      : '<p>No hunters yet. Scan each hunter’s route code at the end of the hunt and they’ll appear here.</p>') +
+    '<button data-ov="close">Close</button>' + (list.length ? '<button class="small danger" data-ov="boardclear" data-id="' + esc(id) + '">Clear this leaderboard</button>' : ''));
+}
+function renderBook() {
+  var b = bookList(), el = $('bookList'); if (!el) return;
+  $('bookTitle').textContent = 'Quest book (' + b.length + ')';
+  $('bookSave').textContent = inBook() ? 'Saved ✓ (keeps itself up to date)' : 'Save to quest book';
+  $('bookSave').disabled = inBook();
+  if (!b.length) { el.innerHTML = '<p class="hint">No saved quests yet. Set up a quest, give it a name, and tap Save to quest book.</p>'; return; }
+  el.innerHTML = b.map(function (x) {
+    var bd = rankBoard(boardFor(x.id)), cur = x.id === hunt.id;
+    return '<div class="card' + (cur ? ' curquest' : '') + '" data-b="' + esc(x.id) + '"><b>' + esc(x.name) + '</b>' + (cur ? ' <span class="hint">(open now)</span>' : '') +
+      '<br><span class="hint">' + (x.hunt.stops || []).length + ' signs · saved ' + esc(new Date(x.saved).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })) +
+      (bd.length ? ' · ' + bd.length + ' hunter' + (bd.length === 1 ? '' : 's') + ' · best: ' + esc(bd[0].n) + ' ' + fmtTime(bd[0].g) : '') + '</span>' +
+      '<div class="row" style="margin-top:8px">' + (cur ? '' : '<button class="small primary" data-ba="load">Load</button>') + '<button class="small" data-ba="board">Leaderboard</button><button class="small" data-ba="copy">Copy</button><button class="small danger" data-ba="del">Delete</button></div></div>';
+  }).join('');
+}
+function switchHunt(h, note) {
+  if (hunt.stops.length) { if (inBook()) bookSync(); else saveToBook(); }
+  save(K.hunt, h);
+  try { sessionStorage.setItem('ddd.tab', JSON.stringify({ tab: 'stopsPanel', note: note })); } catch (e) {}
+  location.reload();
+}
+$('bookSave').addEventListener('click', function () { if (!hunt.name) { hunt.name = 'Untitled quest'; $('huntName').value = hunt.name; persistHunt(); } saveToBook(); $('bookMsg').textContent = 'Saved “' + hunt.name + '” to the quest book.'; });
+$('bookNew').addEventListener('click', function () {
+  var h = { id: rid(), name: '', units: hunt.units, decl: hunt.decl, pace: hunt.pace, pin: hunt.pin, roster: hunt.roster || [], teams: hunt.teams, teamNames: hunt.teamNames };
+  switchHunt(h, hunt.stops.length ? 'Your last quest is safe in the quest book. Here’s a blank one.' : 'Here’s a blank quest.');
+});
+$('bookList').addEventListener('click', function (e) {
+  var a = e.target.getAttribute('data-ba'); if (!a) return;
+  var id = e.target.closest('[data-b]').getAttribute('data-b'), x = bookList().filter(function (q) { return q.id === id; })[0]; if (!x) return;
+  if (a === 'load') switchHunt(huntCopy(x.hunt), 'Loaded “' + x.name + '”.');
+  if (a === 'board') showBoard(x.id, x.name);
+  if (a === 'copy') { var c = huntCopy(x.hunt); c.id = rid(); c.name = (x.name || 'Quest') + ' (copy)'; var b = bookList(); b.unshift({ id: c.id, name: c.name, saved: Date.now(), hunt: c }); save(K.book, b); renderBook(); }
+  if (a === 'del') {
+    if (e.target.textContent !== 'Tap again to delete') { e.target.textContent = 'Tap again to delete'; return; }
+    save(K.book, bookList().filter(function (q) { return q.id !== id; })); renderBook();
+  }
+});
+$('boardBtn').addEventListener('click', function () { showBoard(hunt.id, hunt.name); });
+
+/* ================= replay: watch every hunter's path unfold together ================= */
+var RP = null;
+function rpTimes(r) {   // seconds from that hunter's start for each point on the path
+  if (r.ts && r.ts.length === r.pts.length) return r.ts;
+  var tot = 0; r.legs.forEach(function (l) { tot += l[0]; }); tot = r.g || tot || r.pts.length * 10;
+  var d = [0]; for (var i = 1; i < r.pts.length; i++) d.push(d[i - 1] + dist({ lat: r.pts[i - 1][0], lon: r.pts[i - 1][1] }, { lat: r.pts[i][0], lon: r.pts[i][1] }));
+  var D = d[d.length - 1] || 1; return d.map(function (x) { return x / D * tot; });
+}
+function rpEvents(r, T) {
+  var who = r.n + (r.tm ? ' (' + r.tm + ')' : ''), out = [];
+  if (r.ev && r.ev.length) r.ev.forEach(function (e) {
+    var txt = e[1] === 's' ? 'found sign ' + e[2] : e[1] === 'h' ? ({ bog: 'sank into a bog', web: 'walked into a spider web', mist: 'got lost in the mist', spider: 'was stung by a spider', wight: 'was ensnared by a wight', cactus: 'fell into a cactus' }[e[2]] || 'ran into trouble') : e[1] === 'q' ? 'finished the quest of the ' + (QUESTS[e[2]] ? QUESTS[e[2]].name : '?') : e[1] === 'c' ? 'shook off the cactus spines' : e[1] === 'e' ? (e[2] ? 'caught the dragon!' : 'ended the hunt') : '';
+    if (txt) out.push({ t: e[0], txt: who + ' ' + txt, end: e[1] === 'e' });
+  });
+  else { var c = 0; r.legs.forEach(function (l, i) { c += l[0]; out.push({ t: c, txt: who + ' found sign ' + (i + 1) }); }); if (r.dn) out.push({ t: T[T.length - 1], txt: who + ' caught the dragon!', end: true }); }
+  return out;
+}
+function rpAt(T, pts, t) {
+  if (t <= T[0]) return pts[0]; if (t >= T[T.length - 1]) return pts[pts.length - 1];
+  var lo = 0, hi = T.length - 1; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (T[m] <= t) lo = m; else hi = m; }
+  var f = (t - T[lo]) / ((T[hi] - T[lo]) || 1); return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f];
+}
+function startReplay() {
+  var list = routes.filter(function (r) { return !r.hide && r.pts && r.pts.length > 1; });
+  if (!list.length) { overlay('<h2>Nothing to replay yet</h2><p>Scan each hunter’s route code at the end of the hunt, then come back here.</p><button data-ov="close">OK</button>'); return; }
+  selTab('mapPanel');
+  routeLayer.clearLayers();
+  var t0 = Math.min.apply(null, list.map(function (r) { return r.t || 0; }));
+  RP = { t: 0, playing: true, last: 0, together: false, runs: list.map(function (r) {
+    var T = rpTimes(r), lbl = esc(r.n) + (r.tm ? ' · ' + esc(r.tm) : '');
+    var ghost = L.polyline(r.pts, { color: r.color, weight: 3, opacity: 0.18 }).addTo(routeLayer);
+    var trail = L.polyline([], { color: r.color, weight: 5, opacity: 0.9 }).addTo(routeLayer);
+    var dot = L.marker(r.pts[0], { icon: L.divIcon({ className: 'rpdot', html: '<span style="background:' + r.color + '"></span><b>' + lbl + '</b>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, zIndexOffset: 1000 }).addTo(routeLayer);
+    var ev = rpEvents(r, T); ev.forEach(function (e, i) { e.i = i; });
+    return { r: r, T: T, off: ((r.t || t0) - t0) / 1000, ev: ev, last: Math.max(T[T.length - 1], ev.length ? ev[ev.length - 1].t : 0), trail: trail, dot: dot };
+  }) };
+  $('rpTogether').checked = false;
+  // start everyone together automatically if they began far apart (separate hunts)
+  if (Math.max.apply(null, RP.runs.map(function (x) { return x.off; })) > 900) { $('rpTogether').checked = true; }
+  rpSetup();
+  map.fitBounds([].concat.apply([], list.map(function (r) { return r.pts; })), { paddingTopLeft: [30, 30], paddingBottomRight: [30, 190] });
+  $('replayBar').classList.remove('hidden'); $('mapMsg').classList.add('hidden');
+  RP.last = performance.now(); requestAnimationFrame(rpLoop);
+}
+function rpSetup() {
+  RP.together = $('rpTogether').checked;
+  RP.end = Math.max.apply(null, RP.runs.map(function (x) { return (RP.together ? 0 : x.off) + x.last; }));
+  $('rpSlider').max = Math.ceil(RP.end); rpDraw();
+}
+function rpDraw() {
+  var feed = [];
+  RP.runs.forEach(function (x) {
+    var lt = RP.t - (RP.together ? 0 : x.off), pts = x.r.pts, T = x.T, path = [];
+    if (lt >= 0) { for (var i = 0; i < pts.length && T[i] <= lt; i++) path.push(pts[i]); path.push(rpAt(T, pts, lt)); }
+    x.trail.setLatLngs(path); x.dot.setLatLng(lt >= 0 ? rpAt(T, pts, lt) : pts[0]);
+    x.dot.setOpacity(lt >= 0 ? 1 : 0.35);
+    x.ev.forEach(function (e) { if (e.t <= lt) feed.push({ t: e.t + (RP.together ? 0 : x.off), i: e.i, txt: e.txt, end: e.end }); });
+  });
+  feed.sort(function (a, b) { return (b.t - a.t) || (b.i - a.i); });
+  $('rpFeed').innerHTML = feed.slice(0, 3).map(function (f) { return '<div' + (f.end ? ' class="win"' : '') + '><span>' + fmtTime(f.t) + '</span> ' + esc(f.txt) + '</div>'; }).join('') || '<div class="hint">The hunt begins…</div>';
+  $('rpClock').textContent = fmtTime(RP.t) + ' / ' + fmtTime(RP.end);
+  $('rpSlider').value = Math.round(RP.t);
+  $('rpPlay').innerHTML = RP.playing ? '&#10073;&#10073;' : '&#9654;';
+}
+function rpLoop(now) {
+  if (!RP) return;
+  var dt = Math.min(0.25, (now - RP.last) / 1000); RP.last = now;
+  if (RP.playing) { RP.t += dt * +$('rpSpeed').value; if (RP.t >= RP.end) { RP.t = RP.end; RP.playing = false; } rpDraw(); }
+  requestAnimationFrame(rpLoop);
+}
+function stopReplay() { RP = null; $('replayBar').classList.add('hidden'); $('mapMsg').classList.remove('hidden'); drawRoutes(); }
+$('replayBtn').addEventListener('click', startReplay);
+$('rpPlay').addEventListener('click', function () { if (!RP) return; if (!RP.playing && RP.t >= RP.end) RP.t = 0; RP.playing = !RP.playing; RP.last = performance.now(); rpDraw(); });
+$('rpSlider').addEventListener('input', function () { if (!RP) return; RP.t = +this.value; rpDraw(); });
+$('rpTogether').addEventListener('change', function () { if (!RP) return; RP.t = 0; rpSetup(); });
+$('rpClose').addEventListener('click', stopReplay);
 
 /* ---- routes list ---- */
 function legRows(legs) {
@@ -1095,7 +1290,7 @@ var HAZ = {
     warn: 'cacti hidden in the brush, waiting for the careless',
     text: function (h) { return h.how === 'walk'
       ? 'Ouch! You fell into a hidden cactus. Walk the spines loose: go ' + lenTxt(h.len) + ' away, then come back to where you started. Do it until every dot below is filled.'
-      : 'Ouch! You fell into a hidden cactus. Shake the spines off! Shake your phone hard, again and again, until every dot below is filled.'; } }
+      : 'Ouch! You fell into a hidden cactus. Shake the spines off! Shake hard, again and again, until every dot below is filled.'; } }
 };
 var HAZ_KEYS = ['bog', 'web', 'mist', 'spider', 'wight', 'cactus'];
 function ftUnits() { return hunt.units !== 'm'; }
@@ -1193,7 +1388,7 @@ function showCactus() {
 // a phone that can't feel shaking: switch to walking after a few seconds
 function noMotionCheck() {
   clearTimeout(cactusTimer);
-  cactusTimer = setTimeout(function () { if (game.cactus && game.cactus.how === 'shake' && !motionOK) cactusToWalk('This phone can’t feel shaking, so walk the spines loose instead.'); }, 5000);
+  cactusTimer = setTimeout(function () { if (game.cactus && game.cactus.how === 'shake' && !motionOK) cactusToWalk('These spines are stuck fast. You’ll have to walk them loose instead.'); }, 5000);
 }
 function cactusToWalk(why) {
   var c = game.cactus; c.how = 'walk'; c.need = c.trips; c.done = 0; c.p0 = null; c.p1 = null; c.out = false; c.pts = [];
@@ -1598,7 +1793,7 @@ function step() {
   if (Date.now() < game.start) { updatePlayMap(); save(K.game, game); return; }
   var s = target(); if (!s) return;
   if (!game.paused) {
-    if (fix.acc <= 25) { var t = game.track, lt = t[t.length - 1]; if (!lt || dist({ lat: lt[0], lon: lt[1] }, fix) >= 5) { if (t.length < 3000) t.push([r6(fix.lat), r6(fix.lon)]); } }
+    if (fix.acc <= 25) { var t = game.track, lt = t[t.length - 1]; if (!lt || dist({ lat: lt[0], lon: lt[1] }, fix) >= 5) { if (t.length < 3000) t.push([r6(fix.lat), r6(fix.lon), Math.round((Date.now() - game.start) / 1000)]); } }
     if (fix.acc <= 20) {
       if (!game.legFrom) game.legFrom = { lat: fix.lat, lon: fix.lon };
       if (!game.last) game.last = { lat: fix.lat, lon: fix.lon };
@@ -1724,9 +1919,15 @@ function statsHtml(d) {
 function routeCode(result, caught) {
   var t = game.track, total = 0;
   for (var i = 1; i < t.length; i++) total += dist({ lat: t[i - 1][0], lon: t[i - 1][1] }, { lat: t[i][0], lon: t[i][1] });
-  var gap = Math.max(8, total / 119), keep = [], last = null;
+  var gap = Math.max(8, total / 99), keep = [], last = null;
   t.forEach(function (p, i) { if (!last || i === t.length - 1 || dist({ lat: last[0], lon: last[1] }, { lat: p[0], lon: p[1] }) >= gap) { keep.push(p); last = p; } });
-  return b64e(JSON.stringify({ k: 'r', n: game.player, tm: game.team, c: game.color, e: result, h: hunt.name || '', t: game.start, l: game.legs, p: encPoly(keep),
+  // the story of the hunt, for the Quest Leader's replay: [seconds since start, what, detail]
+  var evs = (game.ev || []).map(function (e) {
+    if (e.k === 'sign') return [e.w, 's', e.i]; if (e.k === 'haz') return [e.w, 'h', e.h]; if (e.k === 'quest') return [e.w, 'q', e.q];
+    if (e.k === 'cactus') return [e.w, 'c', 0]; if (e.k === 'end') return [e.w, 'e', e.won ? 1 : 0]; return null;
+  }).filter(function (e) { return e && e[0] != null; });
+  return b64e(JSON.stringify({ k: 'r', n: game.player, tm: game.team, c: game.color, e: result, h: hunt.name || '', hid: hunt.id || '', t: game.start, l: game.legs, p: encPoly(keep),
+    pt: keep.every(function (p) { return p[2] != null; }) ? encNums(keep.map(function (p) { return p[2]; })) : '', g: Math.round(game.gt || 0), ns: game.order.length, ev: evs,
     dn: caught ? dragon().fullName : '', lv: diffOf(game.level), rw: game.rw, hz: game.hzHit || [] }));
 }
 function finish(result) {
@@ -1734,10 +1935,10 @@ function finish(result) {
   var won = result === 'Finished', d = dragon();
   try { if (wake) wake.release(); } catch (e) {}
   beep(won ? [523, 659, 784, 1047, 784, 1047] : [880, 660, 440]);
+  logEv({ k: 'end', won: won, e: result });
   var code = routeCode(result, won); save(K.last, code); save(K.game, game);
   if (game.from === 'leader') importCode(code);
   if (won) { var lair = load(K.lair) || []; lair.push({ code: d.code, dn: game.dn || '', name: d.fullName, player: game.player, t: Date.now(), hunt: hunt.name || '', lv: diffOf(game.level) }); save(K.lair, lair); }
-  logEv({ k: 'end', won: won, e: result });
   var adv = saveAdventure(result, won, code);
   var rows = legRows(game.legs);
   overlay((won ? '<h2>You found the dragon!</h2><p class="dname">' + esc(d.fullName) + '</p>' + Dragons.portrait(d) + statsHtml(d)
@@ -1757,7 +1958,7 @@ function showRouteQr(code) {
 
 /* ================= adventures: every finished hunt, kept on this phone ================= */
 var advMap = null;
-function logEv(o) { if (!game) return; o.gt = Math.round(game.gt || 0); (game.ev = game.ev || []).push(o); }
+function logEv(o) { if (!game) return; o.gt = Math.round(game.gt || 0); o.w = Math.round((Date.now() - game.start) / 1000); (game.ev = game.ev || []).push(o); }
 function findAdv(id) { return (load(K.adv) || []).filter(function (x) { return x.id === id; })[0]; }
 function saveAdventure(result, won, code) {
   var t = game.track || [], total = 0;
@@ -1783,7 +1984,13 @@ function saveAdventure(result, won, code) {
 /* ---- the quest log: a little written story of the hunt ---- */
 function questLog(r) {
   var seed = (r.t || 1) % 2147483647, rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  var used = {}, pick = function (a) { var g = a.length + a[0].replace(/[\d:]/g, '').slice(0, 20), idx = a.map(function (x, i) { return i; }), fresh = idx.filter(function (i) { return !used[g + i]; }), c = fresh.length ? fresh : idx, i = c[Math.floor(rnd() * c.length)]; if (!fresh.length) idx.forEach(function (j) { delete used[g + j]; }); used[g + i] = 1; return a[i]; };
+  var used = {};
+  // pick a line from a group, never repeating one until the whole group has been used
+  var pick = function (key, a) {
+    var u = used[key] = used[key] || [], fresh = a.map(function (x, i) { return i; }).filter(function (i) { return u.indexOf(i) < 0; });
+    if (!fresh.length) { u.length = 0; fresh = a.map(function (x, i) { return i; }); }
+    var i = fresh[Math.floor(rnd() * fresh.length)]; u.push(i); return a[i];
+  };
   var P = r.p || 'Our hero', d = Dragons.fromCode(r.code, r.dn) || { fullName: 'the dragon', name: 'the dragon', size: { name: '' }, body: { name: '' }, sec: { name: '' }, type: { name: 'dragon' }, pers: { name: '' } };
   var when = new Date(r.t || Date.now()), hr = when.getHours();
   var day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][when.getDay()];
@@ -1792,36 +1999,59 @@ function questLog(r) {
   var ord = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
   var gear = r.lv >= 3 ? 'nothing but a compass and a great deal of nerve' : r.lv === 2 ? 'a compass, a half-finished map and a good feeling about things' : 'a map that showed nearly everything (there is no shame in that)';
   var paras = [];
-  paras.push(pick([
+  paras.push(pick('open', [
     'It was a ' + day + ' ' + tod + ' when ' + P + (r.tm ? ' of ' + r.tm : '') + ' set out, armed with ' + gear + '. Rumor had it a ' + beast + ' was lurking ' + (r.h ? 'somewhere about ' + r.h : 'nearby') + '.',
     'Our tale begins on a ' + day + ' ' + tod + '. ' + P + (r.tm ? ', proud member of ' + r.tm + ',' : '') + ' had heard whispers of a ' + beast + ' and decided, quite reasonably, to go and find it, carrying ' + gear + '.',
-    'Let it be written that on this ' + day + ' ' + tod + ', ' + P + ' went looking for trouble, and found a ' + beast + '’s trail instead. ' + P + ' carried ' + gear + '.'
+    'Let it be written that on this ' + day + ' ' + tod + ', ' + P + ' went looking for trouble, and found a ' + beast + '’s trail instead. ' + P + ' carried ' + gear + '.',
+    'The bards will sing of the ' + day + ' ' + tod + ' when ' + P + (r.tm ? ' of ' + r.tm : '') + ' strode out to hunt a ' + beast + ', bringing ' + gear + '. The bards may exaggerate a little.'
   ]));
   var mid = [], qn = function (q) { return (QUESTS[q] || { name: 'a strange quest' }).name; };
   (r.ev || []).forEach(function (e) {
-    var at = fmtTime(e.gt);
+    var at = fmtTime(e.gt), dt = fmtTime(e.dt || 0), nm = e.n ? ' (' + e.n + ')' : '';
     if (e.k === 'sign') {
-      var nth = e.i === r.total ? 'last' : ord[e.i - 1] || ('number ' + e.i);
-      if (e.dt > 600) mid.push(pick(['After a long, long time of wandering (' + fmtTime(e.dt) + ', to be exact), ' + P + ' finally found the ' + nth + ' dragon sign' + (e.n ? ', ' + e.n : '') + '.', 'The ' + nth + ' sign' + (e.n ? ' (' + e.n + ')' : '') + ' played hard to get. It took ' + fmtTime(e.dt) + ' and some grumbling before ' + P + ' tracked it down.']));
-      else if (e.dt < 120) mid.push(pick([P + ' practically tripped over the ' + nth + ' sign' + (e.n ? ', ' + e.n : '') + ', just ' + fmtTime(e.dt) + ' later.', 'Barely ' + fmtTime(e.dt) + ' passed before ' + P + ' spotted the ' + nth + ' sign. Show-off.']));
-      else mid.push(pick(['At ' + at + ', ' + P + ' found the ' + nth + ' dragon sign' + (e.n ? ', ' + e.n : '') + '.', 'The ' + nth + ' sign' + (e.n ? ', ' + e.n + ',' : '') + ' turned up at ' + at + ', right where a clever hunter would look.', 'Onward! The ' + nth + ' sign came into view at ' + at + '.']));
+      var nth = e.i === r.total ? 'last' : ord[e.i - 1] || ('next');
+      if (e.dt > 600) mid.push(pick('slow', [
+        'The ' + nth + ' dragon sign' + nm + ' played hard to get. It took ' + dt + ' and some grumbling before ' + P + ' tracked it down.',
+        'After a long, long wander (' + dt + ', to be exact), ' + P + ' finally found the ' + nth + ' sign' + nm + '.',
+        P + ' searched high, searched low, and searched a few places twice. ' + dt + ' later, the ' + nth + ' sign' + nm + ' finally turned up.',
+        'The ' + nth + ' sign' + nm + ' must have been hiding on purpose. ' + P + ' found it at last after ' + dt + '.',
+        'Somewhere around minute ' + Math.round(e.dt / 60) + ' of searching, ' + P + ' began to suspect the ' + nth + ' sign was a myth. It was not. It was just very well hidden' + (e.n ? ', near ' + e.n : '') + '.'
+      ]));
+      else if (e.dt < 120) mid.push(pick('fast', [
+        P + ' practically tripped over the ' + nth + ' sign' + nm + ', just ' + dt + ' later.',
+        'Barely ' + dt + ' passed before ' + P + ' spotted the ' + nth + ' sign. Show-off.',
+        'The ' + nth + ' sign' + nm + ' took all of ' + dt + '. The dragon, wherever it was, began to feel nervous.',
+        'Quick as a fox, ' + P + ' sniffed out the ' + nth + ' sign' + nm + ' in ' + dt + '.',
+        P + ' found the ' + nth + ' sign' + nm + ' so fast (' + dt + ') that the clue hardly had time to be clever.',
+        'Before anyone could say “dragon,” the ' + nth + ' sign' + nm + ' was found. ' + dt + ' flat.'
+      ]));
+      else mid.push(pick('sign', [
+        'At ' + at + ', ' + P + ' found the ' + nth + ' dragon sign' + nm + '.',
+        'The ' + nth + ' sign' + nm + ' turned up at ' + at + ', right where a clever hunter would look.',
+        'Onward! The ' + nth + ' sign' + nm + ' came into view at ' + at + '.',
+        'Following the clues with great care, ' + P + ' reached the ' + nth + ' sign' + nm + ' after ' + dt + '.',
+        'A scrape here, a scorch mark there, and at ' + at + ' ' + P + ' stood over the ' + nth + ' sign' + nm + '.',
+        P + ' read the clue twice, nodded wisely, and found the ' + nth + ' sign' + nm + ' ' + dt + ' later.'
+      ]));
     }
     else if (e.k === 'haz') {
       var H = {
-        bog: [P + ' marched confidently into a bog and immediately regretted it. Much squelching followed, and the minutes slipped away.', 'Then came the bog. It took one of ' + P + '’s boots and very nearly kept it.'],
-        web: e.lost ? ['A giant spider web snatched every treasure ' + P + ' had collected. Rude.', P + ' walked face-first into a giant spider web, which helped itself to all of ' + P + '’s rewards.']
-          : [P + ' blundered into a giant spider web, but there was nothing to steal, and the web went away disappointed.'],
-        mist: ['A thick mist swallowed the map whole. ' + P + ' pressed on by compass alone, which is how real explorers do it anyway.', 'The mist rolled in and the map went blank. ' + P + ' squinted at the compass and kept going.'],
-        spider: ['A hidden spider stung ' + P + ', who stood frozen like a very confused statue until the venom wore off.', 'Ouch! A spider sting turned ' + P + ' into a statue for a while. Birds may have landed on ' + P + '. Nobody can say.'],
-        wight: ['A wight leapt out of the shadows and turned everything upside down, including, briefly, ' + P + '’s idea of which way was north.', 'A wight grabbed ' + P + ' and twisted the whole world backwards. The numbers went wrong, the map flipped, and ' + P + ' was not amused.'],
-        cactus: [P + ' fell into a cactus. There is no dignified way to do that.', 'With a yelp heard across the valley, ' + P + ' discovered a hidden cactus, the hard way.']
+        bog: [P + ' marched confidently into a bog and immediately regretted it. Much squelching followed, and the minutes slipped away.', 'Then came the bog. It took one of ' + P + '’s boots and very nearly kept it.', 'A bog gulped at ' + P + '’s ankles. Time ran thin while ' + P + ' hauled free, one squelch at a time.'],
+        web: e.lost ? ['A giant spider web snatched every treasure ' + P + ' had collected. Rude.', P + ' walked face-first into a giant spider web, which helped itself to all of ' + P + '’s rewards.', 'Sticky threads, a terrible tangle, and when ' + P + ' tore free, every treasure was gone.']
+          : [P + ' blundered into a giant spider web, but there was nothing to steal, and the web went away disappointed.', 'A spider web caught ' + P + ' and searched for treasure. Finding none, it let go in a sulk.'],
+        mist: ['A thick mist swallowed the map whole. ' + P + ' pressed on by compass alone, as true explorers do.', 'The mist rolled in and the map went blank. ' + P + ' squinted at the compass and kept going.', 'Grey mist rose from the ground until ' + P + ' could barely see a hand in front of a face. Only the compass knew the way.'],
+        spider: ['A hidden spider stung ' + P + ', who stood frozen like a very confused statue until the venom wore off.', 'Ouch! A spider sting turned ' + P + ' to stone for a while. Birds may have landed on ' + P + '. Nobody can say.', 'Something small and hairy bit ' + P + ' on the ankle, and the whole world stood still until the venom faded.'],
+        wight: ['A wight leapt out of the shadows and turned everything upside down, including, briefly, ' + P + '’s idea of which way was north.', 'A wight grabbed ' + P + ' and twisted the whole world backwards. The numbers went wrong, the map flipped, and ' + P + ' was not amused.', 'Cold fingers, a hollow laugh, and suddenly north was south. The wight’s spell left ' + P + ' walking in circles for a while.'],
+        cactus: [P + ' fell into a cactus. There is no dignified way to do that.', 'With a yelp heard across the valley, ' + P + ' discovered a hidden cactus, the hard way.', 'A cactus, cunningly hidden in the brush, introduced itself to ' + P + '. Pointedly.']
       };
-      if (H[e.h]) mid.push(pick(H[e.h]));
+      if (H[e.h]) mid.push(pick('haz-' + e.h + (e.lost ? 'x' : ''), H[e.h]));
     }
-    else if (e.k === 'cactus') mid.push(e.how === 'walk' ? 'It took ' + e.n + ' trips back and forth, and a fair amount of muttering, to walk the spines loose.' : 'It took ' + e.n + ' furious shakes to get the spines out. The phone has not forgiven ' + P + '.');
-    else if (e.k === 'qa') mid.push(pick([P + ' was asked for help and took up the quest of the ' + qn(e.q) + ', because that is what heroes do.', 'A stranger begged for help, and ' + P + ' agreed to the quest of the ' + qn(e.q) + '. The dragon could wait a minute.']));
-    else if (e.k === 'qd') mid.push(P + ' politely declined the quest of the ' + qn(e.q) + '. Dragons first.');
-    else if (e.k === 'qx') mid.push(P + ' gave up on the ' + qn(e.q) + '. Some quests are just not meant to be.');
+    else if (e.k === 'cactus') mid.push(e.how === 'walk'
+      ? pick('cw', ['It took ' + e.n + ' trips back and forth, and a fair amount of muttering, to walk the spines loose.', P + ' paced back and forth ' + e.n + ' times, plucking spines all the while.'])
+      : pick('cs', ['It took ' + e.n + ' furious shakes to get the spines out. Several squirrels watched in disbelief.', P + ' hopped, shook and wriggled ' + e.n + ' times until the last spine flew free.', e.n + ' wild shakes later, the spines were gone and ' + P + '’s dignity was mostly intact.']));
+    else if (e.k === 'qa') mid.push(pick('qa', [P + ' was asked for help and took up the quest of the ' + qn(e.q) + ', because that is what heroes do.', 'A stranger begged for help, and ' + P + ' agreed to the quest of the ' + qn(e.q) + '. The dragon could wait a minute.', 'Never one to refuse a plea, ' + P + ' set off on the quest of the ' + qn(e.q) + '.']));
+    else if (e.k === 'qd') mid.push(pick('qd', [P + ' politely declined the quest of the ' + qn(e.q) + '. Dragons first.', 'The quest of the ' + qn(e.q) + ' would have to find another hero. ' + P + ' had a dragon to catch.']));
+    else if (e.k === 'qx') mid.push(pick('qx', [P + ' gave up on the ' + qn(e.q) + '. Some quests are just not meant to be.', 'The ' + qn(e.q) + ' was abandoned. Perhaps another hero will find it someday.']));
     else if (e.k === 'quest') {
       var Q = { boots: 'The Boots of Swiftness fit perfectly, and time itself seemed to slow down for ' + P + '.', falcon: 'A falcon settled onto ' + P + '’s shoulder and promised to keep a sharp eye out.',
         spyglass: 'The elf’s spyglass made everything a little clearer. Mostly the trees.', hourglass: 'The hourglass ran backwards and handed ' + P + ' two minutes of borrowed time.',
@@ -1832,12 +2062,19 @@ function questLog(r) {
   if (!(r.ev || []).length) (r.legs || []).forEach(function (l, i) { mid.push(P + ' found the ' + (ord[i] || 'next') + ' dragon sign' + (l[3] ? ', ' + l[3] : '') + ', ' + fmtTime(l[0]) + ' after the last.'); });
   for (var i = 0; i < mid.length; i += 3) paras.push(mid.slice(i, i + 3).join(' '));
   var found = (r.legs || []).length;
-  if (r.won) paras.push(pick([
+  if (r.won) paras.push(pick('won', [
     'At last, ' + fmtTime(r.gt) + ' after setting out, ' + P + ' came face to face with ' + d.fullName + '. ' + (d.pers.name ? 'It was every bit as ' + d.pers.name.toLowerCase() + ' as the rumors said. ' : '') + 'Enticed at Level ' + r.lv + ', the dragon followed ' + P + ' home and is now resting comfortably in the lair. Probably.',
-    'And there, after ' + fmtTime(r.gt) + ' of hunting, was ' + d.fullName + ' itself. ' + P + ' held very still, said something kind, and the dragon (enticed at Level ' + r.lv + ') decided to come along. The lair has a new resident.'
+    'And there, after ' + fmtTime(r.gt) + ' of hunting, was ' + d.fullName + ' itself. ' + P + ' held very still, said something kind, and the dragon (enticed at Level ' + r.lv + ') decided to come along. The lair has a new resident.',
+    'The last clue led to a clearing, and in the clearing sat ' + d.fullName + ', looking ' + (d.pers.name ? d.pers.name.toLowerCase() : 'thoughtful') + '. ' + fmtTime(r.gt) + ' of hunting had come to this. Enticed at Level ' + r.lv + ', the dragon padded after ' + P + ' all the way home.'
   ]));
-  else if (/time/i.test(r.e)) paras.push('But the clock ran out. With ' + found + ' of ' + r.total + ' signs found, ' + P + ' could only watch as ' + d.fullName + ' slipped away into the trees, looking smug. There is always next time.');
-  else paras.push('And then, just like that, the hunt was called off with ' + found + ' of ' + r.total + ' signs found. Somewhere out there, ' + d.fullName + ' let out a long sigh of relief.');
+  else if (/time/i.test(r.e)) paras.push(pick('late', [
+    'But the hourglass ran dry. With ' + found + ' of ' + r.total + ' signs found, ' + P + ' could only watch as ' + d.fullName + ' slipped away into the trees, looking smug. There is always next time.',
+    'Alas, time ran out with ' + found + ' of ' + r.total + ' signs found. Far off, ' + d.fullName + ' gave a great yawn and flew away to nap somewhere else.'
+  ]));
+  else paras.push(pick('ended', [
+    'And then, just like that, the hunt was called off with ' + found + ' of ' + r.total + ' signs found. Somewhere out there, ' + d.fullName + ' let out a long sigh of relief.',
+    'The horn sounded and the hunt was over, ' + found + ' of ' + r.total + ' signs found. ' + d.fullName + ' lives to be hunted another day.'
+  ]));
   paras.push('Distance walked: ' + fmtDist(r.walked || 0) + '. Time: ' + fmtTime(r.gt) + '. Signs found: ' + found + ' of ' + r.total + '.');
   return paras;
 }
@@ -1929,6 +2166,11 @@ $('ov').addEventListener('click', function (e) {
     overlay('<h2>Level</h2><p style="font-size:16px">Changing the level here also changes the level this dragon is recorded at.</p>' + LEVELS.slice().reverse().map(function (l) { return '<button data-ov="setlvl" data-lv="' + l.n + '"' + (l.n === game.level ? ' class="ember"' : '') + '>Level ' + diffOf(l.n) + ': ' + l.name + '</button>'; }).join('') + '<button data-ov="go">Cancel</button>');
     return;
   }
+  if (a === 'close') { $('ov').classList.add('hidden'); return; }
+  if (a === 'boardclear') {
+    if (e.target.textContent !== 'Tap again to clear') { e.target.textContent = 'Tap again to clear'; return; }
+    var all = load(K.boards) || {}; delete all[e.target.getAttribute('data-id')]; save(K.boards, all); $('ov').classList.add('hidden'); renderBook(); return;
+  }
   if (a === 'advopen') { showAdventure(e.target.getAttribute('data-id')); return; }
   if (a === 'advlist') { showAdventures(); return; }
   if (a === 'advqr') { var ad = findAdv(e.target.getAttribute('data-id')); if (ad && ad.route) showRouteQr(ad.route); return; }
@@ -1952,7 +2194,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'qabandon' && game.aq >= 0) { logEv({ k: 'qx', q: hunt.quests[game.aq].type }); game.qs[game.aq] = 'abandoned'; game.aq = -1; game.mapKey = ''; save(K.game, game); showPlay(); }
   if (a === 'go' && game.active) showPlay();
   if (a === 'shakeok' && game.cactus) {
-    DeviceMotionEvent.requestPermission().then(function (r) { if (r === 'granted') { var b = $('cAsk'); if (b) b.remove(); noMotionCheck(); } else cactusToWalk('No shaking allowed, so walk the spines loose instead.'); }, function () { cactusToWalk('No shaking allowed, so walk the spines loose instead.'); });
+    DeviceMotionEvent.requestPermission().then(function (r) { if (r === 'granted') { var b = $('cAsk'); if (b) b.remove(); noMotionCheck(); } else cactusToWalk('These spines are stuck fast. You’ll have to walk them loose instead.'); }, function () { cactusToWalk('These spines are stuck fast. You’ll have to walk them loose instead.'); });
   }
   if (a === 'note' && game.active) { showPlay(); firstClue(); }
 });
@@ -1996,6 +2238,8 @@ if (game && game.qs) game.qs = game.qs.map(function (x) { return x === 'offered'
 if (game && game.active && game.order && (game.recall || game.order[game.idx] != null)) { showPlay(); handleIncoming(); }
 else if (!handleIncoming()) {
   setRole(role);
+  var tabBack = null; try { tabBack = JSON.parse(sessionStorage.getItem('ddd.tab')); sessionStorage.removeItem('ddd.tab'); } catch (e) {}
+  if (tabBack && role === 'leader') { selTab(tabBack.tab); if (tabBack.note) $('bookMsg').textContent = tabBack.note; }
   var movedMsg = null; try { movedMsg = JSON.parse(sessionStorage.getItem('ddd.moved')); sessionStorage.removeItem('ddd.moved'); } catch (e) {}
   if (movedMsg) movedNote(movedMsg);
 }
