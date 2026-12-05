@@ -1,3 +1,0 @@
-Put dragon pictures here.
-Name each file: dragon_<body color>_<secondary color>_<size>_<personality>.png
-Example: dragon_red_yellow_large_calm.png

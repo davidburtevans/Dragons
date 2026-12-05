@@ -1,3 +1,0 @@
-Put sea-serpent pictures here.
-Name each file: sea-serpent_<body color>_<secondary color>_<size>_<personality>.png
-Example: sea-serpent_red_yellow_large_calm.png

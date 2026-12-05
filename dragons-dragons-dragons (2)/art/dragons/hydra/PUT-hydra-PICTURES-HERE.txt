@@ -1,3 +1,0 @@
-Put hydra pictures here.
-Name each file: hydra_<body color>_<secondary color>_<size>_<personality>.png
-Example: hydra_red_yellow_large_calm.png

@@ -1,3 +1,0 @@
-Put wyvern pictures here.
-Name each file: wyvern_<body color>_<secondary color>_<size>_<personality>.png
-Example: wyvern_red_yellow_large_calm.png
