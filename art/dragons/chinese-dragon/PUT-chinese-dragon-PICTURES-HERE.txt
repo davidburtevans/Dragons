@@ -1,0 +1,3 @@
+Put chinese-dragon pictures here.
+Name each file: chinese-dragon_<body color>_<secondary color>_<size>_<personality>.png
+Example: chinese-dragon_red_yellow_large_calm.png
