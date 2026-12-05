@@ -1,3 +1,0 @@
-Put salamander pictures here.
-Name each file: salamander_<body color>_<secondary color>_<size>_<personality>.png
-Example: salamander_red_yellow_large_calm.png
