@@ -50,6 +50,10 @@ th{font-style:italic;color:var(--muted)}
 td.n,th.n{text-align:right;white-space:nowrap}
 .qr{background:#fff;padding:12px;border:3px double var(--ink);display:flex;justify-content:center}
 .qr svg{width:min(86vw,340px);height:auto}
+.qr{position:relative;flex-direction:column;align-items:center;cursor:zoom-in}
+.qrtap{font-size:12px;color:#6b6257;margin-top:4px}
+.qrfull{background:#fff;padding:14px;border-radius:6px;margin-top:4px}
+.qrfull svg{display:block;width:min(92vw,calc(100vh - 170px));height:auto}
 /* home */
 .hero{padding:22px 16px 6px;text-align:center}
 .hero h1{font-size:clamp(30px,9vw,46px);line-height:1.08;margin:0 0 4px}
@@ -247,8 +251,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
   </div>
   <main>
     <div class="roles">
-      <button class="role primary" data-role="leader"><b>Quest Leader</b><span>Set the dragon signs on a map, share the hunt, and review everyone's routes.</span></button>
-      <button class="role" data-role="player"><b>Dragon Hunter</b><span>Load a hunt from the Quest Leader and track down the dragon.</span></button>
+      <button class="role primary" data-role="leader"><b>Quest Leader</b><span>Set the dragon signs on a map, share the quest, and review everyone's routes.</span></button>
+      <button class="role" data-role="player"><b>Dragon Tracker</b><span>Load a quest from the Quest Leader and track down the dragon.</span></button>
     </div>
     <button id="installBtn" class="hidden" style="width:100%;margin-top:14px">Install this app on this phone</button>
     <p class="hint" style="margin-top:14px">Works with no cell service once installed. Check the GPS badge at the top right of the next screen before you play.</p>
@@ -295,20 +299,20 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <p class="hint" id="bookMsg" style="margin:6px 0 0"></p>
     </div>
     <h2 id="bookTitle">Quest book</h2>
-    <p class="hint">Saved quests. Load one to run it again or change it. Each keeps its own leaderboard from the hunters' route codes you scan.</p>
+    <p class="hint">Saved quests. Load one to run it again or change it. Each keeps its own leaderboard from the trackers' route codes you scan.</p>
     <div id="bookList"></div>
     <h2 id="stopsTitle">Dragon signs</h2>
-    <p class="hint">Each sign reveals a clue about the dragon (the first is always a claw mark showing its size). The last sign is where the dragon is found. Write a hint for each spot so hunters know what to look for when they get there.</p>
+    <p class="hint">Each sign reveals a clue about the dragon (the first is always a claw mark showing its size). The last sign is where the dragon is found. Write a hint for each spot so trackers know what to look for when they get there.</p>
     <div id="stops"></div>
     <h2 id="hazTitle">Obstacles &amp; traps</h2>
-    <p class="hint">On the Map tab, switch "Tap adds" to obstacles &amp; traps, pick one from the list, and tap the map. Obstacles show on the hunters' maps; traps stay hidden until someone walks into one. Hunters get an unsigned warning note before they start.</p>
+    <p class="hint">On the Map tab, switch "Tap adds" to obstacles &amp; traps, pick one from the list, and tap the map. Obstacles show on the trackers' maps; traps stay hidden until someone walks into one. Trackers get an unsigned warning note before they start.</p>
     <div id="hazards"></div>
     <h2 id="questsTitle">Side quests</h2>
     <p class="hint">On the Map tab, switch "Tap adds" to side quests. Tap once where the quest pops up, then again where the quest item is hidden.</p>
     <div id="quests"></div>
-    <h2>Hunters</h2>
+    <h2>Trackers</h2>
     <div class="card">
-      <p class="hint" style="margin-top:0">List the kids who play. Hunters tap their name instead of typing it, so every dragon lands in the right profile on the Dragon Lair.</p>
+      <p class="hint" style="margin-top:0">List the kids who play. Trackers tap their name instead of typing it, so every dragon lands in the right profile on the Dragon Lair.</p>
       <div class="row"><input id="rosterIn" placeholder="Add a name" maxlength="20"><button class="small" id="rosterAdd" style="flex:0 0 auto">Add</button></div>
       <div id="rosterList" class="row" style="margin-top:8px"></div>
     </div>
@@ -332,14 +336,14 @@ td.n,th.n{text-align:right;white-space:nowrap}
         <div><label for="pace">Pace length (feet)</label><input id="pace" type="number" step="0.1" inputmode="decimal"></div>
       </div>
     </div>
-    <button class="primary" id="leaderPlay" style="width:100%">Play this hunt on this phone</button>
+    <button class="primary" id="leaderPlay" style="width:100%">Play this quest on this phone</button>
     <p class="ver"></p>
   </main></div>
 
   <div class="panel hidden" id="sharePanel"><main>
     <h2>1. The dragon</h2>
     <div class="card">
-      <p style="margin:0">This hunt's dragon is a secret until someone finds it. Every team chases the same dragon, and the clues at each sign describe it.</p>
+      <p style="margin:0">This quest's dragon is a secret until someone finds it. Every team chases the same dragon, and the clues at each sign describe it.</p>
       <p class="hint" id="libInfo"></p><p class="hint" id="libBad" style="color:var(--rubric)"></p>
       <select id="chooseDragon" class="hidden" style="margin-bottom:8px"></select>
       <div class="row"><button class="small" id="rollDragon">Roll a random dragon</button><button class="small" id="peekDragon">Peek</button></div>
@@ -347,7 +351,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <h2>2. When does it start?</h2>
     <div class="card">
       <select id="startMode">
-        <option value="tap">Each hunter taps Start</option>
+        <option value="tap">Each tracker taps Start</option>
         <option value="time">Everyone starts together at a set time</option>
       </select>
       <div id="startTimeBox" class="hidden">
@@ -359,19 +363,19 @@ td.n,th.n{text-align:right;white-space:nowrap}
       </div>
       <label for="limit">Time limit (then everyone is told to head back)</label>
       <select id="limit"><option value="0">No limit</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select>
-      <p class="hint">Set these before hunters scan. Scanning also syncs each phone's clock to this one so countdowns match.</p>
+      <p class="hint">Set these before trackers scan. Scanning also syncs each phone's clock to this one so countdowns match.</p>
     </div>
     <p class="hint" id="pinWarn" style="color:#b3341f"></p>
-    <h2>3. Hunters scan their team's code</h2>
-    <p class="hint">Do this at home on Wi-Fi: each phone also downloads the map of the hunt area for offline use.</p>
+    <h2>3. Trackers scan their team's code</h2>
+    <p class="hint">Do this at home on Wi-Fi: each phone also downloads the map of the quest area for offline use.</p>
     <div class="row" id="teamPick" style="margin-bottom:10px"></div>
     <div class="qr" id="huntQr"></div>
     <p class="hint" id="huntQrMsg"></p>
     <h2>Codes as text</h2>
     <div class="card">
-      <div class="row"><button class="small" id="showCode">Show hunt code</button><button class="small" id="copyCode">Copy</button></div>
+      <div class="row"><button class="small" id="showCode">Show quest code</button><button class="small" id="copyCode">Copy</button></div>
       <textarea id="codeOut" class="hidden" style="margin-top:10px;min-height:90px;font-size:13px" readonly></textarea>
-      <label for="codeIn">Paste a hunt or route code</label>
+      <label for="codeIn">Paste a quest or route code</label>
       <textarea id="codeIn" style="min-height:70px;font-size:13px"></textarea>
       <button class="small primary" id="loadCode" style="margin-top:8px">Load code</button>
       <p class="hint" id="codeMsg"></p>
@@ -379,9 +383,9 @@ td.n,th.n{text-align:right;white-space:nowrap}
   </main></div>
 
   <div class="panel hidden" id="routesPanel"><main>
-    <h2>Hunters' routes</h2>
-    <p class="hint">When a hunter finishes, their phone shows a QR code. Scan it with this phone's camera to add their route to your map.</p>
-    <button class="ember js-scan" style="width:100%;margin-bottom:8px">Scan a hunter's route code</button>
+    <h2>Trackers' routes</h2>
+    <p class="hint">When a tracker finishes, their phone shows a QR code. Scan it with this phone's camera to add their route to your map.</p>
+    <button class="ember js-scan" style="width:100%;margin-bottom:8px">Scan a tracker's route code</button>
     <div class="row" style="margin-bottom:10px"><button class="ember" id="replayBtn">&#9654; Watch the replay</button><button id="boardBtn">Leaderboard</button></div>
     <div id="routeList"></div>
   </main></div>
@@ -389,12 +393,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
 <!-- ============ PLAYER ============ -->
 <div id="player" class="hidden">
-  <header><h1>Dragon Hunter</h1><span class="gps js-gps">GPS</span><button class="js-switch">Switch role</button></header>
+  <header><h1>Dragon Tracker</h1><span class="gps js-gps">GPS</span><button class="js-switch">Switch role</button></header>
   <main>
     <div class="card" id="noHunt">
-      <b>No hunt loaded yet.</b>
+      <b>No quest loaded yet.</b>
       <button class="ember js-scan" style="width:100%;margin:8px 0">Scan the Quest Leader's code</button>
-      <p class="hint">Ask the Quest Leader to show your team's QR code and scan it with the button above. Or paste a hunt code here:</p>
+      <p class="hint">Ask the Quest Leader to show your team's QR code and scan it with the button above. Or paste a quest code here:</p>
       <textarea id="pCodeIn" style="font-size:13px"></textarea>
       <button class="small primary" id="pLoad" style="margin-top:8px">Load code</button>
       <p class="hint" id="pMsg"></p>
@@ -407,7 +411,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
         <p class="hint" id="pStartInfo" style="margin:6px 0 0"></p>
         <p class="hint" id="pMapInfo" style="margin:6px 0 0"></p>
         <button class="small hidden" id="pMapBtn" style="margin-top:6px">Download map again</button>
-        <div class="row" style="margin-top:8px"><button class="small js-scan">Scan a new hunt</button><button class="small" id="pNewHunt">Paste a new hunt code</button></div>
+        <div class="row" style="margin-top:8px"><button class="small js-scan">Scan a new quest</button><button class="small" id="pNewHunt">Paste a new quest code</button></div>
       </div>
       <label for="pName" id="pNameLabel">Your name</label>
       <div id="pNames" class="row hidden"></div>
@@ -415,7 +419,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <button class="small hidden" id="pOther" style="margin-top:6px">Someone else? Type a name</button>
       <label>Pick your level (1 is easiest, 3 is hardest)</label>
       <div class="levels" id="levels"></div>
-      <button class="ember" id="pStart" style="width:100%;margin-top:14px">Start the hunt</button>
+      <button class="ember" id="pStart" style="width:100%;margin-top:14px">Start the quest</button>
     </div>
     <div class="row" style="margin-top:12px">
       <button id="pLair">My dragon lair</button>
@@ -452,6 +456,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script src="lib/qrcode.js"></script>
 <script src="lib/dragons.js"></script>
 <script src="lib/wmm.js"></script>
+<script src="lib/pako.js"></script>
 <script>
 {
 /* ================= storage & helpers ================= */
@@ -462,6 +467,17 @@ function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e)
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function show(id) { ['home', 'leader', 'player', 'play'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
 function b64e(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+/* codes for QR: squeezed (deflate) so the QR code has fewer, bigger squares; "z" marks a squeezed code */
+function packCode(o) {
+  var json = JSON.stringify(o);
+  try { var z = pako.deflateRaw(new TextEncoder().encode(json), { level: 9 }), bin = ''; for (var i = 0; i < z.length; i++) bin += String.fromCharCode(z[i]); return 'z' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  catch (e) { return b64e(json); }
+}
+function unpackCode(c) {
+  c = String(c || '').trim();
+  if (c.charAt(0) === 'z') { var s = c.slice(1).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return JSON.parse(new TextDecoder().decode(pako.inflateRaw(u))); }
+  return JSON.parse(b64d(c));
+}
 function b64d(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }
 function newSeed() { return Math.floor(Math.random() * 2147483646) + 1; }
 var BASE = location.origin + location.pathname;
@@ -476,9 +492,9 @@ var LEVELS = [
   { n: 3, name: 'Apprentice', desc: 'Map, where you are, compass bearing, and how far to go.' }
 ];
 var QUESTS = {
-  boots: { name: 'Boots of Swiftness', short: 'Swift boots', giver: 'An old cobbler waves you over. "My enchanted boots fell into the brush nearby. Bring them back and they are yours to keep!"', item: 'the cobbler\'s boots', reward: 'Your timer runs 25% slower for the rest of the hunt.' },
+  boots: { name: 'Boots of Swiftness', short: 'Swift boots', giver: 'An old cobbler waves you over. "My enchanted boots fell into the brush nearby. Bring them back and they are yours to keep!"', item: 'the cobbler\'s boots', reward: 'Your timer runs 25% slower for the rest of the quest.' },
   falcon: { name: 'Falcon Companion', short: 'Falcon', giver: 'A falcon circles overhead, crying out. Its chick has tumbled out of the nest nearby. Rescue it and the falcon will join you!', item: 'the falcon chick', reward: 'Your falcon spots dragon signs from farther away: you don\'t have to get as close.' },
-  spyglass: { name: 'Elven Spyglass', short: 'Spyglass', giver: 'A traveling elf has lost her spyglass. "Find it, friend, and you may borrow it for your hunt."', item: 'the elven spyglass', reward: 'You get one more level of help on your screen.' },
+  spyglass: { name: 'Elven Spyglass', short: 'Spyglass', giver: 'A traveling elf has lost her spyglass. "Find it, friend, and you may borrow it for your quest."', item: 'the elven spyglass', reward: 'You get one more level of help on your screen.' },
   hourglass: { name: 'Hourglass of the Ancients', short: 'Hourglass', giver: 'Strange sand is trickling from the ground. Somewhere close, a magic hourglass is buried.', item: 'the hourglass', reward: '2 minutes come off your time.' },
   whistle: { name: 'Dragon Whistle', short: 'Whistle', giver: 'A hermit tells you about a whistle that only dragons can hear. "It is hidden near here. Blow it and the dragon will reveal a secret."', item: 'the dragon whistle', reward: 'You learn an extra clue about the dragon right away.' },
   chest: { name: 'Mystery Chest', short: 'Chest', giver: 'An old map shows a treasure chest hidden nearby. It could hold something wonderful... or something with teeth.', item: 'the treasure chest', reward: 'A random reward. Or a mimic!' },
@@ -498,7 +514,7 @@ function qp(q, k) { var t = q && q.type, d = (QPARAMS[t] || []).filter(function 
 function plural(n, w) { return n + ' ' + w + (+n === 1 ? '' : 's'); }
 function rewardText(q) {
   var t = q.type;
-  if (t === 'boots') return 'Your timer runs ' + qp(q, 'slow') + '% slower for the rest of the hunt.';
+  if (t === 'boots') return 'Your timer runs ' + qp(q, 'slow') + '% slower for the rest of the quest.';
   if (t === 'falcon') return 'Your falcon spots dragon signs ' + qp(q, 'reach') + ' times farther away.';
   if (t === 'spyglass') return 'You get ' + plural(qp(q, 'lv'), 'more level') + ' of help. Already at Level 1? Obstacles and traps do ' + qp(q, 'ward') + '% less harm instead.';
   if (t === 'hourglass') return plural(qp(q, 'mins'), 'minute') + ' come off your time.';
@@ -774,7 +790,7 @@ function onMapTap(e) {
   if (addMode === 'stops') { addStop(la, lo, 0); msg('Added sign ' + hunt.stops.length + '. Tap again for the next one, or write its hint on the Setup tab.'); }
   else if (addMode === 'haz') {
     var ht = $('hazType').value; hunt.hazards = hunt.hazards || []; hunt.hazards.push(newHazard(ht, la, lo)); persistHunt(); drawStops(); renderHazards();
-    msg('Added a ' + $('hazType').options[$('hazType').selectedIndex].text.toLowerCase() + (HAZ[ht].kind === 'trap' ? ' trap (hidden from hunters)' : '') + '. Drag the small dot on its edge to resize it, or change its settings on the Setup tab.');
+    msg('Added a ' + $('hazType').options[$('hazType').selectedIndex].text.toLowerCase() + (HAZ[ht].kind === 'trap' ? ' trap (hidden from trackers)' : '') + '. Drag the small dot on its edge to resize it, or change its settings on the Setup tab.');
   }
   else if (addMode === 'quests') {
     if (!pendingGiver) { pendingGiver = [la, lo]; drawStops(); msg('Now tap where the quest item is hidden (not too close: 30 m or more is good).'); }
@@ -906,7 +922,7 @@ function renderStops() {
     if (i > 0) { var p = hunt.stops[i - 1]; leg = ' · from sign ' + i + ': ' + fmtDist(dist(p, s)) + ' at ' + Math.round(bearing(p, s)) + '° true'; }
     return '<div class="card" data-i="' + i + '">' +
       '<div class="stopHead"><span class="num">' + (i + 1) + '</span><input data-f="name" value="' + esc(s.name) + '" placeholder="Name of this spot"></div>' +
-      '<label>Hint shown while hunting for this sign</label><textarea data-f="clue" placeholder="Look near the big split rock">' + esc(s.clue) + '</textarea>' +
+      '<label>Hint shown while tracking for this sign</label><textarea data-f="clue" placeholder="Look near the big split rock">' + esc(s.clue) + '</textarea>' +
       '<div class="row"><div><label>Capture radius (meters)</label><input data-f="r" type="number" inputmode="decimal" value="' + esc(s.r) + '"></div>' +
       '<div><label>Lat, lon</label><input data-f="ll" value="' + s.lat.toFixed(6) + ', ' + s.lon.toFixed(6) + '"></div></div>' +
       '<p class="coords">' + (s.acc ? 'Marked on site at ±' + Math.round(s.acc) + ' m' : 'Placed on map') + esc(leg) + '</p>' +
@@ -986,7 +1002,7 @@ $('leaderPlay').addEventListener('click', function () { openPlayer(); });
 /* ---- hunters list ---- */
 function renderRoster() {
   var r = hunt.roster || [];
-  $('rosterList').innerHTML = r.length ? r.map(function (n, i) { return '<button class="small" data-rm="' + i + '" style="flex:0 0 auto" title="Remove">' + esc(n) + ' \u00d7</button>'; }).join('') : '<p class="hint" style="margin:0">No names yet. Without a list, hunters type their own name.</p>';
+  $('rosterList').innerHTML = r.length ? r.map(function (n, i) { return '<button class="small" data-rm="' + i + '" style="flex:0 0 auto" title="Remove">' + esc(n) + ' \u00d7</button>'; }).join('') : '<p class="hint" style="margin:0">No names yet. Without a list, trackers type their own name.</p>';
 }
 function addRoster() {
   var n = $('rosterIn').value.trim().replace(/\s+/g, ' ').slice(0, 20); if (!n) return;
@@ -1033,7 +1049,7 @@ $('teamEdit').addEventListener('change', function (e) { var k = e.target.getAttr
 /* ---- sharing ---- */
 var shareTeam = 0;
 function startAtValue() { return hunt.startMode === 'time' ? (+hunt.startAt || 0) : 0; }
-function r6(x) { return +(+x).toFixed(6); }
+function r6(x) { return +(+x).toFixed(5); }
 function huntCode(team) {
   team = team || 0; var one = teamCount() === 1;
   var c = { k: 'h', id: hunt.id, n: hunt.name, d: hunt.decl, u: hunt.units, p: hunt.pace, pin: hunt.pin || '', dg: huntDragon().code, dn: hunt.dragonName || '',
@@ -1042,23 +1058,24 @@ function huntCode(team) {
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
     a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [] };
-  return b64e(JSON.stringify(c));
+  return packCode(c);
 }
 function qrSvg(text) {
-  for (var lvl = 0; lvl < 2; lvl++) { try { var q = qrcode(0, lvl ? 'L' : 'M'); q.addData(text); q.make(); return q.createSvgTag(4, 4); } catch (e) {} }
+  // screens don't get scuffed like paper, so the lighter error correction (fewer, bigger squares) scans more easily
+  for (var lvl = 0; lvl < 2; lvl++) { try { var q = qrcode(0, lvl ? 'M' : 'L'); q.addData(text); q.make(); return q.createSvgTag(4, 4); } catch (e) {} }
   return null;
 }
 function renderHuntQr() {
-  $('pinWarn').textContent = hunt.pin ? '' : 'Tip: set a parent code on the Setup tab first, so hunters can\'t end or skip on their own.';
+  $('pinWarn').textContent = hunt.pin ? '' : 'Tip: set a parent code on the Setup tab first, so trackers can\'t end or skip on their own.';
   if (!hunt.stops.length) { $('huntQr').innerHTML = ''; $('teamPick').innerHTML = ''; $('huntQrMsg').textContent = 'Add dragon signs first.'; renderStartInfo(); return; }
   var tc = teamCount(); if (shareTeam >= tc) shareTeam = 0;
   var picks = '';
   if (tc > 1) for (var k = 0; k < tc; k++) picks += '<button class="small" data-pick="' + k + '" style="' + (k === shareTeam ? 'background:' + TEAM_COLORS[k] + ';color:#fff;border-color:' + TEAM_COLORS[k] : 'color:' + TEAM_COLORS[k] + ';border-color:' + TEAM_COLORS[k]) + '">' + esc(hunt.teamNames[k]) + '</button>';
   $('teamPick').innerHTML = picks;
   var svg = qrSvg(BASE + '#hunt=' + huntCode(shareTeam));
-  $('huntQr').innerHTML = svg || '';
+  $('huntQr').innerHTML = svg ? svg + '<span class="qrtap">Tap to make it bigger</span>' : '';
   var o = teamOrder(tc === 1 ? 0 : shareTeam);
-  $('huntQrMsg').textContent = svg ? (tc > 1 ? hunt.teamNames[shareTeam] + ' · ' : '') + 'signs ' + o.map(function (x) { return x + 1; }).join(' → ') + (hunt.quests.length ? ' · ' + hunt.quests.length + ' side quests' : '') : 'Too much text for one QR code. Shorten the hints, or send the hunt code as text.';
+  $('huntQrMsg').textContent = svg ? (tc > 1 ? hunt.teamNames[shareTeam] + ' · ' : '') + 'signs ' + o.map(function (x) { return x + 1; }).join(' → ') + (hunt.quests.length ? ' · ' + hunt.quests.length + ' side quests' : '') : 'Too much text for one QR code. Shorten the hints, or send the quest code as text.';
   renderStartInfo();
 }
 $('teamPick').addEventListener('click', function (e) { var k = e.target.getAttribute('data-pick'); if (k != null) { shareTeam = +k; renderHuntQr(); } });
@@ -1087,7 +1104,7 @@ function renderStartInfo() {
   var a = +hunt.startAt;
   if (a) { var d = new Date(a); $('startTime').value = pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   var left = (a - Date.now()) / 1000;
-  $('startInfo').textContent = !a ? 'Pick a start time.' : left > 0 ? 'Starts at ' + new Date(a).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · in ' + fmtTime(left) : 'That time has passed. Pick a new one before hunters scan.';
+  $('startInfo').textContent = !a ? 'Pick a start time.' : left > 0 ? 'Starts at ' + new Date(a).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' · in ' + fmtTime(left) : 'That time has passed. Pick a new one before trackers scan.';
 }
 $('startMode').addEventListener('change', function () {
   hunt.startMode = this.value;
@@ -1118,7 +1135,7 @@ $('loadCode').addEventListener('click', function () { $('codeMsg').textContent =
 function importCode(txt) {
   txt = (txt || '').trim(); if (!txt) return '';
   var m = txt.match(/#(hunt|route)=([A-Za-z0-9_-]+)/), code = m ? m[2] : txt;
-  var o; try { o = JSON.parse(b64d(code)); } catch (e) { return ''; }
+  var o; try { o = unpackCode(code); } catch (e) { return ''; }
   if (o.k === 'h' && Array.isArray(o.s)) {
     var keep = hunt;
     hunt = { id: o.id || 'n:' + (o.n || ''), name: o.n || '', decl: o.d || 0, units: o.u || 'ft', pace: o.p || 2.5, pin: o.pin || '', dragon: o.dg || '', dragonName: o.dn || '',
@@ -1133,16 +1150,16 @@ function importCode(txt) {
     ['decl', 'units', 'pace'].forEach(function (k) { $(k).value = hunt[k]; }); $('huntName').value = hunt.name; $('pin').value = hunt.pin;
     drawStops(); renderStops(); renderQuests(); renderHazards(); renderTeams(); renderRoster(); refreshPlayer(); renderNames(); downloadHuntMap();
     var hd = Dragons.fromCode(hunt.dragon, hunt.dragonName); if (hd && hd.img) saveTiles([new URL(hd.img, location.href).href], function () {});
-    return 'Loaded ' + (hunt.myTeam && hunt.myTeam.name ? hunt.myTeam.name + ' for ' : 'hunt ') + '"' + (hunt.name || 'Dragon hunt') + '" (' + hunt.stops.length + ' signs).' + (hunt.clockOffset ? ' Clock synced to the Quest Leader.' : '');
+    return 'Loaded ' + (hunt.myTeam && hunt.myTeam.name ? hunt.myTeam.name + ' for ' : 'quest ') + '"' + (hunt.name || 'Dragon quest') + '" (' + hunt.stops.length + ' signs).' + (hunt.clockOffset ? ' Clock synced to the Quest Leader.' : '');
   }
   if (o.k === 'r') {
     var id = o.n + '|' + o.t;
     routes = routes.filter(function (r) { return r.id !== id; });
-    var nr = { id: id, n: o.n || 'Hunter', tm: o.tm || '', h: o.h || '', hid: o.hid || '', t: o.t, legs: o.l || [], pts: decPoly(o.p || ''), ts: o.pt ? decNums(o.pt) : null,
+    var nr = { id: id, n: o.n || 'Tracker', tm: o.tm || '', h: o.h || '', hid: o.hid || '', t: o.t, legs: o.l || [], pts: decPoly(o.p || ''), ts: o.pt ? decNums(o.pt) : null,
       g: o.g || 0, ns: o.ns || 0, ev: o.ev || [], end: o.e || '', dn: o.dn || '', lv: o.lv || 0, rw: o.rw || [], hz: o.hz || [], color: o.c || COLORS[routes.length % COLORS.length] };
     routes.push(nr); addToBoard(nr);
     save(K.routes, routes); drawRoutes(); renderRoutes();
-    return 'Added ' + (o.n || 'a hunter') + "'s route.";
+    return 'Added ' + (o.n || 'a tracker') + "'s route.";
   }
   return '';
 }
@@ -1174,12 +1191,12 @@ function rankBoard(list) {
 function showBoard(id, name) {
   var list = rankBoard(boardFor(id));
   overlay('<h2>Leaderboard</h2><p class="advsub">' + esc(name || 'This quest') + '</p>' +
-    (list.length ? '<div style="width:100%;max-width:520px;overflow-x:auto"><table class="board"><tr><th>#</th><th>Hunter</th><th>Result</th><th class="n">Time</th><th class="n">Level</th></tr>' +
+    (list.length ? '<div style="width:100%;max-width:520px;overflow-x:auto"><table class="board"><tr><th>#</th><th>Tracker</th><th>Result</th><th class="n">Time</th><th class="n">Level</th></tr>' +
       list.map(function (x, i) {
         return '<tr' + (i === 0 ? ' class="gold"' : '') + '><td>' + (i < 3 ? ['\u{1F947}', '\u{1F948}', '\u{1F949}'][i] : i + 1) + '</td><td><span class="swatch" style="background:' + esc(x.c || '#888') + '"></span>' + esc(x.n) + (x.tm ? '<br><span class="hint">' + esc(x.tm) + '</span>' : '') + '</td>' +
           '<td>' + (x.won ? 'Caught ' + esc(String(x.dn).split(' the ')[0]) : x.found + ' of ' + x.ns + ' signs') + '</td><td class="n">' + fmtTime(x.g) + '</td><td class="n">' + (x.lv || '–') + '</td></tr>';
       }).join('') + '</table></div><p class="hint">Ranked by: dragon caught, then signs found, then fastest time.</p>'
-      : '<p>No hunters yet. Scan each hunter’s route code at the end of the hunt and they’ll appear here.</p>') +
+      : '<p>No trackers yet. Scan each tracker’s route code at the end of the quest and they’ll appear here.</p>') +
     '<button data-ov="close">Close</button>' + (list.length ? '<button class="small danger" data-ov="boardclear" data-id="' + esc(id) + '">Clear this leaderboard</button>' : ''));
 }
 function renderBook() {
@@ -1192,7 +1209,7 @@ function renderBook() {
     var bd = rankBoard(boardFor(x.id)), cur = x.id === hunt.id;
     return '<div class="card' + (cur ? ' curquest' : '') + '" data-b="' + esc(x.id) + '"><b>' + esc(x.name) + '</b>' + (cur ? ' <span class="hint">(open now)</span>' : '') +
       '<br><span class="hint">' + (x.hunt.stops || []).length + ' signs · saved ' + esc(new Date(x.saved).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })) +
-      (bd.length ? ' · ' + bd.length + ' hunter' + (bd.length === 1 ? '' : 's') + ' · best: ' + esc(bd[0].n) + ' ' + fmtTime(bd[0].g) : '') + '</span>' +
+      (bd.length ? ' · ' + bd.length + ' tracker' + (bd.length === 1 ? '' : 's') + ' · best: ' + esc(bd[0].n) + ' ' + fmtTime(bd[0].g) : '') + '</span>' +
       '<div class="row" style="margin-top:8px">' + (cur ? '' : '<button class="small primary" data-ba="load">Load</button>') + '<button class="small" data-ba="board">Leaderboard</button><button class="small" data-ba="copy">Copy</button><button class="small danger" data-ba="del">Delete</button></div></div>';
   }).join('');
 }
@@ -1231,7 +1248,7 @@ function rpTimes(r) {   // seconds from that hunter's start for each point on th
 function rpEvents(r, T) {
   var who = r.n + (r.tm ? ' (' + r.tm + ')' : ''), out = [];
   if (r.ev && r.ev.length) r.ev.forEach(function (e) {
-    var txt = e[1] === 's' ? 'found sign ' + e[2] : e[1] === 'h' ? ({ bog: 'sank into a bog', web: 'walked into a spider web', mist: 'got lost in the mist', spider: 'was stung by a spider', wight: 'was ensnared by a wight', cactus: 'fell into a cactus' }[e[2]] || 'ran into trouble') : e[1] === 'q' ? 'finished the quest of the ' + (QUESTS[e[2]] ? QUESTS[e[2]].name : '?') : e[1] === 'c' ? 'shook off the cactus spines' : e[1] === 'e' ? (e[2] ? 'caught the dragon!' : 'ended the hunt') : '';
+    var txt = e[1] === 's' ? 'found sign ' + e[2] : e[1] === 'h' ? ({ bog: 'sank into a bog', web: 'walked into a spider web', mist: 'got lost in the mist', spider: 'was stung by a spider', wight: 'was ensnared by a wight', cactus: 'fell into a cactus' }[e[2]] || 'ran into trouble') : e[1] === 'q' ? 'finished the quest of the ' + (QUESTS[e[2]] ? QUESTS[e[2]].name : '?') : e[1] === 'c' ? 'shook off the cactus spines' : e[1] === 'e' ? (e[2] ? 'caught the dragon!' : 'ended the quest') : '';
     if (txt) out.push({ t: e[0], txt: who + ' ' + txt, end: e[1] === 'e' });
   });
   else { var c = 0; r.legs.forEach(function (l, i) { c += l[0]; out.push({ t: c, txt: who + ' found sign ' + (i + 1) }); }); if (r.dn) out.push({ t: T[T.length - 1], txt: who + ' caught the dragon!', end: true }); }
@@ -1244,7 +1261,7 @@ function rpAt(T, pts, t) {
 }
 function startReplay() {
   var list = routes.filter(function (r) { return !r.hide && r.pts && r.pts.length > 1; });
-  if (!list.length) { overlay('<h2>Nothing to replay yet</h2><p>Scan each hunter’s route code at the end of the hunt, then come back here.</p><button data-ov="close">OK</button>'); return; }
+  if (!list.length) { overlay('<h2>Nothing to replay yet</h2><p>Scan each tracker’s route code at the end of the quest, then come back here.</p><button data-ov="close">OK</button>'); return; }
   selTab('mapPanel');
   routeLayer.clearLayers();
   var t0 = Math.min.apply(null, list.map(function (r) { return r.t || 0; }));
@@ -1279,7 +1296,7 @@ function rpDraw() {
     x.ev.forEach(function (e) { if (e.t <= lt) feed.push({ t: e.t + (RP.together ? 0 : x.off), i: e.i, txt: e.txt, end: e.end }); });
   });
   feed.sort(function (a, b) { return (b.t - a.t) || (b.i - a.i); });
-  $('rpFeed').innerHTML = feed.slice(0, 3).map(function (f) { return '<div' + (f.end ? ' class="win"' : '') + '><span>' + fmtTime(f.t) + '</span> ' + esc(f.txt) + '</div>'; }).join('') || '<div class="hint">The hunt begins…</div>';
+  $('rpFeed').innerHTML = feed.slice(0, 3).map(function (f) { return '<div' + (f.end ? ' class="win"' : '') + '><span>' + fmtTime(f.t) + '</span> ' + esc(f.txt) + '</div>'; }).join('') || '<div class="hint">The quest begins…</div>';
   $('rpClock').textContent = fmtTime(RP.t) + ' / ' + fmtTime(RP.end);
   $('rpSlider').value = Math.round(RP.t);
   $('rpPlay').innerHTML = RP.playing ? '&#10073;&#10073;' : '&#9654;';
@@ -1399,7 +1416,7 @@ function renderHazards() {
   if (!hz.length) { $('hazards').innerHTML = '<p class="hint">None yet.</p>'; return; }
   $('hazards').innerHTML = hz.map(function (h, i) {
     var d = HAZ[h.type];
-    return '<div class="card" data-h="' + i + '"><div class="stopHead">' + hazImg(h.type, 44) + '<div><b>' + esc(d.name) + '</b><br><span class="hint">' + (d.kind === 'trap' ? 'Trap: hidden until someone walks into it' : 'Obstacle: shown on the hunters’ maps') + '</span></div></div>' +
+    return '<div class="card" data-h="' + i + '"><div class="stopHead">' + hazImg(h.type, 44) + '<div><b>' + esc(d.name) + '</b><br><span class="hint">' + (d.kind === 'trap' ? 'Trap: hidden until someone walks into it' : 'Obstacle: shown on the trackers’ maps') + '</span></div></div>' +
       '<div class="row"><div><label>Radius (' + (ftUnits() ? 'feet' : 'meters') + ')</label><input type="number" inputmode="decimal" data-hf="r" data-len="1" value="' + esc(lenShow(+h.r)) + '"></div>' +
       d.params.map(function (p) {
         var v = h[p.k] == null ? p.def : h[p.k];
@@ -1448,7 +1465,7 @@ function warningNote() {
   (hunt.hazards || []).forEach(function (h) { if (types.indexOf(h.type) < 0) types.push(h.type); });
   var obs = types.filter(function (t) { return HAZ[t].kind === 'obstacle'; }), traps = types.filter(function (t) { return HAZ[t].kind === 'trap'; });
   var list = types.map(function (t) { return '<li>' + esc(HAZ[t].warn) + '</li>'; }).join('');
-  return '<div class="note"><p>Hunter,</p><p>You do not know me, and it is better that way. But I could not let you go without a warning. The way to the dragon is not safe. Beware of</p><ul>' + list + '</ul>' +
+  return '<div class="note"><p>Tracker,</p><p>You do not know me, and it is better that way. But I could not let you go without a warning. The way to the dragon is not safe. Beware of</p><ul>' + list + '</ul>' +
     (obs.length ? '<p>The ' + obs.map(function (t) { return HAZ[t].name.toLowerCase() + (t === 'mist' ? '' : 's'); }).join(' and ') + ' I have marked on your map. Go around them if you can.</p>' : '') +
     (traps.length ? '<p>The rest hide where no map can show them. Watch your step.</p>' : '') +
     '<p class="sig">~ a friend</p></div><button class="ember" data-ov="note">I’ll be careful</button>';
@@ -1503,7 +1520,7 @@ function cactusHere() {
 function cactusCount(word) {
   var c = game.cactus; c.done++;
   beep0(c.done >= c.need ? [523, 784] : [784]);
-  if (c.done >= c.need) { clearTimeout(cactusTimer); logEv({ k: 'cactus', how: c.how, n: c.need }); game.cactus = null; save(K.game, game); hazPopup('cactus', 'You shook off the last of the spines. Back to the hunt!', 'Keep hunting'); return; }
+  if (c.done >= c.need) { clearTimeout(cactusTimer); logEv({ k: 'cactus', how: c.how, n: c.need }); game.cactus = null; save(K.game, game); hazPopup('cactus', 'You shook off the last of the spines. Back to the quest!', 'Keep tracking'); return; }
   save(K.game, game); updateCactus(true);
   var nx = $('cNext'); if (nx && word) nx.innerHTML = '<b class="cgood">' + word + '</b>';
 }
@@ -1614,7 +1631,7 @@ function tickHazards() {
   var now = Date.now();
   if (game.freezeUntil) {
     if (now < game.freezeUntil) { var el = $('hazCount'); if (el) el.textContent = 'Frozen for ' + Math.ceil((game.freezeUntil - now) / 1000) + ' more seconds...'; }
-    else { game.freezeUntil = 0; save(K.game, game); hazPopup('spider', 'The venom has worn off. You can move again!', 'Back to the hunt'); }
+    else { game.freezeUntil = 0; save(K.game, game); hazPopup('spider', 'The venom has worn off. You can move again!', 'Back to the quest'); }
   }
   if (game.flipUntil && now >= game.flipUntil) { game.flipUntil = 0; setFlip(false); save(K.game, game); navDisplay(); }
   else if (flipped() && game.flipMode === 'spin') navDisplay();
@@ -1644,7 +1661,7 @@ $('levels').addEventListener('click', function (e) { var b = e.target.closest('[
 function refreshPlayer() {
   var has = hunt.stops.length > 0;
   $('noHunt').classList.toggle('hidden', has); $('haveHunt').classList.toggle('hidden', !has);
-  $('pHuntName').textContent = hunt.name || 'Dragon hunt';
+  $('pHuntName').textContent = hunt.name || 'Dragon quest';
   var t = role === 'player' ? hunt.myTeam : null;
   $('pTeam').textContent = t && t.name ? t.name : '';
   $('pTeam').style.color = (t && t.color) || '';
@@ -1691,7 +1708,7 @@ $('pLast').addEventListener('click', function () { if ((load(K.adv) || []).lengt
 var LAIR_ADDR = 'ddd.lairAddr';
 function lairHtml() {
   var lair = load(K.lair) || [], groups = {}, order = [];
-  lair.forEach(function (x, i) { var p = x.player || 'Hunter'; if (!groups[p]) { groups[p] = []; order.push(p); } groups[p].push(i); });
+  lair.forEach(function (x, i) { var p = x.player || 'Tracker'; if (!groups[p]) { groups[p] = []; order.push(p); } groups[p].push(i); });
   var addr = load(LAIR_ADDR) || 'dragonlair.local';
   var h = '<h2>My dragon lair</h2>';
   if (!lair.length) h += '<p>No dragons on this phone yet. Go find one, or load them from another phone or the Dragon Lair below.</p>';
@@ -1708,7 +1725,7 @@ function lairHtml() {
   h += '<div class="card" style="max-width:440px;text-align:left;margin-top:18px"><label for="lairAddr">Dragon Lair address (shown on the lair\u2019s Setup screen)</label>' +
     '<input id="lairAddr" value="' + esc(addr) + '" placeholder="dragonlair.local or 192.168.1.50">' +
     '<p class="hint">Send while this phone is on the same home Wi-Fi as the lair. If dragonlair.local doesn\u2019t work, type the number shown on the lair instead.</p>' +
-    '<label for="loadName">Load a hunter\u2019s dragons from the Dragon Lair</label><div class="row"><input id="loadName" list="loadNames" placeholder="Hunter\u2019s name" value="' + esc(load(K.name) || '') + '">' +
+    '<label for="loadName">Load a tracker\u2019s dragons from the Dragon Lair</label><div class="row"><input id="loadName" list="loadNames" placeholder="Tracker\u2019s name" value="' + esc(load(K.name) || '') + '">' +
     '<button class="small" data-ov="loadlair" style="min-width:0;margin:0;flex:0 0 auto">Load</button></div>' +
     '<datalist id="loadNames">' + (hunt.roster || []).concat(order).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
     '<p class="hint">Copies every dragon the lair has for that name onto this phone, including babies hatched in the lair.</p></div>';
@@ -1721,11 +1738,11 @@ function lairAddress() {
 }
 /* one hunter's dragons as QR codes (several pages if there are many) */
 function moveToPhone(player) {
-  var all = (load(K.lair) || []).filter(function (x) { return (x.player || 'Hunter') === player; });
+  var all = (load(K.lair) || []).filter(function (x) { return (x.player || 'Tracker') === player; });
   var pages = [], per = 8;
   for (var i = 0; i < all.length; i += per) {
     var chunk = all.slice(i, i + per).map(function (x) { return [x.code, x.dn || '', x.t, x.hunt || '', x.lv || 0]; });
-    pages.push(BASE + '#dragons=' + b64e(JSON.stringify({ k: 'd', p: player, d: chunk })));
+    pages.push(BASE + '#dragons=' + packCode({ k: 'd', p: player, d: chunk }));
   }
   showMovePage(player, pages, 0);
 }
@@ -1745,7 +1762,7 @@ function mergeDragons(o) {
     var code = String(a[0] || ''), d = Dragons.fromCode(code, a[1] || ''); if (!d) return;
     var key = (o.p || '').toLowerCase() + '|' + code.replace(/\.[a-z0-9]+$/i, '') + '|' + Math.round((a[2] || 0) / 1000);
     if (have[key]) return; have[key] = 1;
-    lair.push({ code: code, dn: a[1] || '', name: d.fullName, player: o.p || 'Hunter', t: a[2] || Date.now(), hunt: a[3] || '', lv: a[4] || 0, about: a[5] || '' });
+    lair.push({ code: code, dn: a[1] || '', name: d.fullName, player: o.p || 'Tracker', t: a[2] || Date.now(), hunt: a[3] || '', lv: a[4] || 0, about: a[5] || '' });
     added++;
   });
   save(K.lair, lair);
@@ -1772,7 +1789,7 @@ function sendToLair(i) {
   var addr = lairAddress();
   var d = Dragons.fromCode(x.code, x.dn); if (!d) return;
   var site = location.origin + location.pathname.replace(/[^\/]*$/, '');
-  var q = 'p=' + encodeURIComponent(x.player || 'Hunter') + '&d=' + encodeURIComponent(d.code) + '&n=' + encodeURIComponent(d.name) +
+  var q = 'p=' + encodeURIComponent(x.player || 'Tracker') + '&d=' + encodeURIComponent(d.code) + '&n=' + encodeURIComponent(d.name) +
     '&h=' + encodeURIComponent(x.hunt || '') + '&a=' + encodeURIComponent(d.about || '') + '&by=' + encodeURIComponent(d.by || '') + '&lv=' + (x.lv || 0) + '&t=' + Math.round((x.t || Date.now()) / 1000) + '&s=' + encodeURIComponent(site);
   location.href = 'http://' + addr + '/add?' + q;
 }
@@ -1815,7 +1832,7 @@ function target() {
 function firstClue() {
   if ((hunt.hazards || []).length && !game.noteSeen) { game.noteSeen = true; save(K.game, game); overlay(warningNote()); return; }
   var s = target();
-  overlay('<h2>The hunt is on!</h2><p>A dragon has been spotted nearby. Follow its signs.</p><p style="opacity:.75;font-size:16px">First sign:</p><p>' + esc((s && s.clue) || 'Find the first dragon sign on your map.') + '</p><button class="ember" data-ov="go">Go!</button>');
+  overlay('<h2>The quest is on!</h2><p>A dragon has been spotted nearby. Follow its signs.</p><p style="opacity:.75;font-size:16px">First sign:</p><p>' + esc((s && s.clue) || 'Find the first dragon sign on your map.') + '</p><button class="ember" data-ov="go">Go!</button>');
 }
 
 /* ---- the hunter's map ---- */
@@ -1952,7 +1969,7 @@ function arrive(s) {
   if (!next) { finish('Finished'); return; }
   var c = nextClue();
   beep([660, 880, 1100]);
-  overlay('<h2>Dragon sign!</h2><span class="clueTag">' + esc(c.k) + '</span><p>' + esc(c.t) + '</p><p style="opacity:.7;font-size:15px;margin-top:16px">Next sign:</p><p>' + esc(next.clue || 'Find the next sign on your map.') + '</p><button class="ember" data-ov="go">Keep hunting</button>');
+  overlay('<h2>Dragon sign!</h2><span class="clueTag">' + esc(c.k) + '</span><p>' + esc(c.t) + '</p><p style="opacity:.7;font-size:15px;margin-top:16px">Next sign:</p><p>' + esc(next.clue || 'Find the next sign on your map.') + '</p><button class="ember" data-ov="go">Keep tracking</button>');
   save(K.game, game); showPlay();
 }
 function nextClue() {
@@ -1966,7 +1983,7 @@ function offerQuest(i) {
   var Q = QUESTS[hunt.quests[i].type];
   beep([523, 784]);
   overlay('<div class="offer"><h2>Side quest!</h2><p><b>' + esc(Q.name) + '</b></p><p>' + esc(Q.giver) + '</p><div class="reward">Reward: ' + esc(rewardText(hunt.quests[i])) + '</div>' +
-    '<button class="primary" data-ov="qaccept" data-q="' + i + '">Accept the quest</button><button data-ov="qdecline" data-q="' + i + '">No thanks, keep hunting</button></div>');
+    '<button class="primary" data-ov="qaccept" data-q="' + i + '">Accept the quest</button><button data-ov="qdecline" data-q="' + i + '">No thanks, keep tracking</button></div>');
 }
 function completeQuest() {
   var i = game.aq, type = hunt.quests[i].type; game.qs[i] = 'done'; game.aq = -1; game.mapKey = '';
@@ -2073,9 +2090,9 @@ function routeCode(result, caught) {
     if (e.k === 'sign') return [e.w, 's', e.i]; if (e.k === 'haz') return [e.w, 'h', e.h]; if (e.k === 'quest') return [e.w, 'q', e.q];
     if (e.k === 'cactus') return [e.w, 'c', 0]; if (e.k === 'end') return [e.w, 'e', e.won ? 1 : 0]; return null;
   }).filter(function (e) { return e && e[0] != null; });
-  return b64e(JSON.stringify({ k: 'r', n: game.player, tm: game.team, c: game.color, e: result, h: hunt.name || '', hid: hunt.id || '', t: game.start, l: game.legs, p: encPoly(keep),
+  return packCode({ k: 'r', n: game.player, tm: game.team, c: game.color, e: result, h: hunt.name || '', hid: hunt.id || '', t: game.start, l: game.legs, p: encPoly(keep),
     pt: keep.every(function (p) { return p[2] != null; }) ? encNums(keep.map(function (p) { return p[2]; })) : '', g: Math.round(game.gt || 0), ns: game.order.length, ev: evs,
-    dn: caught ? dragon().fullName : '', lv: diffOf(game.level), rw: game.rw, hz: game.hzHit || [] }));
+    dn: caught ? dragon().fullName : '', lv: diffOf(game.level), rw: game.rw, hz: game.hzHit || [] });
 }
 function finish(result) {
   game.active = false;
@@ -2150,7 +2167,7 @@ function questLog(r) {
     'It was a ' + day + ' ' + tod + ' when ' + P + (r.tm ? ' of ' + r.tm : '') + ' set out, armed with ' + gear + '. Rumor had it a ' + beast + ' was lurking ' + (r.h ? 'somewhere about ' + r.h : 'nearby') + '.',
     'Our tale begins on a ' + day + ' ' + tod + '. ' + P + (r.tm ? ', proud member of ' + r.tm + ',' : '') + ' had heard whispers of a ' + beast + ' and decided, quite reasonably, to go and find it, carrying ' + gear + '.',
     'Let it be written that on this ' + day + ' ' + tod + ', ' + P + ' went looking for trouble, and found a ' + beast + '’s trail instead. ' + P + ' carried ' + gear + '.',
-    'The bards will sing of the ' + day + ' ' + tod + ' when ' + P + (r.tm ? ' of ' + r.tm : '') + ' strode out to hunt a ' + beast + ', bringing ' + gear + '. The bards may exaggerate a little.'
+    'The bards will sing of the ' + day + ' ' + tod + ' when ' + P + (r.tm ? ' of ' + r.tm : '') + ' strode out to track a ' + beast + ', bringing ' + gear + '. The bards may exaggerate a little.'
   ]));
   var mid = [], qn = function (q) { return (QUESTS[q] || { name: 'a strange quest' }).name; };
   (r.ev || []).forEach(function (e) {
@@ -2174,7 +2191,7 @@ function questLog(r) {
       ]));
       else mid.push(pick('sign', [
         'At ' + at + ', ' + P + ' found the ' + nth + ' dragon sign' + nm + '.',
-        'The ' + nth + ' sign' + nm + ' turned up at ' + at + ', right where a clever hunter would look.',
+        'The ' + nth + ' sign' + nm + ' turned up at ' + at + ', right where a clever tracker would look.',
         'Onward! The ' + nth + ' sign' + nm + ' came into view at ' + at + '.',
         'Following the clues with great care, ' + P + ' reached the ' + nth + ' sign' + nm + ' after ' + dt + '.',
         'A scrape here, a scorch mark there, and at ' + at + ' ' + P + ' stood over the ' + nth + ' sign' + nm + '.',
@@ -2213,16 +2230,16 @@ function questLog(r) {
   var found = (r.legs || []).length;
   if (r.won) paras.push(pick('won', [
     'At last, ' + fmtTime(r.gt) + ' after setting out, ' + P + ' came face to face with ' + d.fullName + '. ' + (d.pers.name ? 'It was every bit as ' + d.pers.name.toLowerCase() + ' as the rumors said. ' : '') + 'Enticed at Level ' + r.lv + ', the dragon followed ' + P + ' home and is now resting comfortably in the lair. Probably.',
-    'And there, after ' + fmtTime(r.gt) + ' of hunting, was ' + d.fullName + ' itself. ' + P + ' held very still, said something kind, and the dragon (enticed at Level ' + r.lv + ') decided to come along. The lair has a new resident.',
-    'The last clue led to a clearing, and in the clearing sat ' + d.fullName + ', looking ' + (d.pers.name ? d.pers.name.toLowerCase() : 'thoughtful') + '. ' + fmtTime(r.gt) + ' of hunting had come to this. Enticed at Level ' + r.lv + ', the dragon padded after ' + P + ' all the way home.'
+    'And there, after ' + fmtTime(r.gt) + ' of tracking, was ' + d.fullName + ' itself. ' + P + ' held very still, said something kind, and the dragon (enticed at Level ' + r.lv + ') decided to come along. The lair has a new resident.',
+    'The last clue led to a clearing, and in the clearing sat ' + d.fullName + ', looking ' + (d.pers.name ? d.pers.name.toLowerCase() : 'thoughtful') + '. ' + fmtTime(r.gt) + ' of tracking had come to this. Enticed at Level ' + r.lv + ', the dragon padded after ' + P + ' all the way home.'
   ]));
   else if (/time/i.test(r.e)) paras.push(pick('late', [
     'But the hourglass ran dry. With ' + found + ' of ' + r.total + ' signs found, ' + P + ' could only watch as ' + d.fullName + ' slipped away into the trees, looking smug. There is always next time.',
     'Alas, time ran out with ' + found + ' of ' + r.total + ' signs found. Far off, ' + d.fullName + ' gave a great yawn and flew away to nap somewhere else.'
   ]));
   else paras.push(pick('ended', [
-    'And then, just like that, the hunt was called off with ' + found + ' of ' + r.total + ' signs found. Somewhere out there, ' + d.fullName + ' let out a long sigh of relief.',
-    'The horn sounded and the hunt was over, ' + found + ' of ' + r.total + ' signs found. ' + d.fullName + ' lives to be hunted another day.'
+    'And then, just like that, the quest was called off with ' + found + ' of ' + r.total + ' signs found. Somewhere out there, ' + d.fullName + ' let out a long sigh of relief.',
+    'The horn sounded and the quest was over, ' + found + ' of ' + r.total + ' signs found. ' + d.fullName + ' lives to be tracked another day.'
   ]));
   paras.push('Distance walked: ' + fmtDist(r.walked || 0) + '. Time: ' + fmtTime(r.gt) + '. Signs found: ' + found + ' of ' + r.total + '.');
   return paras;
@@ -2234,7 +2251,7 @@ function showAdventures() {
   overlay('<h2>My adventures</h2>' + (list.length ? '<div class="advlist">' + list.map(function (r) {
     var d = Dragons.fromCode(r.code, r.dn);
     return '<button data-ov="advopen" data-id="' + esc(r.id) + '"><b>' + esc(r.p) + (r.h ? ' · ' + esc(r.h) : '') + '</b><br><span>' + esc(new Date(r.t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })) + ' · ' + (r.won && d ? 'found ' + esc(d.name) : 'the dragon got away') + '</span></button>';
-  }).join('') + '</div>' : '<p>No adventures yet. Finish a hunt and it will show up here.</p>') +
+  }).join('') + '</div>' : '<p>No adventures yet. Finish a quest and it will show up here.</p>') +
     ((load(K.last) && !list.length) ? '<button data-ov="qr">Show my last route</button>' : '') + '<button data-ov="done">Close</button>');
 }
 function showAdventure(id) {
@@ -2278,11 +2295,11 @@ function pinPad(note) {
     '<div class="keypad">' + keys.map(function (k) { return '<button data-key="' + k + '"' + (typeof k === 'string' ? ' style="font-size:15px"' : '') + '>' + k + '</button>'; }).join('') + '</div><button data-ov="go">Cancel</button>');
 }
 function parentMenu() {
-  overlay('<h2>Parent menu</h2>' + (hunt.pin ? '' : '<p style="font-size:15px">No parent code was set for this hunt.</p>') +
-    '<button data-ov="go">Back to the hunt</button>' +
+  overlay('<h2>Parent menu</h2>' + (hunt.pin ? '' : '<p style="font-size:15px">No parent code was set for this quest.</p>') +
+    '<button data-ov="go">Back to the quest</button>' +
     (game.paused ? '<button data-ov="unpause">Resume timer</button>' : '<button data-ov="pause">Pause this phone</button>') +
     (Date.now() < game.start ? '<button data-ov="startnow">Start now</button>' : '<button data-ov="skip">Skip this sign</button>') +
-    '<button data-ov="levels">Change help level</button><button class="primary" data-ov="end">End hunt</button>');
+    '<button data-ov="levels">Change help level</button><button class="primary" data-ov="end">End quest</button>');
 }
 function overlay(html) { stopScan(); if (advMap) { try { advMap.remove(); } catch (e) {} advMap = null; } $('ov').innerHTML = html; $('ov').classList.remove('hidden'); }
 $('ov').addEventListener('click', function (e) {
@@ -2353,7 +2370,7 @@ setInterval(tick, 1000);
 
 /* ================= start-up ================= */
 function movedNote(mv) {
-  overlay(mv && !mv.dragons && !mv.routes && !mv.hunt ? '<h2>All here already</h2><p>This phone already had everything from the old address.</p><button class="primary" data-ov="ok">OK</button>' : mv ? '<h2>Welcome to your new home!</h2><p>Everything from the old address is here: ' + mv.dragons + ' dragon' + (mv.dragons === 1 ? '' : 's') + (mv.routes ? ', ' + mv.routes + ' saved route' + (mv.routes === 1 ? '' : 's') : '') + (mv.hunt ? ', your hunt' : '') + ', your names and settings.</p><p style="font-size:16px">Install the app again from this address, and use Save map offline again before heading out.</p><button class="primary" data-ov="ok">OK</button>'
+  overlay(mv && !mv.dragons && !mv.routes && !mv.hunt ? '<h2>All here already</h2><p>This phone already had everything from the old address.</p><button class="primary" data-ov="ok">OK</button>' : mv ? '<h2>Welcome to your new home!</h2><p>Everything from the old address is here: ' + mv.dragons + ' dragon' + (mv.dragons === 1 ? '' : 's') + (mv.routes ? ', ' + mv.routes + ' saved route' + (mv.routes === 1 ? '' : 's') : '') + (mv.hunt ? ', your quest' : '') + ', your names and settings.</p><p style="font-size:16px">Install the app again from this address, and use Save map offline again before heading out.</p><button class="primary" data-ov="ok">OK</button>'
     : '<h2>Hmm</h2><p>The move didn\u2019t come through. Go back to the old address and try again.</p><button class="primary" data-ov="ok">OK</button>');
 }
 function handleIncoming() {
@@ -2366,10 +2383,10 @@ function handleIncoming() {
     role = load(K.role) || 'player'; setRole(role); movedNote(mv);
     return true;
   }
-  if (game && game.active) { overlay('<h2>Hunt in progress</h2><p>Finish or end the current hunt before loading a new code.</p><button class="primary" data-ov="go">OK</button>'); return true; }
+  if (game && game.active) { overlay('<h2>Quest in progress</h2><p>Finish or end the current quest before loading a new code.</p><button class="primary" data-ov="go">OK</button>'); return true; }
   if (incoming.indexOf('#dragons=') === 0) {
     var dres = '';
-    try { dres = mergeDragons(JSON.parse(b64d(incoming.slice(9)))); } catch (e) { dres = ''; }
+    try { dres = mergeDragons(unpackCode(incoming.slice(9))); } catch (e) { dres = ''; }
     if (role !== 'leader') { role = 'player'; save(K.role, role); openPlayer(); } else openLeader();
     overlay('<h2>' + (dres ? 'Dragons moved!' : 'Hmm') + '</h2><p>' + (dres || 'That code didn\u2019t load. Try again.') + '</p><button class="primary" data-ov="lairview">See my dragon lair</button><button data-ov="ok">OK</button>');
     return true;
@@ -2383,6 +2400,11 @@ function handleIncoming() {
   return true;
 }
 window.addEventListener('hashchange', handleIncoming);
+document.addEventListener('click', function (e) {
+  var q = e.target.closest && e.target.closest('#huntQr, .qr'); if (!q || q.closest('.qrfull')) return;
+  var svg = q.querySelector('svg'); if (!svg) return;
+  overlay('<div class="qrfull">' + svg.outerHTML + '</div><p class="advsub">Hold this screen steady in front of the other phone\u2019s camera.</p><button data-ov="close">Done</button>');
+});
 
 /* ================= scanning QR codes inside the app (works while the app is pinned) ================= */
 var scan = null;
@@ -2395,24 +2417,37 @@ function needJsQR(cb) {
 }
 function scanQR() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { overlay('<h2>No camera</h2><p>The camera can’t be used here. Paste the code instead.</p><button data-ov="close">OK</button>'); return; }
-  overlay('<h2>Scan a code</h2><p class="advsub">Point the camera at the QR code and hold steady.</p><div class="scanbox"><video id="scanVid" playsinline muted autoplay></video><div class="scanframe"></div></div><p id="scanMsg" class="hint"></p><button data-ov="scanstop">Cancel</button>');
+  overlay('<h2>Scan a code</h2><p class="advsub">Fill the square with the QR code and hold steady. Turning up the other phone\u2019s brightness helps.</p><div class="scanbox"><video id="scanVid" playsinline muted autoplay></video><div class="scanframe"></div></div><p id="scanMsg" class="hint"></p><button data-ov="scanstop">Cancel</button>');
   var st = scan = { stop: false };
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (stream) {
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function (stream) {
     if (st.stop) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
     st.stream = stream; var v = $('scanVid'); v.srcObject = stream; try { v.play(); } catch (e) {}
+    var track = stream.getVideoTracks()[0], caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
+    try { if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+    if (caps.zoom && caps.zoom.max > 1) {   // a zoom button for codes that are far away or small
+      var zb = document.createElement('button'); zb.className = 'small'; zb.textContent = 'Zoom in'; var zoomed = false;
+      zb.onclick = function () { zoomed = !zoomed; try { track.applyConstraints({ advanced: [{ zoom: zoomed ? Math.min(caps.zoom.max, 2.5) : (caps.zoom.min || 1) }] }); } catch (e) {} zb.textContent = zoomed ? 'Zoom out' : 'Zoom in'; };
+      var sm = $('scanMsg'); if (sm) sm.parentNode.insertBefore(zb, sm);
+    }
+    var tries = 0;
     var det = null; try { if ('BarcodeDetector' in window) det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { det = null; }
     var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
     var got = function (text) { if (st.stop) return; stopScan(); beep0([880, 1175]); useScanned(text); };
     var frame = function () {
       if (st.stop) return;
       if (v.readyState < 2) { setTimeout(frame, 150); return; }
-      if (det) { det.detect(v).then(function (r) { if (r && r.length) got(r[0].rawValue); else setTimeout(frame, 150); }, function () { det = null; frame(); }); return; }
+      tries++;
+      if (det && (tries < 12 || tries % 2)) { det.detect(v).then(function (r) { if (r && r.length) got(r[0].rawValue); else setTimeout(frame, 120); }, function () { det = null; frame(); }); return; }
       needJsQR(function () {
         if (st.stop) return;
-        var w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 800 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-        cx.drawImage(v, 0, 0, cv.width, cv.height);
-        var img = cx.getImageData(0, 0, cv.width, cv.height), r = window.jsQR ? jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' }) : null;
-        if (r && r.data) got(r.data); else setTimeout(frame, 200);
+        // read the middle of the picture at full detail (where the frame is), and now and then the whole picture
+        var w = v.videoWidth, h = v.videoHeight, mode = tries % 4, whole = mode === 3, side = Math.min(w, h) * (whole ? 1 : 0.8);
+        var sx = whole ? 0 : (w - side) / 2, sy = whole ? 0 : (h - side) / 2, sw = whole ? w : side, sh = whole ? h : side;
+        var k = Math.min(1, [1100, 640, 420, 900][mode] / Math.max(sw, sh));   // several sizes: shrinking smooths out a grainy camera
+        cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+        cx.drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+        var img = cx.getImageData(0, 0, cv.width, cv.height), r = window.jsQR ? jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' }) : null;
+        if (r && r.data) got(r.data); else setTimeout(frame, 60);
       });
     };
     frame();
@@ -2426,7 +2461,7 @@ function useScanned(text) {
   overlay(r ? '<h2>Got it!</h2><p>' + esc(r) + '</p><button class="primary" data-ov="ok">OK</button>' : '<h2>Hmm</h2><p>That code isn’t from Dragons, Dragons, Dragons. Try again.</p><button data-ov="scan">Scan again</button><button data-ov="close">Close</button>');
 }
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.js-scan'); if (b) scanQR(); });
-$('pNewHunt').addEventListener('click', function () { $('noHunt').querySelector('b').textContent = 'Load a new hunt'; $('noHunt').classList.remove('hidden'); $('pCodeIn').focus(); });
+$('pNewHunt').addEventListener('click', function () { $('noHunt').querySelector('b').textContent = 'Load a new quest'; $('noHunt').classList.remove('hidden'); $('pCodeIn').focus(); });
 /* The Back button never leaves the app (important when the app is pinned on Android).
    Back closes a popup, ends a replay or returns to the map; otherwise it does nothing.
    Chrome ignores history entries made without a tap, so a fresh one is added on the next tap after each Back. */
@@ -2464,7 +2499,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 23, APP_DATE = 'Dec 5, 2026';
+var APP_VERSION = 24, APP_DATE = 'Dec 5, 2026';
 function showVersion(note) { var t = 'Version ' + APP_VERSION + ' \u00b7 ' + APP_DATE + (note ? ' \u00b7 ' + note : ''); [].forEach.call(document.querySelectorAll('.ver'), function (el) { el.textContent = t; el.classList.toggle('vernew', !!note); }); }
 showVersion();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
