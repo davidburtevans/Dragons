@@ -170,6 +170,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .questlog p:first-child::first-letter{font-family:Uncial,serif;font-style:normal;font-size:46px;float:left;line-height:.9;margin:4px 6px 0 0;color:#8e2b1c}
 .questlog p:last-child{font-style:normal;font-size:15px;opacity:.8}
 .pin.missed{opacity:.45}
+.ver{color:#a39d92;font-size:12px;text-align:center;margin:22px 0 4px;font-style:normal}
+.ver.vernew{color:#8e2b1c}
 .scanbox{position:relative;width:100%;max-width:340px;aspect-ratio:1/1;overflow:hidden;border:2px solid #6e1610;border-radius:10px;background:#1b1510;margin:6px auto}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .scanframe{position:absolute;inset:16%;border:3px solid rgba(246,238,219,.95);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28)}
@@ -250,6 +252,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
     </div>
     <button id="installBtn" class="hidden" style="width:100%;margin-top:14px">Install this app on this phone</button>
     <p class="hint" style="margin-top:14px">Works with no cell service once installed. Check the GPS badge at the top right of the next screen before you play.</p>
+    <p class="ver"></p>
   </main>
 </div>
 
@@ -330,6 +333,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       </div>
     </div>
     <button class="primary" id="leaderPlay" style="width:100%">Play this hunt on this phone</button>
+    <p class="ver"></p>
   </main></div>
 
   <div class="panel hidden" id="sharePanel"><main>
@@ -418,6 +422,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <button id="pLast" class="hidden">My adventures</button>
     </div>
     <p class="hint" style="margin-top:14px">Wait until the GPS badge turns green before you start. Keep a real compass handy to turn bearings into a direction.</p>
+    <p class="ver"></p>
   </main>
 </div>
 
@@ -2458,7 +2463,16 @@ else if (!handleIncoming()) {
   var movedMsg = null; try { movedMsg = JSON.parse(sessionStorage.getItem('ddd.moved')); sessionStorage.removeItem('ddd.moved'); } catch (e) {}
   if (movedMsg) movedNote(movedMsg);
 }
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function () {});
+/* version line: keep APP_VERSION the same as the number in sw.js */
+var APP_VERSION = 23, APP_DATE = 'Dec 5, 2026';
+function showVersion(note) { var t = 'Version ' + APP_VERSION + ' \u00b7 ' + APP_DATE + (note ? ' \u00b7 ' + note : ''); [].forEach.call(document.querySelectorAll('.ver'), function (el) { el.textContent = t; el.classList.toggle('vernew', !!note); }); }
+showVersion();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  var hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+  // a newer version downloaded in the background: say so until the app is closed and reopened
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) showVersion('update downloaded: close and reopen the app'); });
+}
 }
 </script>
 </body>
