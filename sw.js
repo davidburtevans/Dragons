@@ -1,5 +1,5 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v19';
+var APP = 'ddd-app-v20';
 var TILES = 'ddd-tiles-v1';
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',

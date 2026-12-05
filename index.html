@@ -2370,6 +2370,26 @@ function handleIncoming() {
   return true;
 }
 window.addEventListener('hashchange', handleIncoming);
+/* The Back button never leaves the app (important when the app is pinned on Android).
+   Back closes a popup, ends a replay or returns to the map; otherwise it does nothing.
+   Chrome ignores history entries made without a tap, so a fresh one is added on the next tap after each Back. */
+var backFresh = true;
+function backGuard() { try { history.pushState({ ddd: 1 }, '', location.href); } catch (e) {} }
+function backTap() { if (backFresh) { backFresh = false; backGuard(); } }
+document.addEventListener('pointerdown', backTap, true);
+document.addEventListener('keydown', backTap, true);
+backGuard();
+window.addEventListener('popstate', function () {
+  backGuard(); backFresh = true;
+  var ov = $('ov');
+  if (!ov.classList.contains('hidden')) {
+    var keys = ['advlist', 'close', 'ok', 'go', 'note', 'done'];
+    for (var i = 0; i < keys.length; i++) { var b = ov.querySelector('[data-ov="' + keys[i] + '"]'); if (b) { b.click(); return; } }
+    return;   // a popup that has to be dealt with (frozen by a spider, cactus spines): stay put
+  }
+  if (typeof RP !== 'undefined' && RP) { stopReplay(); return; }
+  if (!$('leader').classList.contains('hidden') && $('mapPanel').classList.contains('hidden')) { selTab('mapPanel'); return; }
+});
 fetch('art/dragons/catalog.txt', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
   .then(function (t) { Dragons.setLibrary(t); if (!$('sharePanel').classList.contains('hidden')) renderLibrary(); });
 if (game && game.qs) game.qs = game.qs.map(function (x) { return x === 'offered' ? 'new' : x; });
