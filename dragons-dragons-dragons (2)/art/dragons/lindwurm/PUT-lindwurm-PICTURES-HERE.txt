@@ -1,0 +1,3 @@
+Put lindwurm pictures here.
+Name each file: lindwurm_<body color>_<secondary color>_<size>_<personality>.png
+Example: lindwurm_red_yellow_large_calm.png

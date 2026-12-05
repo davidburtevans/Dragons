@@ -1,0 +1,3 @@
+Put cockatrice pictures here.
+Name each file: cockatrice_<body color>_<secondary color>_<size>_<personality>.png
+Example: cockatrice_red_yellow_large_calm.png
