@@ -1,6 +1,6 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v26';
-var TILES = 'ddd-tiles-v1';
+var APP = 'ddd-app-v27';
+var TILES = 'ddd-tiles-v2';   // v2: map pieces saved with their real size (v1 is deleted on update)
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
   './lib/leaflet.js', './lib/leaflet.css', './lib/qrcode.js', './lib/dragons.js', './lib/wmm.js', './lib/jsqr.js', './lib/pako.js',
@@ -20,6 +20,12 @@ self.addEventListener('activate', function (e) {
   self.clients.claim();
 });
 
+/* Map pieces are fetched the "cors" way so Chrome sees their real size. Fetched the "no-cors" way, Chrome counts
+   every piece as about 7 MB of storage for privacy reasons. If a map server ever refuses, fall back to no-cors. */
+function tileFetch(u) {
+  return fetch(new Request(u, { mode: 'cors', credentials: 'omit' })).then(function (r) { if (!r.ok) throw new Error('status'); return r; })
+    .catch(function () { return fetch(u, { mode: 'no-cors' }); });
+}
 function isTile(u) { return TILE_HOSTS.some(function (h) { return u.indexOf(h) !== -1; }); }
 
 self.addEventListener('fetch', function (e) {
@@ -28,7 +34,7 @@ self.addEventListener('fetch', function (e) {
   if (isTile(url)) {
     e.respondWith(caches.open(TILES).then(function (c) {
       return c.match(url).then(function (hit) {
-        return hit || fetch(e.request).then(function (res) {
+        return hit || tileFetch(url).then(function (res) {
           if (res && (res.ok || res.type === 'opaque')) c.put(url, res.clone());
           return res;
         });
@@ -63,7 +69,7 @@ self.addEventListener('message', function (e) {
       var u = urls[i++];
       return c.match(u).then(function (hit) {
         if (hit) return;
-        return fetch(u, isArt ? {} : { mode: 'no-cors' }).then(function (res) {
+        return (isArt ? fetch(u) : tileFetch(u)).then(function (res) {
           if (isArt && !res.ok) throw new Error('missing');
           return c.put(u, res);
         });

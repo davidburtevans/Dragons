@@ -340,6 +340,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
       </div>
     </div>
     <button class="primary" id="leaderPlay" style="width:100%">Play this quest on this phone</button>
+    <div class="card" style="margin-top:14px"><b>Storage on this phone</b><p class="hint" id="storeInfo" style="margin:4px 0 8px">Checking…</p>
+      <button class="small" id="clearMaps">Clear saved maps</button></div>
     <p class="ver"></p>
   </main></div>
 
@@ -747,7 +749,7 @@ function selTab(id) {
   for (var i = 0; i < tabs.length; i++) { var t = tabs[i].getAttribute('data-tab'); tabs[i].classList.toggle('sel', t === id); $(t).classList.toggle('hidden', t !== id); }
   if (id === 'mapPanel' && map) setTimeout(function () { map.invalidateSize(); }, 30);
   if (id === 'sharePanel') { renderHuntQr(); renderLibrary(); }
-  if (id === 'stopsPanel') { renderBook(); renderStops(); renderQuests(); renderHazards(); renderTeams(); renderRoster(); }
+  if (id === 'stopsPanel') { storageInfo(); renderBook(); renderStops(); renderQuests(); renderHazards(); renderTeams(); renderRoster(); }
   if (id === 'routesPanel') renderRoutes();
   if (id !== 'mapPanel' && typeof RP !== 'undefined' && RP) stopReplay();
 }
@@ -2511,8 +2513,22 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 26, APP_DATE = 'Dec 5, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 27, APP_DATE = 'Dec 5, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
+/* how much this app is storing on the phone, and a way to clear the saved maps */
+function storageInfo() {
+  var el = $('storeInfo'); if (!el) return;
+  if (!navigator.storage || !navigator.storage.estimate) { el.textContent = 'This phone doesn’t report storage.'; return; }
+  navigator.storage.estimate().then(function (e) {
+    var mb = function (b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(0.1, b / 1e6).toFixed(1) + ' MB'; };
+    el.textContent = 'Using ' + mb(e.usage || 0) + ', mostly saved maps for playing with no signal. Clearing them is safe: they download again when you save a map or load a quest.';
+  });
+}
+$('clearMaps').addEventListener('click', function () {
+  var btn = this; if (btn.textContent !== 'Tap again to clear') { btn.textContent = 'Tap again to clear'; return; }
+  (window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('ddd-tiles') === 0; }).map(function (k) { return caches.delete(k); })); }) : Promise.resolve())
+    .then(function () { btn.textContent = 'Cleared'; try { localStorage.removeItem('ddd.tiles2'); } catch (e) {} setTimeout(function () { btn.textContent = 'Clear saved maps'; storageInfo(); }, 1200); });
+});
 function showVersion(note, newer) {
   var t = 'Version ' + APP_VERSION + ' · ' + APP_DATE + (newer ? ' · version ' + newer + ' is ready' : note ? ' · ' + note : '');
   [].forEach.call(document.querySelectorAll('.ver'), function (el) {
@@ -2554,6 +2570,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) showVersion('update downloaded: close and reopen the app'); });
   // look for a newer version a few seconds after opening, when there is internet
   setTimeout(function () { if (navigator.onLine !== false) checkUpdate(false); }, 4000);
+  setTimeout(function () {
+    if (load('ddd.tiles2') || navigator.onLine === false) return;
+    save('ddd.tiles2', 1);
+    if (hunt.stops.length && !(game && game.active)) downloadHuntMap();
+  }, 6000);
 }
 }
 </script>
