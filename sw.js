@@ -1,5 +1,5 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v24';
+var APP = 'ddd-app-v26';
 var TILES = 'ddd-tiles-v1';
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
@@ -8,7 +8,8 @@ var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-
 var TILE_HOSTS = ['basemap.nationalmap.gov', 'elevation.nationalmap.gov'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(APP).then(function (c) { return c.addAll(FILES); }));
+  // cache: 'reload' skips the browser's own short-term copies, so a new version never saves old files
+  e.waitUntil(caches.open(APP).then(function (c) { return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); })); }));
   self.skipWaiting();
 });
 
@@ -44,6 +45,8 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
+  // the version check always asks the website
+  if (url.indexOf('version.json') !== -1) { e.respondWith(fetch(e.request)); return; }
   // The app itself: saved copy first so it works with no internet
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) { return hit || fetch(e.request); }));
 });

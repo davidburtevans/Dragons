@@ -13,7 +13,7 @@
 @font-face{font-family:Uncial;src:url(lib/fonts/uncial.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Fell;src:url(lib/fonts/fell.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Fell;font-style:italic;src:url(lib/fonts/fell-italic.woff2) format('woff2');font-display:swap}
-:root{--paper:#efe3c4;--card:rgba(255,250,236,.55);--ink:#2b2118;--muted:#5e4e3b;--rubric:#8e2b1c;--line:rgba(43,33,24,.32);--quest:#5b3a7a;--gold:#8a6a16;
+:root{--paper:#efe3c4;--card:rgba(255,250,236,.55);--ink:#2b2118;--muted:#5e4e3b;--rubric:#8e2b1c;--line:rgba(43,33,24,.32);--quest:#6a3d9a;--sign:#1f5fa8;--gold:#8a6a16;
 --tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .10 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper) var(--tex);color:var(--ink);font:18px/1.45 Fell,Georgia,"Times New Roman",serif}
@@ -90,13 +90,14 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .mapbar button,.pmapbtns button{min-height:38px;font-size:15px;padding:3px 10px;background:#f3e9d0}
 .mapbar button.on{background:var(--ink)}
 .mapmsg{position:absolute;left:8px;right:56px;bottom:22px;z-index:500;background:#f3e9d0;border:1px solid var(--ink);padding:7px 12px;font-size:15px}
-.pin{background:#f6eedb;color:var(--ink);border:2px solid var(--ink);border-radius:50%;display:grid!important;place-items:center;font-family:Uncial,serif;font-size:14px}
+.pin{background:#f6eedb;color:var(--sign);border:2px solid var(--sign);border-radius:50%;display:grid!important;place-items:center;font-family:Uncial,serif;font-size:14px}
 .pin.giver{border-color:var(--gold);color:var(--gold);border-radius:3px}
+.pin.qstart{border-color:var(--quest);color:#fff;background:var(--quest);font-family:Georgia,serif;font-weight:bold;font-size:15px;box-shadow:0 0 0 2px rgba(246,238,219,.9)}
 .pin.item{border-color:var(--quest);color:var(--quest);transform:rotate(45deg);border-radius:3px}
 .pin.item span{transform:rotate(-45deg)}
 .me{background:#2c4f7c;border:3px solid #f6eedb;border-radius:50%;box-shadow:0 0 0 1.5px #2c4f7c}
 .live{background:var(--quest);color:#fff;border-radius:3px;padding:1px 6px;font-size:13px;white-space:nowrap;width:auto!important}
-.sign{width:40px;height:40px;border-radius:50%;background:#f6eedb;border:2.5px solid var(--rubric);display:grid;place-items:center;box-shadow:0 0 0 3px rgba(246,238,219,.8)}
+.sign{width:40px;height:40px;border-radius:50%;background:#f6eedb;border:2.5px solid var(--sign);display:grid;place-items:center;box-shadow:0 0 0 3px rgba(246,238,219,.8)}
 .sign.quest{border-color:var(--quest)}
 .sign.base{border-color:#3d6b3a}
 .sign svg{width:24px;height:24px}
@@ -176,6 +177,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .pin.missed{opacity:.45}
 .ver{color:#a39d92;font-size:12px;text-align:center;margin:22px 0 4px;font-style:normal}
 .ver.vernew{color:#8e2b1c}
+.verbtn{margin-top:6px;font-size:13px;padding:4px 10px;min-width:0;width:auto;color:#6b6257;border-color:#b8afa2}
+.vernew .verbtn{color:#fff;background:#8e2b1c;border-color:#8e2b1c}
 .scanbox{position:relative;width:100%;max-width:340px;aspect-ratio:1/1;overflow:hidden;border:2px solid #6e1610;border-radius:10px;background:#1b1510;margin:6px auto}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .scanframe{position:absolute;inset:16%;border:3px solid rgba(246,238,219,.95);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28)}
@@ -534,7 +537,7 @@ function pickDragon() { var d = Dragons.random(); hunt.dragon = d.code; hunt.dra
 var game = load(K.game), routes = load(K.routes) || [], role = load(K.role);
 var fix = null, audio = null, wake = null;
 var COLORS = ['#1d6fe0', '#c98a00', '#7a2fd0', '#0f9d8a', '#c2185b', '#5d4037', '#c62828'];
-var CLAW = '<svg viewBox="0 0 24 24"><path d="M6 4 Q9 12 6 20 M12 3 Q15 12 12 21 M18 4 Q21 12 18 20" stroke="#8e2b1c" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+var CLAW = '<svg viewBox="0 0 24 24"><path d="M6 4 Q9 12 6 20 M12 3 Q15 12 12 21 M18 4 Q21 12 18 20" stroke="#1f5fa8" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
 var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2 L14.6 8.6 L21.5 9 L16.2 13.4 L18 20.2 L12 16.4 L6 20.2 L7.8 13.4 L2.5 9 L9.4 8.6 Z" fill="none" stroke="#5b3a7a" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 var FLAG = '<svg viewBox="0 0 24 24"><path d="M6 21 V3 M6 4 H18 L15 8 L18 12 H6" stroke="#3d6b3a" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg>';
 /* an ink compass rose for the title page */
@@ -809,17 +812,17 @@ function drawStops() {
   var line = [];
   hunt.stops.forEach(function (s, i) {
     line.push([s.lat, s.lon]);
-    L.circle([s.lat, s.lon], { radius: parseFloat(s.r) || 12, color: '#e8642c', weight: 1, fillOpacity: 0.12 }).addTo(stopLayer);
+    L.circle([s.lat, s.lon], { radius: parseFloat(s.r) || 12, color: '#1f5fa8', weight: 1, fillOpacity: 0.12 }).addTo(stopLayer);
     var m = L.marker([s.lat, s.lon], { draggable: true, icon: pinIcon('', String(i + 1)) }).addTo(stopLayer);
     m.bindTooltip(esc(s.name || 'Sign ' + (i + 1)), { direction: 'top', offset: [0, -14] });
     m.bindPopup(function () { return editPopup('stop', i); }, { minWidth: 200 });
     m.on('dragend', function () { var p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; s.acc = 0; if (i === 0) autoDecl(); persistHunt(); drawStops(); msg('Moved sign ' + (i + 1) + '.'); });
   });
-  if (line.length > 1) L.polyline(line, { color: '#e8642c', weight: 2, dashArray: '6 8', opacity: 0.8 }).addTo(stopLayer);
+  if (line.length > 1) L.polyline(line, { color: '#1f5fa8', weight: 2, dashArray: '6 8', opacity: 0.8 }).addTo(stopLayer);
   hunt.quests.forEach(function (q, i) {
     L.polyline([[q.glat, q.glon], [q.ilat, q.ilon]], { color: '#7a3fc0', weight: 2, dashArray: '3 6' }).addTo(stopLayer);
-    L.circle([q.glat, q.glon], { radius: 15, color: '#d9a21b', weight: 1, fillOpacity: 0.12 }).addTo(stopLayer);
-    var g = L.marker([q.glat, q.glon], { draggable: true, icon: pinIcon('giver', 'Q' + (i + 1)) }).addTo(stopLayer);
+    L.circle([q.glat, q.glon], { radius: 15, color: '#6a3d9a', weight: 1, fillOpacity: 0.1 }).addTo(stopLayer);
+    var g = L.marker([q.glat, q.glon], { draggable: true, icon: pinIcon('qstart', '?', 24) }).addTo(stopLayer);
     var it = L.marker([q.ilat, q.ilon], { draggable: true, icon: pinIcon('item', '<span>' + (i + 1) + '</span>', 26) }).addTo(stopLayer);
     g.bindTooltip('Quest ' + (i + 1) + ' starts here: ' + esc(QUESTS[q.type].name), { direction: 'top', offset: [0, -14] });
     it.bindTooltip('Quest ' + (i + 1) + ' item: ' + esc(QUESTS[q.type].item), { direction: 'top', offset: [0, -14] });
@@ -827,7 +830,7 @@ function drawStops() {
     g.on('dragend', function () { var p = g.getLatLng(); q.glat = p.lat; q.glon = p.lng; persistHunt(); drawStops(); });
     it.on('dragend', function () { var p = it.getLatLng(); q.ilat = p.lat; q.ilon = p.lng; persistHunt(); drawStops(); });
   });
-  if (pendingGiver) L.marker(pendingGiver, { icon: pinIcon('giver', '?') }).addTo(stopLayer);
+  if (pendingGiver) L.marker(pendingGiver, { icon: pinIcon('qstart', '?', 24) }).addTo(stopLayer);
   drawHazards(stopLayer);
 }
 /* tap a marker on the Quest Leader map: change what it is, or delete it */
@@ -1550,11 +1553,12 @@ function beep0(pattern) {   // a short chirp and buzz for each shake or trip
   try { if (audio) { if (audio.resume) audio.resume(); var t = audio.currentTime; pattern.forEach(function (f, i) { var o = audio.createOscillator(), gn = audio.createGain(); o.frequency.value = f; o.connect(gn); gn.connect(audio.destination); gn.gain.setValueAtTime(0.2, t + i * 0.1); gn.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.09); o.start(t + i * 0.1); o.stop(t + i * 0.1 + 0.1); }); } } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
 }
-/* how thick the mist is where you stand: solid without charms; with half protection 100% at the middle down to 20% at the edge */
+/* how thick the mist is where you stand: solid without charms. With half protection it is 30% at the edge,
+   thickens quickly to 98% halfway to the middle, and is solid at the middle. */
 function mistOpacity(d, r) {
   var f = wardF(); if (f >= 1) return 1; if (f <= 0) return 0;
-  var edge = Math.max(0, 1 - 1.6 * (1 - f)), x = Math.min(1, Math.max(0, d / (r || 1)));
-  return edge + (1 - edge) * (1 - x);
+  var g = (1 - f) * 2, edge = Math.max(0, 1 - 0.7 * g), mid = 1 - 0.02 * g, x = Math.min(1, Math.max(0, d / (r || 1)));
+  return x <= 0.5 ? 1 + (mid - 1) * (x / 0.5) : mid + (edge - mid) * ((x - 0.5) / 0.5);
 }
 function setMist(op) {
   op = op === true ? 1 : +op || 0;
@@ -1806,6 +1810,7 @@ function keepAwake() { try { if ('wakeLock' in navigator) navigator.wakeLock.req
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && game && game.active) keepAwake(); });
 
 function startGame(player) {
+  pHazKey = null; pQKey = null;   // redraw obstacles and side quests for the new quest
   if (!hunt.stops.length) return;
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   var now = Date.now(), mine = role === 'player' && hunt.myTeam;
@@ -1836,7 +1841,7 @@ function firstClue() {
 }
 
 /* ---- the hunter's map ---- */
-var pmap = null, pLayers = {}, pCur = null, pTgt = null, pMe = null, pHaz = null, pHazKey = '';
+var pmap = null, pLayers = {}, pCur = null, pTgt = null, pMe = null, pHaz = null, pHazKey = '', pQ = null, pQKey = null;
 function initPlayMap() {
   pmap = L.map('pmap', { zoomControl: false });
   L.control.zoom({ position: 'bottomleft' }).addTo(pmap);
@@ -1877,6 +1882,12 @@ function updatePlayMap() {
       L.circle([h.lat, h.lon], { radius: +h.r || 10, color: HAZ_RED, weight: 1.5, dashArray: '6 6', fillColor: HAZ_RED, fillOpacity: 0.08, interactive: false }).addTo(pHaz);
       L.marker([h.lat, h.lon], { icon: hazIcon(h.type, false), interactive: false }).addTo(pHaz);
     });
+  }
+  // side quests not yet found: a small purple question mark where each one starts
+  var qk = (hunt.quests || []).map(function (q, i) { return (game.qs || [])[i] === 'new' ? i : ''; }).join(',');
+  if (qk !== pQKey) {
+    pQKey = qk; if (pQ) pmap.removeLayer(pQ); pQ = L.layerGroup().addTo(pmap);
+    (hunt.quests || []).forEach(function (q, i) { if ((game.qs || [])[i] !== 'new') return; L.marker([q.glat, q.glon], { icon: pinIcon('qstart', '?', 22), interactive: false }).addTo(pQ); });
   }
   // re-centre when the target changes
   var key = t ? t.kind + t.lat + ',' + t.lon : 'none';
@@ -2269,7 +2280,7 @@ function showAdventure(id) {
     L.circle([h[1], h[2]], { radius: +h[3] || 10, color: HAZ_RED, weight: 1, dashArray: '6 6', fillColor: HAZ_RED, fillOpacity: 0.07 }).addTo(advMap);
     L.marker([h[1], h[2]], { icon: hazIcon(h[0]), interactive: false }).addTo(advMap); pts.push([h[1], h[2]]);
   });
-  (r.qs || []).forEach(function (q) { if (q[5] === 'new') return; L.marker([q[1], q[2]], { icon: pinIcon('giver', 'Q'), interactive: false }).addTo(advMap); });
+  (r.qs || []).forEach(function (q) { if (q[5] === 'new') return; L.marker([q[1], q[2]], { icon: pinIcon('qstart', '?', 22), interactive: false }).addTo(advMap); });
   if (track.length) {
     L.polyline(track, { color: r.c || '#8e2b1c', weight: 4, opacity: 0.85 }).addTo(advMap);
     L.circleMarker(track[0], { radius: 6, color: '#2b2118', fillColor: '#f6eedb', fillOpacity: 1, weight: 2 }).addTo(advMap).bindTooltip('Start');
@@ -2334,6 +2345,7 @@ $('ov').addEventListener('click', function (e) {
   }
   if (a === 'close') { $('ov').classList.add('hidden'); return; }
   if (a === 'scan') { scanQR(); return; }
+  if (a === 'updnow') { startUpdate.ok = true; $('ov').classList.add('hidden'); startUpdate(); return; }
   if (a === 'scanstop') { stopScan(); $('ov').classList.add('hidden'); return; }
   if (a === 'boardclear') {
     if (e.target.textContent !== 'Tap again to clear') { e.target.textContent = 'Tap again to clear'; return; }
@@ -2499,14 +2511,49 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 24, APP_DATE = 'Dec 5, 2026';
-function showVersion(note) { var t = 'Version ' + APP_VERSION + ' \u00b7 ' + APP_DATE + (note ? ' \u00b7 ' + note : ''); [].forEach.call(document.querySelectorAll('.ver'), function (el) { el.textContent = t; el.classList.toggle('vernew', !!note); }); }
+var APP_VERSION = 26, APP_DATE = 'Dec 5, 2026';   // keep the same as version.json and the number in sw.js
+var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
+function showVersion(note, newer) {
+  var t = 'Version ' + APP_VERSION + ' · ' + APP_DATE + (newer ? ' · version ' + newer + ' is ready' : note ? ' · ' + note : '');
+  [].forEach.call(document.querySelectorAll('.ver'), function (el) {
+    el.innerHTML = esc(t) + '<br><button class="small verbtn" data-upd="' + (newer ? 'go' : 'check') + '">' + (newer ? 'Update now' : 'Check for updates') + '</button>';
+    el.classList.toggle('vernew', !!(newer || /downloaded/.test(note || '')));
+  });
+}
+/* ask GitHub which version is newest (never from a saved copy) */
+function checkUpdate(byHand) {
+  if (byHand) showVersion('checking…');
+  return fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+    if (!v || !v.version) { if (byHand) showVersion('couldn’t check right now'); return; }
+    if (+v.version > APP_VERSION) { showVersion('', v.version); if (byHand) startUpdate(v.version); }
+    else if (byHand) showVersion('up to date ✓');
+  }).catch(function () { if (byHand) showVersion('no internet, so it can’t check'); });
+}
+function startUpdate(ver) {
+  if (game && game.active && !startUpdate.ok) {
+    overlay('<h2>Update now?</h2><p>A quest is underway on this phone. After the update it picks up right where it left off.</p><button class="primary" data-ov="updnow">Update now</button><button data-ov="close">Later</button>');
+    return;
+  }
+  showVersion('updating… the app will restart');
+  // 1. download fresh copies of the app's files, 2. throw away the old saved app (never the dragons, quests or saved maps), 3. restart
+  Promise.all(APP_FILES.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }))
+    .then(function () { return window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('ddd-app') === 0; }).map(function (k) { return caches.delete(k); })); }) : null; })
+    .then(function () { return navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : null; })
+    .catch(function () {})
+    .then(function () { location.reload(); });
+}
+document.addEventListener('click', function (e) {
+  var u = e.target.getAttribute && e.target.getAttribute('data-upd'); if (!u) return;
+  if (u === 'check') checkUpdate(true); else startUpdate();
+});
 showVersion();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   var hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(function () {});
   // a newer version downloaded in the background: say so until the app is closed and reopened
   navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) showVersion('update downloaded: close and reopen the app'); });
+  // look for a newer version a few seconds after opening, when there is internet
+  setTimeout(function () { if (navigator.onLine !== false) checkUpdate(false); }, 4000);
 }
 }
 </script>
