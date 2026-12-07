@@ -186,9 +186,16 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .hsheet{padding:8px 12px 10px}
 .hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:4px 10px;font-size:13px;color:#6b6257}
 .hstats b{display:block;font-size:19px;color:var(--ink);font-family:Georgia,serif}
-.hgoal{margin-top:6px;padding:6px 8px;border:1.5px solid #1f5fa8;border-radius:8px;display:flex;align-items:center;gap:10px;font-size:14px}
+.hgoal{margin-top:6px;padding:6px 8px;border:1.5px solid #1f5fa8;border-radius:8px;font-size:14px}
+.hgrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:30px}
+.hgl{font-weight:bold;font-size:15px}
+.hgbtns{margin-left:auto;display:flex;gap:6px}
+.hoff{color:#b3261e;font-weight:bold}
+.navpt{border-radius:50%;display:flex!important;align-items:center;justify-content:center;font:bold 11px Georgia,serif;border:2px solid #1f5fa8;background:#f6eedb;color:#1f5fa8}
+.navpt.np-next{background:#1f5fa8;color:#fff;font-size:13px;box-shadow:0 0 0 3px rgba(31,95,168,.3)}
+.navpt.np-done{background:#2f6b2a;border-color:#2f6b2a;color:#fff}
+.navpt.np-skip{background:#ccc;border-color:#999;color:#555}
 .hgoal b{font-size:20px;font-family:Georgia,serif;color:#1f5fa8}
-.hgoal button{margin-left:auto}
 .hbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .hbtns button{padding:10px 6px;font-size:15px}
 .hbtns button.on{background:#b3261e;color:#fff;border-color:#b3261e}
@@ -2475,7 +2482,8 @@ var hmap = null, hLayer = null, hStyleK = 'classic', hMe = null, hPaths = null, 
 var hk = load('ddd.hike') || {};
 ['paths', 'flags', 'tracks'].forEach(function (k) { if (!hk[k]) hk[k] = []; });
 var hTool = null;        // { kind: 'measure' | 'draw', pts: [[lat, lon]] }
-var hGoal = null;        // where the "distance to" box points: { lat, lon, name }
+var hGoal = (load('ddd.hike') || {}).goal || null;   // a flag you are navigating to: { lat, lon, name }
+var hAim = null;         // dashed line from you to where you're heading
 var hWake = null;
 function hSave() { save('ddd.hike', hk); }
 function hid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
@@ -2495,7 +2503,8 @@ function openHike() {
     L.control.zoom({ position: 'bottomright' }).addTo(hmap);
     L.control.scale({ position: 'bottomleft', imperial: hunt.units !== 'm', metric: hunt.units === 'm' }).addTo(hmap);
     hStyleK = styleKey(load('ddd.hstyle') || 'classic'); hLayer = useStyle(hmap, null, hStyleK);
-    hPaths = L.layerGroup().addTo(hmap); hTrackL = L.layerGroup().addTo(hmap); hFlags = L.layerGroup().addTo(hmap); hToolL = L.layerGroup().addTo(hmap);
+    hPaths = L.layerGroup().addTo(hmap); hTrackL = L.layerGroup().addTo(hmap); hNavL = L.layerGroup().addTo(hmap); hFlags = L.layerGroup().addTo(hmap); hToolL = L.layerGroup().addTo(hmap);
+    hAim = L.polyline([], { color: '#1f5fa8', weight: 2.5, dashArray: '4 7', opacity: 0.9, interactive: false }).addTo(hmap);
     var start = fix ? [fix.lat, fix.lon] : null;
     var vis = hk.paths.filter(function (p) { return p.show !== false; });
     if (vis.length) hmap.fitBounds([].concat.apply([], vis.map(function (p) { return p.pts; })), { padding: [30, 30] });
@@ -2504,6 +2513,7 @@ function openHike() {
     hmap.on('contextmenu', function (e) { if (!hTool) hNewFlag(e.latlng.lat, e.latlng.lng, false); });   // long press
     hmap.on('popupopen', hPopupOpen);
   }
+  if (hk.follow && !hk.nav) hk.nav = { id: hk.follow, done: 0, mark: {}, near: {}, arrived: false };   // trails followed in version 28
   setTimeout(function () { hmap.invalidateSize(); }, 50);
   hDrawAll(); hikeOnFix();
   if (hk.rec) { $('hRecBadge').classList.remove('hidden'); $('hRec').classList.add('on'); $('hRec').textContent = 'Stop recording'; hWakeOn(); }
@@ -2530,20 +2540,20 @@ function hDrawAll() {
       hmap.openPopup(L.popup({ minWidth: 210, offset: [8, -22] }).setLatLng([f.lat, f.lon]).setContent(hFlagPopup(f)));
     });
   });
-  hDrawTool();
+  navMarkers(); hDrawTool();
 }
 function hFlagPopup(f) {
   var where = fix ? fmtDist(dist(fix, f)) + ' away · bearing ' + magBearing(fix, f) + '° ' + cardinal(magBearing(fix, f)) : 'Waiting for GPS';
   return '<div class="mpop" data-flag="' + f.id + '"><b>' + esc(f.name) + '</b>' + (f.note ? '<div style="font-size:14px;margin-top:2px">' + esc(f.note) + '</div>' : '') +
     '<div class="hint" style="margin:4px 0">' + esc(where) + (f.alt != null ? ' · elevation ' + elevTxt(f.alt) : '') + '<br>' + esc(new Date(f.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</div>' +
-    '<button class="small primary" data-fa="goto">Show distance to it</button><button class="small" data-fa="edit">Name &amp; note</button><button class="small danger" data-fa="del">Delete</button></div>';
+    '<button class="small primary" data-fa="goto">Navigate to it</button><button class="small" data-fa="edit">Name &amp; note</button><button class="small danger" data-fa="del">Delete</button></div>';
 }
 function hPopupOpen(e) {
   var box = e.popup.getElement() && e.popup.getElement().querySelector('[data-flag]'); if (!box) return;
   var f = hk.flags.filter(function (x) { return x.id === box.getAttribute('data-flag'); })[0]; if (!f) return;
   box.addEventListener('click', function (ev) {
     var a = ev.target.getAttribute('data-fa'); if (!a) return;
-    if (a === 'goto') { hGoal = { lat: f.lat, lon: f.lon, name: f.name }; hmap.closePopup(); hikeOnFix(); }
+    if (a === 'goto') { hNavFlag(f); hmap.closePopup(); }
     if (a === 'edit') { hmap.closePopup(); hEditFlag(f); }
     if (a === 'del') { if (ev.target.textContent !== 'Tap again to delete') { ev.target.textContent = 'Tap again to delete'; return; } hk.flags = hk.flags.filter(function (x) { return x !== f; }); if (hGoal && hGoal.name === f.name) hGoal = null; hSave(); hmap.closePopup(); hDrawAll(); hikeOnFix(); }
   });
@@ -2607,6 +2617,101 @@ function hAlong(pts, me) {   // nearest point on the trail, distance off it, and
   best.left = best.total - best.done; return best;
 }
 
+/* ================= active navigation along a trail ================= */
+var hNavL = null, hNavCache = {};
+/* the trail's turn points: the bends that matter, found by simplifying the line (about 15 m tolerance) */
+function navInfo(p) {
+  var c = hNavCache[p.id];
+  if (c && c.n === p.pts.length && c.first === p.pts[0][0] && c.last === p.pts[p.pts.length - 1][0]) return c;
+  var pts = p.pts, cum = [0];
+  for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(ll(pts[i - 1]), ll(pts[i])));
+  var lat0 = pts[0][0] * rad, kx = Math.cos(lat0) * 111320, ky = 111320;
+  var xy = pts.map(function (q) { return [q[1] * kx, q[0] * ky]; }), keep = {}; keep[0] = keep[pts.length - 1] = 1;
+  (function dp(a, b) {
+    var best = -1, bi = -1, ax = xy[a][0], ay = xy[a][1], dx = xy[b][0] - ax, dy = xy[b][1] - ay, L2 = dx * dx + dy * dy;
+    for (var k = a + 1; k < b; k++) {
+      var t = L2 ? Math.max(0, Math.min(1, ((xy[k][0] - ax) * dx + (xy[k][1] - ay) * dy) / L2)) : 0;
+      var ex = ax + t * dx - xy[k][0], ey = ay + t * dy - xy[k][1], d = Math.sqrt(ex * ex + ey * ey);
+      if (d > best) { best = d; bi = k; }
+    }
+    if (best > 15) { keep[bi] = 1; dp(a, bi); dp(bi, b); }
+  })(0, pts.length - 1);
+  var idx = Object.keys(keep).map(Number).sort(function (a, b) { return a - b; }), np = [];
+  idx.forEach(function (k) { if (!np.length || cum[k] - cum[np[np.length - 1]] >= 40 || k === pts.length - 1) np.push(k); });   // no two points closer than 40 m
+  if (np.length > 1 && cum[np[np.length - 1]] - cum[np[np.length - 2]] < 40 && np.length > 2) np.splice(np.length - 2, 1);
+  c = { n: pts.length, first: pts[0][0], last: pts[pts.length - 1][0], cum: cum, total: cum[cum.length - 1], np: np, along: np.map(function (k) { return cum[k]; }) };
+  hNavCache[p.id] = c; return c;
+}
+function navName(p, k, num, count) {   // a flag close to a turn point lends it its name
+  var q = ll(p.pts[k]), near = null, nd = 30;
+  hk.flags.forEach(function (f) { var d = dist(q, f); if (d < nd) { nd = d; near = f; } });
+  return near ? near.name : num === 1 ? 'Start' : num === count ? 'End' : 'Point ' + num;
+}
+/* where along the trail you are: the first stretch of trail (from your progress onward) you are near */
+function navLocate(p, info, me, done, th) {
+  var pts = p.pts, kx = Math.cos(me.lat * rad) * 111320, ky = 111320, px = me.lon * kx, py = me.lat * ky;
+  var run = null, ahead = null;
+  for (var j = 1; j < pts.length; j++) {
+    var ax = pts[j - 1][1] * kx, ay = pts[j - 1][0] * ky, bx = pts[j][1] * kx, by = pts[j][0] * ky;
+    var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)) : 0;
+    var off = Math.sqrt(Math.pow(px - (ax + t * dx), 2) + Math.pow(py - (ay + t * dy), 2)), along = info.cum[j - 1] + t * (info.cum[j] - info.cum[j - 1]);
+    if (info.cum[j] < done - 30) continue;   // never look back more than 30 m: switchbacks and out-and-back trails stay sorted out
+    var spot = { off: off, along: along, lat: pts[j - 1][0] + t * (pts[j][0] - pts[j - 1][0]), lon: pts[j - 1][1] + t * (pts[j][1] - pts[j - 1][1]) };
+    if (along >= done && (!ahead || off < ahead.off)) ahead = spot;   // the closest bit of trail still ahead (to rejoin)
+    if (off <= th) { if (!run || off < run.off) run = spot; }
+    else if (run) break;   // the first stretch you are near is the one that counts
+  }
+  return { on: run, ahead: ahead };
+}
+function navStart(p) {
+  hGoal = null; hk.goal = null;
+  hk.follow = p.id; p.show = true;
+  hk.nav = { id: p.id, done: 0, mark: {}, near: {}, started: false, arrived: false };
+  if (fix) { var info = navInfo(p), loc = navLocate(p, info, fix, 0, Math.max(25, fix.acc || 0)); if (loc.on && loc.on.along > 40) hk.nav.done = loc.on.along; }
+  hSave(); hDrawAll(); hikeOnFix();
+}
+function navStop() { hk.follow = null; hk.nav = null; hSave(); hDrawAll(); hikeOnFix(); }
+/* called on every GPS fix while navigating; returns what to show */
+function navStep() {
+  var nv = hk.nav, p = nv && hk.paths.filter(function (x) { return x.id === nv.id; })[0];
+  if (!p) { hk.nav = null; return null; }
+  var info = navInfo(p), np = info.np, count = np.length, out = { p: p, info: info };
+  if (fix && fix.acc <= 50) {
+    var th = Math.max(25, Math.min(40, fix.acc)), loc = navLocate(p, info, fix, nv.done, th);
+    // how close you've come to the next few points (to tell "reached" from "skipped")
+    for (var k = 0; k < count; k++) if (!nv.mark[k] && info.along[k] <= (loc.on ? loc.on.along : nv.done) + 400) { var dk = dist(fix, ll(p.pts[np[k]])); if (nv.near[k] == null || dk < nv.near[k]) nv.near[k] = Math.round(dk); }
+    if (loc.on) { nv.done = Math.max(nv.done, loc.on.along); out.on = true; } else out.on = false;
+    out.rejoin = loc.ahead;
+    var newly = [];
+    for (var k2 = 0; k2 < count; k2++) {
+      if (nv.mark[k2]) continue;
+      if (info.along[k2] <= nv.done + 10 || (nv.near[k2] != null && nv.near[k2] <= 15 && info.along[k2] <= nv.done + 150)) { nv.mark[k2] = nv.near[k2] != null && nv.near[k2] <= 30 ? 'p' : 's'; newly.push(k2); }
+    }
+    if (newly.length) {   // anything before a point you just reached counts as passed (or skipped) too
+      var hi = Math.max.apply(null, newly);
+      for (var k3 = 0; k3 < hi; k3++) if (!nv.mark[k3]) nv.mark[k3] = nv.near[k3] != null && nv.near[k3] <= 30 ? 'p' : 's';
+      nv.done = Math.max(nv.done, info.along[hi]);
+      if (nv.mark[hi] === 'p') beep0(hi === count - 1 ? [659, 880, 1047] : [880]);
+      hSave(); hDrawAll();
+    }
+  }
+  var next = -1; for (var k4 = 0; k4 < count; k4++) if (!nv.mark[k4]) { next = k4; break; }
+  out.next = next; out.count = count;
+  out.left = Math.max(0, info.total - nv.done);
+  if (next < 0 && !nv.arrived) { nv.arrived = true; hSave(); }
+  return out;
+}
+function navMarkers() {
+  if (!hNavL) return; hNavL.clearLayers();
+  var nv = hk.nav, p = nv && hk.paths.filter(function (x) { return x.id === nv.id; })[0]; if (!p) return;
+  var info = navInfo(p), next = -1; for (var k = 0; k < info.np.length; k++) if (!nv.mark[k]) { next = k; break; }
+  info.np.forEach(function (pi, k) {
+    var m = nv.mark[k], cls = m === 'p' ? 'np-done' : m === 's' ? 'np-skip' : k === next ? 'np-next' : 'np-todo', num = k + 1;
+    L.marker(p.pts[pi], { interactive: true, zIndexOffset: k === next ? 800 : 400, icon: L.divIcon({ className: 'navpt ' + cls, html: m === 'p' ? '&#10003;' : m === 's' ? '&ndash;' : String(num), iconSize: k === next ? [26, 26] : [20, 20] }) })
+      .addTo(hNavL).bindTooltip(esc(navName(p, pi, num, info.np.length)) + (m === 'p' ? ' (passed)' : m === 's' ? ' (skipped)' : k === next ? ' (next)' : ''), { direction: 'top', offset: [0, -10] });
+  });
+}
+
 /* ---- the numbers under the map ---- */
 function hikeOnFix() {
   if (!hmap) return;
@@ -2627,13 +2732,33 @@ function hikeOnFix() {
     R2.pts.forEach(function (q) { if (q[3] == null) return; if (prevAlt != null && q[3] - prevAlt > 2) { gain += q[3] - prevAlt; prevAlt = q[3]; } else if (prevAlt == null || q[3] < prevAlt) prevAlt = q[3]; });
     cells.push(['Walked', fmtDist(walked)], ['Time', fmtTime((Date.now() - R2.start) / 1000)], ['Climbed', elevTxt(gain)]);
   }
-  var fp = hk.paths.filter(function (p) { return p.id === hk.follow; })[0];
-  if (fp && fix) { var a = hAlong(fp.pts, fix); cells.push(['Trail left', fmtDist(a.left)], [a.off > 30 ? 'OFF TRAIL' : 'On trail', a.off > 30 ? fmtDist(a.off) + ' away' : '✓']); }
   $('hStats').innerHTML = cells.map(function (c) { return '<div>' + esc(c[0]) + '<b>' + esc(c[1]) + '</b></div>'; }).join('');
-  var g = $('hGoal');
-  if (hGoal && fix) { var b = magBearing(fix, hGoal); g.innerHTML = '<span>To <b style="font-size:15px;color:inherit">' + esc(hGoal.name) + '</b></span><b>' + fmtDist(dist(fix, hGoal)) + '</b><b>' + b + '° ' + cardinal(b) + '</b><button class="small" id="hGoalX" aria-label="Stop showing">&#10005;</button>'; g.classList.remove('hidden'); }
-  else g.classList.add('hidden');
+  var g = $('hGoal'), aim = [];
+  var nav = hk.nav ? navStep() : null;
+  if (nav) {
+    var nv = hk.nav, rowA, rowB;
+    if (nav.next < 0) { rowA = '<span class="hgl">Arrived at the end of ' + esc(nav.p.name) + '!</span>'; rowB = '<span class="hint">' + nav.count + ' points: ' + Object.keys(nv.mark).filter(function (k) { return nv.mark[k] === 's'; }).length + ' skipped</span>'; }
+    else {
+      var np = nav.info.np[nav.next], tp = ll(nav.p.pts[np]), nm = navName(nav.p, np, nav.next + 1, nav.count);
+      if (fix) { var b2 = magBearing(fix, tp); rowA = '<span class="hgl">Next: ' + esc(nm) + ' <span class="hint">(' + (nav.next + 1) + ' of ' + nav.count + ')</span></span><b>' + fmtDist(dist(fix, tp)) + '</b><b>' + b2 + '° ' + cardinal(b2) + '</b>'; aim = [[fix.lat, fix.lon], [tp.lat, tp.lon]]; }
+      else rowA = '<span class="hgl">Next: ' + esc(nm) + '</span><span class="hint">waiting for GPS</span>';
+      if (fix && nav.on === false && nav.rejoin) {
+        var rb = magBearing(fix, nav.rejoin);
+        rowB = '<span class="hoff">OFF TRAIL</span><span>back to the trail: <b>' + fmtDist(nav.rejoin.off) + '</b> <b>' + rb + '° ' + cardinal(rb) + '</b></span>';
+        aim = [[fix.lat, fix.lon], [nav.rejoin.lat, nav.rejoin.lon]];
+      } else rowB = '<span>' + fmtDist(nav.left) + ' left on ' + esc(nav.p.name) + '</span>';
+    }
+    g.innerHTML = '<div class="hgrow">' + rowA + '</div><div class="hgrow">' + rowB + '<span class="hgbtns"><button class="small" id="hNavRestart">Restart</button><button class="small" id="hGoalX" aria-label="Stop navigating">&#10005;</button></span></div>';
+    g.classList.remove('hidden');
+  } else if (hGoal && fix) {
+    var b = magBearing(fix, hGoal), d = dist(fix, hGoal);
+    g.innerHTML = '<div class="hgrow"><span class="hgl">To ' + esc(hGoal.name) + (d < 15 ? ': you’re there!' : '') + '</span><b>' + fmtDist(d) + '</b><b>' + b + '° ' + cardinal(b) + '</b><span class="hgbtns"><button class="small" id="hGoalX" aria-label="Stop navigating">&#10005;</button></span></div>';
+    if (d < 15 && !hGoal.there) { hGoal.there = true; beep0([659, 880, 1047]); }
+    aim = [[fix.lat, fix.lon], [hGoal.lat, hGoal.lon]]; g.classList.remove('hidden');
+  } else g.classList.add('hidden');
+  if (hAim) hAim.setLatLngs(aim);
 }
+function hNavFlag(f) { if (hk.nav) { hk.follow = null; hk.nav = null; hDrawAll(); } hGoal = { lat: f.lat, lon: f.lon, name: f.name }; hk.goal = hGoal; hSave(); hikeOnFix(); }
 
 /* ---- recording your own track ---- */
 function hWakeOn() { try { if (navigator.wakeLock && !hWake) navigator.wakeLock.request('screen').then(function (w) { hWake = w; w.addEventListener('release', function () { hWake = null; }); }).catch(function () {}); } catch (e) {} }
@@ -2725,13 +2850,13 @@ function hSaveViewMap() {
 function hMenu() {
   var me = fix;
   var paths = hk.paths.map(function (p) {
-    return '<div class="card" data-hp="' + p.id + '"><b>' + esc(p.name) + '</b>' + (hk.follow === p.id ? ' <span class="hint">(following)</span>' : '') + '<br><span class="hint">' + fmtDist(pathLen(p.pts)) + (me ? ' · start is ' + fmtDist(dist(me, ll(p.pts[0]))) + ' away' : '') + (p.saved ? ' · map saved' : '') + '</span>' +
-      '<div class="row"><button class="small' + (hk.follow === p.id ? '' : ' primary') + '" data-ha="follow">' + (hk.follow === p.id ? 'Stop following' : 'Follow') + '</button><button class="small" data-ha="show">' + (p.show === false ? 'Show' : 'Hide') + '</button><button class="small" data-ha="zoom">Zoom to</button>' +
+    return '<div class="card" data-hp="' + p.id + '"><b>' + esc(p.name) + '</b>' + (hk.follow === p.id ? ' <span class="hint">(navigating)</span>' : '') + '<br><span class="hint">' + fmtDist(pathLen(p.pts)) + (me ? ' · start is ' + fmtDist(dist(me, ll(p.pts[0]))) + ' away' : '') + (p.saved ? ' · map saved' : '') + '</span>' +
+      '<div class="row"><button class="small' + (hk.follow === p.id ? '' : ' primary') + '" data-ha="follow">' + (hk.follow === p.id ? 'Stop navigating' : 'Navigate') + '</button><button class="small" data-ha="show">' + (p.show === false ? 'Show' : 'Hide') + '</button><button class="small" data-ha="zoom">Zoom to</button>' +
       '<button class="small" data-ha="offline">Save map offline</button><button class="small" data-ha="rev">Reverse</button><button class="small" data-ha="gpx">GPX</button><button class="small danger" data-ha="del">Delete</button></div></div>';
   }).join('') || '<p class="hint">No trails yet.</p>';
   var flags = hk.flags.slice().sort(function (a, b) { return me ? dist(me, a) - dist(me, b) : b.t - a.t; }).map(function (f) {
     return '<div class="card" data-hf="' + f.id + '"><span style="display:inline-block;width:12px;height:12px;background:' + esc(f.c || '#d9771b') + ';border:1px solid #2b2118;margin-right:6px"></span><b>' + esc(f.name) + '</b><br><span class="hint">' + (me ? fmtDist(dist(me, f)) + ', ' + magBearing(me, f) + '° ' + cardinal(magBearing(me, f)) : '') + (f.note ? ' · ' + esc(f.note) : '') + '</span>' +
-      '<div class="row"><button class="small primary" data-ha="goto">Distance to it</button><button class="small" data-ha="zoom">Zoom to</button><button class="small" data-ha="edit">Edit</button><button class="small danger" data-ha="del">Delete</button></div></div>';
+      '<div class="row"><button class="small primary" data-ha="goto">Navigate to it</button><button class="small" data-ha="zoom">Zoom to</button><button class="small" data-ha="edit">Edit</button><button class="small danger" data-ha="del">Delete</button></div></div>';
   }).join('') || '<p class="hint">No flags yet. Tap Flag here, or press and hold on the map.</p>';
   var tracks = hk.tracks.map(function (t) {
     return '<div class="card" data-ht="' + t.id + '"><b>' + esc(t.name) + '</b><br><span class="hint">' + fmtDist(pathLen(t.pts)) + ' · ' + fmtTime((t.end - t.start) / 1000) + '</span>' +
@@ -2752,17 +2877,17 @@ function hMenu() {
     var conf = function () { if (e.target.textContent !== 'Tap again to delete') { e.target.textContent = 'Tap again to delete'; return false; } return true; };
     if (pc) {
       var p = hk.paths.filter(function (x) { return x.id === pc.getAttribute('data-hp'); })[0]; if (!p) return;
-      if (a === 'follow') { hk.follow = hk.follow === p.id ? null : p.id; if (hk.follow) p.show = true; }
+      if (a === 'follow') { if (hk.follow === p.id) navStop(); else { navStart(p); $('ov').classList.add('hidden'); return; } }
       if (a === 'show') p.show = p.show === false;
       if (a === 'zoom') { p.show = true; hSave(); hDrawAll(); $('ov').classList.add('hidden'); hmap.fitBounds(p.pts, { padding: [30, 30] }); return; }
       if (a === 'offline') { hSaveTrailMap(p); return; }
-      if (a === 'rev') { p.pts.reverse(); }
+      if (a === 'rev') { p.pts.reverse(); delete hNavCache[p.id]; if (hk.nav && hk.nav.id === p.id) { navStart(p); } }
       if (a === 'gpx') { hDownload(p.name, hGpx(p.name, { path: p })); return; }
-      if (a === 'del') { if (!conf()) return; hk.paths = hk.paths.filter(function (x) { return x !== p; }); if (hk.follow === p.id) hk.follow = null; }
+      if (a === 'del') { if (!conf()) return; hk.paths = hk.paths.filter(function (x) { return x !== p; }); if (hk.follow === p.id) { hk.follow = null; hk.nav = null; } }
     }
     if (fc) {
       var f = hk.flags.filter(function (x) { return x.id === fc.getAttribute('data-hf'); })[0]; if (!f) return;
-      if (a === 'goto') { hGoal = { lat: f.lat, lon: f.lon, name: f.name }; $('ov').classList.add('hidden'); hikeOnFix(); return; }
+      if (a === 'goto') { hNavFlag(f); $('ov').classList.add('hidden'); return; }
       if (a === 'zoom') { $('ov').classList.add('hidden'); hmap.setView([f.lat, f.lon], Math.max(hmap.getZoom(), 16)); return; }
       if (a === 'edit') { hEditFlag(f); return; }
       if (a === 'del') { if (!conf()) return; hk.flags = hk.flags.filter(function (x) { return x !== f; }); }
@@ -2799,7 +2924,10 @@ $('hToolDone').addEventListener('click', function () {
   }
   hEndTool();
 });
-$('hGoal').addEventListener('click', function (e) { if (e.target.id === 'hGoalX') { hGoal = null; hikeOnFix(); } });
+$('hGoal').addEventListener('click', function (e) {
+  if (e.target.id === 'hGoalX') { if (hk.nav) navStop(); hGoal = null; hk.goal = null; hSave(); hikeOnFix(); }
+  if (e.target.id === 'hNavRestart') { var p = hk.paths.filter(function (x) { return hk.nav && x.id === hk.nav.id; })[0]; if (p) { hk.nav = { id: p.id, done: 0, mark: {}, near: {}, arrived: false }; hSave(); hDrawAll(); hikeOnFix(); } }
+});
 setInterval(function () { if (hk.rec && hmap && !$('hike').classList.contains('hidden')) hikeOnFix(); }, 1000);
 
 /* ================= scanning QR codes inside the app (works while the app is pinned) ================= */
@@ -2896,7 +3024,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 28, APP_DATE = 'Dec 6, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 29, APP_DATE = 'Dec 6, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
