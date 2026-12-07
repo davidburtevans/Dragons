@@ -1,0 +1,66 @@
+# Builds the Android app whenever version.json (or the app folder) changes, and publishes it as a download.
+name: Build Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['version.json', 'android-app/**', '.github/workflows/build-android.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Copy the website into the app
+        run: |
+          cd android-app
+          mkdir -p www
+          cp ../index.html ../manifest.json ../version.json ../icon-192.png ../icon-512.png www/
+          cp -r ../lib www/
+          if [ -d ../art ]; then cp -r ../art www/; fi
+          OWNER=$(echo "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
+          REPO="${GITHUB_REPOSITORY#*/}"
+          sed -i "s#var SITE = '';#var SITE = 'https://$OWNER.github.io/$REPO/';#" www/index.html
+          sed -i "s#var APK = '';#var APK = 'https://github.com/$GITHUB_REPOSITORY/releases/latest/download/dragons.apk';#" www/index.html
+          echo "APPV=$(node -p "require('../version.json').version")" >> "$GITHUB_ENV"
+      - name: Install Capacitor
+        run: cd android-app && npm install
+      - name: Create the Android project
+        run: |
+          cd android-app
+          npx cap add android
+          # camera permission, for scanning QR codes inside the app
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
+          # the app's version number comes from version.json (it must go up for updates to install)
+          sed -i "s/versionCode 1$/versionCode ${APPV}/; s/versionName \"1.0\"/versionName \"${APPV}\"/" android/app/build.gradle
+      - name: App icon
+        continue-on-error: true
+        run: |
+          cd android-app
+          mkdir -p assets
+          cp ../icon-512.png assets/icon-only.png
+          cp ../icon-512.png assets/icon-foreground.png
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#efe3c4' --splashBackgroundColor '#efe3c4'
+      - name: Sync and build
+        run: |
+          cd android-app
+          npx cap sync android
+          mkdir -p ~/.android && cp signing.keystore ~/.android/debug.keystore
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/dragons.apk"
+      - name: Publish the download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ env.APPV }}
+          name: Jackrabbit app, version ${{ env.APPV }}
+          body: Download dragons.apk on your Android phone, open it, and tap Install.
+          files: dragons.apk
+          make_latest: true
