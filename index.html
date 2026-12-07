@@ -344,12 +344,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 body.m-home{--bgimg:url(art/backgrounds/home.jpg)}
 body.m-quest{--paper:#efe3c4;--tint:#f3e9d0;--bgimg:url(art/backgrounds/quest.jpg)}
 body.m-hike{--paper:#f3f5ee;--tint:#ffffff;--card:#ffffff;--ink:#2c3626;--muted:#5f6b58;--line:rgba(44,54,38,.16);--rubric:#5f9e42;--tex:none;--bgimg:url(art/backgrounds/hiking.jpg)}
-body.m-scav{--paper:#b5c7da;--tint:#ccd9e7;--card:rgba(236,243,250,.5);--muted:#2c3d50;--line:rgba(15,35,65,.36);--bgimg:url(art/backgrounds/scavenger.jpg)}
+body.m-scav{--paper:#163a63;--tint:#163a63;--card:transparent;--ink:#ffffff;--muted:#c3d4e8;--line:rgba(255,255,255,.3);--rubric:#ffffff;--tex:none;--bgimg:url(art/backgrounds/scavenger.jpg)}
 .mode{display:block;width:100%;text-align:left;padding:18px 18px 16px;margin:12px 0;border:0;border-radius:4px;color:#f8f1e1;box-shadow:0 2px 8px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.18)}
 .mode b{display:block;font-family:Uncial,serif;font-weight:400;font-size:26px;margin-bottom:4px}.mode span{font-size:16px;opacity:.95}
 .mode.mq{background:linear-gradient(135deg,#b48a4f,#86602f)}
 .mode.mh{background:linear-gradient(135deg,#7bb457,#589540)}
-.mode.ms{background:linear-gradient(135deg,#3c6e9e,#234870)}
+.mode.ms{background:linear-gradient(135deg,#21507f,#122f52)}
 .hmback{margin-top:4px}
 #hmScav .role{background:rgba(203,217,232,.7);border-color:#234870}
 .modehead.mh-quest{color:#7a5526}
@@ -357,6 +357,40 @@ body.m-scav{--paper:#b5c7da;--tint:#ccd9e7;--card:rgba(236,243,250,.5);--muted:#
 /* uncial letters are all lowercase-looking, so titles start with a clear capital */
 h2:not(.modehead)::first-letter,.cap{font-family:Fell,Georgia,serif;font-weight:700;font-size:1.12em;letter-spacing:0}
 .role b .cap,.mode b .cap{font-size:1.12em;display:inline;opacity:1}
+/* On the Hunt: minimal, deep navy with thin white lines and white text */
+body.m-scav,body.m-scav button,body.m-scav input,body.m-scav select,body.m-scav textarea,body.m-scav h1,body.m-scav h2,body.m-scav h3,body.m-scav label,body.m-scav .htitle,body.m-scav .gps,body.m-scav .role b,body.m-scav .modehead{font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif}
+body.m-scav h1,body.m-scav h2,body.m-scav h3,body.m-scav .role b{font-weight:700;letter-spacing:0;color:#fff}
+body.m-scav h2:not(.modehead)::first-letter{font-family:inherit;font-size:1em;font-weight:inherit}
+body.m-scav .cap{font-family:inherit;font-size:1em}
+body.m-scav .modehead{color:#c3d4e8!important;font-weight:600}
+body.m-scav label{font-style:normal}
+body.m-scav header,body.m-scav .ptop{background:#163a63!important;color:#fff;border-bottom:2px solid #fff;box-shadow:none}
+body.m-scav header h1,body.m-scav .ptop .htitle,body.m-scav .svclock{color:#fff;font-weight:800}
+body.m-scav button{border-radius:8px;border:1.5px solid #fff;background:transparent;color:#fff;box-shadow:none;font-weight:600}
+body.m-scav button.ember,body.m-scav button.primary{border-width:2px;background:transparent;color:#fff}
+body.m-scav button.danger{border-color:#ff9c8f;color:#ffb3a8}
+body.m-scav button:disabled{opacity:.45}
+body.m-scav .tabs{border-bottom:1.5px solid #fff}body.m-scav .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;color:#c3d4e8;font-weight:500}body.m-scav .tabs button.sel{color:#fff;border-bottom-color:#fff}
+body.m-scav input,body.m-scav textarea,body.m-scav select{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:8px}
+body.m-scav input::placeholder,body.m-scav textarea::placeholder{color:#93a9c2}body.m-scav select option{color:#111;background:#fff}
+body.m-scav .card,body.m-scav .setsec{background:transparent;border:1.5px solid rgba(255,255,255,.4);outline:0;border-radius:10px}
+body.m-scav .role{background:transparent!important;border:1.5px solid #fff!important;border-radius:12px;color:#fff;box-shadow:none}body.m-scav .role span{color:#c3d4e8}
+body.m-scav .pmapbtns button{background:#163a63;border:1.5px solid #fff;color:#fff}
+body.m-scav .leaflet-bar{border:1.5px solid #fff!important;border-radius:8px!important;overflow:hidden}body.m-scav .leaflet-bar a{background:#163a63!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
+body.m-scav .sheet,body.m-scav .svpsheet{background:#163a63;border-top:2px solid #fff;color:#fff}
+body.m-scav .svprow,body.m-scav .svrow,body.m-scav .svitem{border-bottom:1px solid rgba(255,255,255,.25)}
+body.m-scav .svth{background:transparent;border:1.5px solid rgba(255,255,255,.35);border-radius:6px;color:#fff}
+body.m-scav .svfind{background:transparent;color:#fff;border:2px solid #fff;border-radius:10px}body.m-scav .svfind .hint{color:#c3d4e8}body.m-scav .svarrow{color:#fff}
+body.m-scav .svhint{color:#bfe0ff}
+body.m-scav .svrow.yes{background:rgba(120,200,110,.16)}body.m-scav .svrow.no{background:rgba(255,120,100,.14)}
+body.m-scav .svrow.yes [data-svmark="1"]{background:#4c9a42;border-color:#4c9a42}body.m-scav .svrow.no [data-svmark="0"]{background:#c0392b;border-color:#c0392b}
+body.m-scav .svtab td,body.m-scav .svtab th{border-bottom-color:rgba(255,255,255,.25)}body.m-scav .svtab tr.svme{background:rgba(255,255,255,.14)}
+body.m-scav .qr{border:0;border-radius:10px}
+body.m-scav .msgtxt{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4)}body.m-scav .msg.mine .msgtxt{background:#fff;color:#163a63;border-color:#fff}body.m-scav .chatlist{background:transparent;border-color:rgba(255,255,255,.35)}
+body.m-scav .svhid .ico{background:#163a63}
+body.m-scav .pgi{border:1.5px solid rgba(255,255,255,.35)!important}
+body.m-scav .setpill{background:#fff;color:#163a63}
+body.m-scav .gps{border-color:#fff;color:#fff}body.m-scav .gps.bad{background:#c0392b;border-color:#c0392b;color:#fff}
 /* Hiking: clean and modern, white rounded buttons and leafy green */
 body.m-hike,body.m-hike button,body.m-hike input,body.m-hike select,body.m-hike textarea{font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif}
 body.m-hike h1,body.m-hike h2,body.m-hike h3{font-family:system-ui,-apple-system,Roboto,sans-serif;font-weight:700;letter-spacing:0;color:#2c3626}
@@ -394,9 +428,17 @@ body.bs-map .leaflet-container{background:#000!important}body.bs-map .leaflet-ti
 body.bs-map .leaflet-control-attribution,body.bs-map .leaflet-control-scale-line{background:rgba(0,0,0,.7)!important;color:#ccc}body.bs-map .leaflet-control-attribution a{color:#9cf}
 body.bs-anim *:not(.svred){animation:none!important;transition:none!important}
 body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{color:#f0f0f0!important}
+.ico{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block;flex:none;overflow:visible}
+button .ico:only-child{vertical-align:-.22em}
+.phbtn .ico,.chatbtn .ico{width:22px;height:22px}
+.svarrow .ico{width:52px;height:52px;vertical-align:middle}
+.svhid{display:flex;align-items:center;gap:3px;font-size:13px}.svhid .ico{box-sizing:content-box;width:18px;height:18px;padding:5px;background:#b7791f;color:#fff;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.tdel .ico{width:13px;height:13px;vertical-align:-1px}
+.modehead .ico,.setsec summary .ico{vertical-align:-.15em}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z" fill="currentColor"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6M8 20h8"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol><symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></symbol><symbol id="i-boot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h5v8l5.5 2.3A3 3 0 0 1 20.5 16v2.5h-16V13l2-2z"/><path d="M4.5 18.5v2h16v-2"/></symbol><symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M22 10.5v3"/><path d="M6 10v4" stroke-width="3"/></symbol><symbol id="i-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19v-3M10 19v-7M15 19V8M20 19V4"/></symbol><symbol id="i-snail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h13.5a4.5 4.5 0 0 0 4.5-4.5V10"/><circle cx="11" cy="12" r="5"/><path d="M11 12.5a1.8 1.8 0 1 1 1.8-1.8M18.5 13V8.5"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/></symbol><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 19-7-4.2L5 21z" fill="currentColor"/></symbol><symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10.5 4.5 6 4.5 6.6 7c.4 1.5 5.4 1.5 5.4 1.5zM12 8.5c1.5-4 6-4 5.4-1.5-.4 1.5-5.4 1.5-5.4 1.5z"/></symbol></svg>
 <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <!-- Parchment: gamma darkens the thin contour lines and labels (white stays white), then the white is tinted to paper -->
@@ -451,7 +493,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
         <button class="role" data-role="scavplay"><b>Hunter</b><span>Join a hunt, photograph everything on the list, and stay inside the boundary.</span></button>
       </div>
     </div>
-    <button id="setBtn" style="width:100%;margin-top:14px">&#9881; Settings</button>
+    <button id="setBtn" style="width:100%;margin-top:14px"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Settings</button>
     <button id="installBtn" class="hidden" style="width:100%;margin-top:14px">Install this app on this phone</button>
     <p class="hint" style="margin-top:14px">Works with no cell service once installed. Check the GPS badge at the top right of the next screen before you play.</p>
     <p class="ver"></p>
@@ -460,7 +502,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
 
 <!-- ============ QUEST LEADER ============ -->
 <div id="leader" class="hidden">
-  <header><h1>Quest Leader</h1><span class="gps js-gps">GPS</span><button class="js-chat chatbtn" data-scr="leader" aria-label="Messages">&#128172;</button><button class="js-switch">Switch role</button></header>
+  <header><h1>Quest Leader</h1><span class="gps js-gps">GPS</span><button class="js-chat chatbtn" data-scr="leader" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button><button class="js-switch">Switch role</button></header>
   <div class="tabs">
     <button data-tab="mapPanel" class="sel">Map</button>
     <button data-tab="stopsPanel">Setup</button>
@@ -479,9 +521,9 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
       <button class="small" id="saveTiles">Save map offline</button>
     </div>
     <div id="replayBar" class="replaybar hidden">
-      <div class="rbrow"><button class="small" id="rpPlay">&#10073;&#10073;</button><span id="rpClock" class="rpclock">0:00</span>
+      <div class="rbrow"><button class="small" id="rpPlay"><svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg></button><span id="rpClock" class="rpclock">0:00</span>
         <select id="rpSpeed" aria-label="Replay speed"><option value="10">10&times;</option><option value="30">30&times;</option><option value="60" selected>60&times;</option><option value="120">120&times;</option><option value="300">300&times;</option></select>
-        <button class="small" id="rpClose" aria-label="Close replay">&#10005;</button></div>
+        <button class="small" id="rpClose" aria-label="Close replay"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <input type="range" id="rpSlider" min="0" max="100" value="0" step="1" aria-label="Replay time">
       <label class="rptog"><input type="checkbox" id="rpTogether"> Start everyone together</label>
       <div id="rpFeed" class="rpfeed"></div>
@@ -586,7 +628,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
     <h2>Trackers' routes</h2>
     <p class="hint">When a tracker finishes, their phone shows a QR code. Scan it with this phone's camera to add their route to your map.</p>
     <button class="ember js-scan" style="width:100%;margin-bottom:8px">Scan a tracker's route code</button>
-    <div class="row" style="margin-bottom:10px"><button class="ember" id="replayBtn">&#9654; Watch the replay</button><button id="boardBtn">Leaderboard</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="ember" id="replayBtn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> Watch the replay</button><button id="boardBtn">Leaderboard</button></div>
     <p class="hint">Photos: when a tracker taps <b>Send my photos</b>, scan their code with the button above. Both phones need to be on the same Wi-Fi (or one on the other’s hotspot).</p>
     <button id="allPhBtn" class="hidden" style="width:100%;margin-bottom:10px">All trackers’ photos</button>
     <div id="routeList"></div>
@@ -639,7 +681,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
   <div class="pmapwrap" id="pmapwrap">
     <div id="pmap"></div>
     <div id="mistCover"><img src="lib/icons/mist.png" alt=""><p>Lost in the mist...<br>Use your compass to find your way out.</p></div>
-    <div class="pmapbtns"><button id="pmTarget">Sign</button><button id="pmMe">Me</button><button id="pmLayer">Style</button><button id="pmPhoto" class="phbtn" aria-label="Take a photo">&#128247;</button><button class="js-chat phbtn hidden" data-scr="play" aria-label="Messages">&#128172;</button></div>
+    <div class="pmapbtns"><button id="pmTarget">Sign</button><button id="pmMe">Me</button><button id="pmLayer">Style</button><button id="pmPhoto" class="phbtn" aria-label="Take a photo"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="js-chat phbtn hidden" data-scr="play" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div>
   </div>
   <div class="sheet">
     <div id="pQuest" class="questbar hidden"><span id="pQuestTxt"></span><button id="pAbandon">Give up quest</button></div>
@@ -663,8 +705,8 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
   </div>
   <div class="pmapwrap" id="hmapwrap">
     <div id="hmap"></div>
-    <div class="pmapbtns"><button id="hmMe">Me</button><button id="hmLayer">Style</button><button id="hmPhoto" class="phbtn" aria-label="Take a photo">&#128247;</button><button class="js-chat phbtn hidden" data-scr="hike" aria-label="Messages">&#128172;</button></div>
-    <div id="hProf" class="hprof hidden"><div class="hprofhead"><b id="hProfTitle">Elevation</b><button class="small" id="hProfX" aria-label="Close elevation profile">&#10005;</button></div>
+    <div class="pmapbtns"><button id="hmMe">Me</button><button id="hmLayer">Style</button><button id="hmPhoto" class="phbtn" aria-label="Take a photo"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="js-chat phbtn hidden" data-scr="hike" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div>
+    <div id="hProf" class="hprof hidden"><div class="hprofhead"><b id="hProfTitle">Elevation</b><button class="small" id="hProfX" aria-label="Close elevation profile"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <svg id="hProfSvg" class="hprofsvg" height="120" role="img" aria-label="Elevation profile chart"></svg><div id="hProfStats" class="hprofstats"></div></div>
     <div id="hTool" class="htool hidden"><div id="hToolTxt"></div><div class="row"><button class="small" id="hToolUndo">Undo</button><button class="small" id="hToolClear">Clear</button><button class="small primary" id="hToolDone">Done</button></div></div>
   </div>
@@ -677,7 +719,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
 
 <!-- ============ SCAVENGER HUNT: ORGANIZER ============ -->
 <div id="scav" class="hidden">
-  <header><h1>Hunt Organizer</h1><span class="gps js-gps">GPS</span><button class="js-chat chatbtn" data-scr="scav" aria-label="Messages">&#128172;</button><button class="js-switch">Switch role</button></header>
+  <header><h1>Hunt Organizer</h1><span class="gps js-gps">GPS</span><button class="js-chat chatbtn" data-scr="scav" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button><button class="js-switch">Switch role</button></header>
   <div class="tabs">
     <button data-svtab="svSetup" class="sel">Setup</button>
     <button data-svtab="svArea">Area</button>
@@ -700,7 +742,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
   </main></div>
   <div class="panel hidden" id="svArea" style="display:flex;flex-direction:column">
     <div class="pmapwrap"><div id="svmap"></div><div class="pmapbtns"><button id="svMeBtn">Me</button></div></div>
-    <div class="sheet"><div class="row" style="margin-bottom:4px"><button class="small primary" id="svModeB">Draw the boundary</button><button class="small" id="svModeH">&#127873; Hide something</button></div><p id="svAreaMsg" class="hint" style="margin:4px 0 8px"></p>
+    <div class="sheet"><div class="row" style="margin-bottom:4px"><button class="small primary" id="svModeB">Draw the boundary</button><button class="small" id="svModeH"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Hide something</button></div><p id="svAreaMsg" class="hint" style="margin:4px 0 8px"></p>
       <div class="row" id="svBRow"><button class="small" id="svUndo">Undo</button><button class="small" id="svHere">Corner where I'm standing</button><button class="small danger" id="svClear">Clear</button></div></div>
   </div>
   <div class="panel hidden" id="svShare"><main>
@@ -716,7 +758,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
     <p class="hint">At the end each team taps <b>Send my photos</b>. Scan their code below. Both phones need to be on the same Wi-Fi (or one on the other's hotspot).</p>
     <button class="ember js-scan" style="width:100%;margin-bottom:8px">Scan a team's code</button>
     <button id="svAllPh" class="hidden" style="width:100%;margin-bottom:8px">All photos: save or delete</button>
-    <p class="hint">Mark each thing &#10003; (points) or &#10007; (no points). For things that need several photos, check them all before you tap &#10003;.</p>
+    <p class="hint">Mark each thing <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> (points) or <svg class="ico" aria-hidden="true"><use href="#i-x"/></svg> (no points). For things that need several photos, check them all before you tap <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>.</p>
     <div id="svTeams"></div>
     <button id="svFinish" class="ember hidden" style="width:100%;margin-top:10px">Finish &amp; show the results</button>
     <p id="svFinishMsg" class="hint"></p>
@@ -730,7 +772,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
     <h2>Join a hunt</h2>
     <button id="svpScan" class="ember" style="width:100%">Scan the organizer's code</button>
     <label for="svpCode" style="margin-top:12px">Or paste the code or link</label><textarea id="svpCode" style="min-height:60px"></textarea><p id="svpCodeMsg" class="hint"></p>
-    <button id="svpTroph" style="width:100%;margin-top:12px">&#127942; My trophies</button>
+    <button id="svpTroph" style="width:100%;margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> My trophies</button>
   </main></div>
   <div id="svpJoin" class="hidden" style="flex:1;overflow-y:auto"><main>
     <h2>Who's playing?</h2>
@@ -740,7 +782,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
     <button id="svpJoinBtn" class="ember" style="width:100%">Join</button>
   </main></div>
   <div id="svpGame" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
-    <div class="pmapwrap svpmapwrap"><div id="svpmap"></div><div class="pmapbtns"><button id="svpMeBtn">Me</button><button class="js-chat phbtn hidden" data-scr="scavp" aria-label="Messages">&#128172;</button></div></div>
+    <div class="pmapwrap svpmapwrap"><div id="svpmap"></div><div class="pmapbtns"><button id="svpMeBtn">Me</button><button class="js-chat phbtn hidden" data-scr="scavp" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div></div>
     <div class="sheet svpsheet">
       <div id="svFind" class="svfind hidden"></div>
       <div id="svpList"></div>
@@ -749,7 +791,7 @@ body.bs-dark .htitle,body.bs-dark h1,body.bs-dark h2,body.bs-dark .modehead{colo
         <button id="svpEnd" class="hidden">We're finished</button>
         <button id="svpSend" class="ember hidden">Send my photos to the organizer</button>
         <button id="svpRes" class="hidden">Scan the results</button>
-        <button id="svpTroph2">&#127942; Trophies</button>
+        <button id="svpTroph2"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Trophies</button>
         <button id="svpLeave" class="small">Leave this hunt</button>
       </div>
     </div>
@@ -781,7 +823,7 @@ function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch 
 function show(id) { ['home', 'leader', 'player', 'play', 'hike', 'scav', 'scavp'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
   var md = { home: 'home', leader: 'quest', player: 'quest', play: 'quest', hike: 'hike', scav: 'scav', scavp: 'scav' }[id] || 'home';
   ['home', 'quest', 'hike', 'scav'].forEach(function (k) { document.body.classList.toggle('m-' + k, k === md); });
-  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { home: '#efe3c4', quest: '#efe3c4', hike: '#6aa84f', scav: '#b5c7da' }[md]); if (typeof chatBtns === 'function') setTimeout(chatBtns, 0); if (typeof gpsUpdate === 'function') gpsUpdate(); }
+  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { home: '#efe3c4', quest: '#efe3c4', hike: '#6aa84f', scav: '#163a63' }[md]); if (typeof chatBtns === 'function') setTimeout(chatBtns, 0); if (typeof gpsUpdate === 'function') gpsUpdate(); }
 function b64e(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 /* codes for QR: squeezed (deflate) so the QR code has fewer, bigger squares; "z" marks a squeezed code */
 function packCode(o) {
@@ -1717,7 +1759,7 @@ function rpDraw() {
   $('rpFeed').innerHTML = feed.slice(0, 3).map(function (f) { return '<div' + (f.end ? ' class="win"' : '') + '><span>' + fmtTime(f.t) + '</span> ' + esc(f.txt) + '</div>'; }).join('') || '<div class="hint">The quest begins…</div>';
   $('rpClock').textContent = fmtTime(RP.t) + ' / ' + fmtTime(RP.end);
   $('rpSlider').value = Math.round(RP.t);
-  $('rpPlay').innerHTML = RP.playing ? '&#10073;&#10073;' : '&#9654;';
+  $('rpPlay').innerHTML = RP.playing ? '<svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg>' : '<svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>';
 }
 function rpLoop(now) {
   if (!RP) return;
@@ -2809,7 +2851,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'chatclose') { chatOpen = null; $('ov').classList.add('hidden'); return; }
   if (a === 'chatloc') { chatLocAsk(chatOpen, true); return; }
   if (a === 'chatlocset') { var lg = chatOpen || (HKJOIN && HKJOIN.g), lk = e.target.closest('[data-k]').getAttribute('data-k'); if (GROUPS[lg]) { GROUPS[lg].loc = lk; grpSave(); delete locSent[lg]; } if (e.target.closest('[data-then]').getAttribute('data-then') === '1') chatShow(lg); else hikeJoinMap(); return; }
-  if (a === 'chathere') { if (!fix) { var cm = $('chatList'); if (cm) cm.insertAdjacentHTML('beforeend', '<p class="hint">No GPS position yet.</p>'); return; } msgSend(chatOpen, { k: 'm', x: '\ud83d\udccd My location', la: +fix.lat.toFixed(5), lo: +fix.lon.toFixed(5), to: ($('chatTo') && $('chatTo').value) || null }); return; }
+  if (a === 'chathere') { if (!fix) { var cm = $('chatList'); if (cm) cm.insertAdjacentHTML('beforeend', '<p class="hint">No GPS position yet.</p>'); return; } msgSend(chatOpen, { k: 'm', x: 'My location', la: +fix.lat.toFixed(5), lo: +fix.lon.toFixed(5), to: ($('chatTo') && $('chatTo').value) || null }); return; }
   if (a === 'chatset') { chatOpen = null; showSettings(); return; }
   if (a === 'setvia') { SET.name = ($('setName').value || '').trim(); SET.via = e.target.closest('[data-k]').getAttribute('data-k'); setSave(); msgListen(); chatBtns(); showSettings(); return; }
   if (a === 'setsound') { SET.name = ($('setName').value || '').trim(); SET.sound = !SET.sound; setSave(); showSettings(); return; }
@@ -3063,7 +3105,7 @@ function hDrawTool() {
     if (sel) {
       mk.on('drag', function (ev) { var a = ev.target.getLatLng(); p[i] = [a.lat, a.lng]; hDrawLines(); });
       mk.on('dragend', function () { hDrawTool(); });
-      var del = L.marker(q, { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: 'tdel', html: '&#10005;', iconSize: [24, 24], iconAnchor: [-8, 32] }) }).addTo(hToolL);
+      var del = L.marker(q, { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: 'tdel', html: '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>', iconSize: [24, 24], iconAnchor: [-8, 32] }) }).addTo(hToolL);
       del.on('click', function (ev) { L.DomEvent.stop(ev); p.splice(i, 1); hTool.sel = null; hDrawTool(); });
       mk.on('drag', function (ev) { del.setLatLng(ev.target.getLatLng()); });
     }
@@ -3192,7 +3234,7 @@ function navMarkers() {
   var info = navInfo(p), next = -1; for (var k = 0; k < info.np.length; k++) if (!nv.mark[k]) { next = k; break; }
   info.np.forEach(function (pi, k) {
     var m = nv.mark[k], cls = m === 'p' ? 'np-done' : m === 's' ? 'np-skip' : k === next ? 'np-next' : 'np-todo', num = k + 1;
-    L.marker(p.pts[pi], { interactive: true, zIndexOffset: k === next ? 800 : 400, icon: L.divIcon({ className: 'navpt ' + cls, html: m === 'p' ? '&#10003;' : m === 's' ? '&ndash;' : String(num), iconSize: k === next ? [26, 26] : [20, 20] }) })
+    L.marker(p.pts[pi], { interactive: true, zIndexOffset: k === next ? 800 : 400, icon: L.divIcon({ className: 'navpt ' + cls, html: m === 'p' ? '<svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>' : m === 's' ? '&ndash;' : String(num), iconSize: k === next ? [26, 26] : [20, 20] }) })
       .addTo(hNavL).bindTooltip(esc(navName(p, pi, num, info.np.length)) + (m === 'p' ? ' (passed)' : m === 's' ? ' (skipped)' : k === next ? ' (next)' : ''), { direction: 'top', offset: [0, -10] });
   });
 }
@@ -3403,11 +3445,11 @@ function hikeOnFix() {
         aim = [[fix.lat, fix.lon], [nav.rejoin.lat, nav.rejoin.lon]];
       } else rowB = '<span>' + fmtDist(nav.left) + ' left on ' + esc(nav.p.name) + '</span>';
     }
-    g.innerHTML = '<div class="hgrow">' + rowA + '</div><div class="hgrow">' + rowB + '<span class="hgbtns"><button class="small" id="hNavProf">Elevation</button><button class="small" id="hNavRestart">Restart</button><button class="small" id="hGoalX" aria-label="Stop navigating">&#10005;</button></span></div>';
+    g.innerHTML = '<div class="hgrow">' + rowA + '</div><div class="hgrow">' + rowB + '<span class="hgbtns"><button class="small" id="hNavProf">Elevation</button><button class="small" id="hNavRestart">Restart</button><button class="small" id="hGoalX" aria-label="Stop navigating"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>';
     g.classList.remove('hidden');
   } else if (hGoal && fix) {
     var b = magBearing(fix, hGoal), d = dist(fix, hGoal);
-    g.innerHTML = '<div class="hgrow"><span class="hgl">To ' + esc(hGoal.name) + (d < 15 ? ': you’re there!' : '') + '</span><b>' + fmtDist(d) + '</b><b>' + b + '° ' + cardinal(b) + '</b><span class="hgbtns"><button class="small" id="hGoalX" aria-label="Stop navigating">&#10005;</button></span></div>';
+    g.innerHTML = '<div class="hgrow"><span class="hgl">To ' + esc(hGoal.name) + (d < 15 ? ': you’re there!' : '') + '</span><b>' + fmtDist(d) + '</b><b>' + b + '° ' + cardinal(b) + '</b><span class="hgbtns"><button class="small" id="hGoalX" aria-label="Stop navigating"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>';
     if (d < 15 && !hGoal.there) { hGoal.there = true; beep0([659, 880, 1047]); }
     aim = [[fix.lat, fix.lon], [hGoal.lat, hGoal.lon]]; g.classList.remove('hidden');
   } else g.classList.add('hidden');
@@ -3726,7 +3768,7 @@ $('camIn').addEventListener('change', function () {
           photosChanged(); svpRender();
           var more = (ctx.need || 1) > have;
           overlay('<h2>Got it!</h2><img class="pvthumb" src="' + rec.thumb + '" alt=""><p><b>' + esc(ctx.iname || '') + '</b>' + ((ctx.need || 1) > 1 ? '<br>' + have + ' of ' + ctx.need + ' photos' : '') + '</p>' +
-            (more ? '<button class="ember" data-ov="svmore" data-item="' + esc(ctx.item) + '">&#128247; Take photo ' + (have + 1) + ' of ' + ctx.need + '</button><button data-ov="close">Later</button>' : '<button class="ember" data-ov="close">Keep hunting</button>'));
+            (more ? '<button class="ember" data-ov="svmore" data-item="' + esc(ctx.item) + '"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg> Take photo ' + (have + 1) + ' of ' + ctx.need + '</button><button data-ov="close">Later</button>' : '<button class="ember" data-ov="close">Keep hunting</button>'));
         });
       }
       if (game && game.active && ctx.kind === 'quest') logEv({ k: 'photo' });
@@ -3759,7 +3801,7 @@ function pgRender() {
   var list = pvList, n = pgSel ? Object.keys(pgSel).length : 0;
   if (!list.length) { overlay('<h2>' + esc(pgTitle) + '</h2><p>No photos.</p><button data-ov="close">Close</button>'); return; }
   overlay('<h2>' + esc(pgTitle) + '</h2>' + (pgSel ? '<p class="hint">Tap photos to pick them. ' + n + ' picked.</p>' : '') +
-    '<div class="pgrid">' + list.map(function (p, i) { var on = pgSel && pgSel[p.id]; return '<button class="pgi' + (on ? ' sel' : '') + '" data-ov="pvopen" data-i="' + i + '"><img src="' + p.thumb + '" alt="' + esc(p.note || (p.ctx && p.ctx.iname) || 'Photo ' + (i + 1)) + '">' + (on ? '<span class="pgck">&#10003;</span>' : '') + '</button>'; }).join('') + '</div>' +
+    '<div class="pgrid">' + list.map(function (p, i) { var on = pgSel && pgSel[p.id]; return '<button class="pgi' + (on ? ' sel' : '') + '" data-ov="pvopen" data-i="' + i + '"><img src="' + p.thumb + '" alt="' + esc(p.note || (p.ctx && p.ctx.iname) || 'Photo ' + (i + 1)) + '">' + (on ? '<span class="pgck"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>' : '') + '</button>'; }).join('') + '</div>' +
     (pgSel ? '<div class="row" style="max-width:440px;width:100%"><button class="small" data-ov="pgall">Pick all</button><button class="small" data-ov="pgsel">Done picking</button></div>' +
       '<button class="primary" data-ov="pgsave"' + (n ? '' : ' disabled') + '>Save ' + plural(n, 'photo') + ' to this phone</button><button class="danger" data-ov="pgdel"' + (n ? '' : ' disabled') + '>Delete ' + plural(n, 'photo') + '</button>'
       : '<button data-ov="pgsel">Pick photos to save or delete</button>') + '<button data-ov="close">Close</button>');
@@ -3991,8 +4033,8 @@ function svRenderSetup() {
   ['back', 'pen', 'lim', 'brk'].forEach(function (k) { $('sv_' + k).value = SV[k]; });
   $('svItems').innerHTML = SV.items.length ? SV.items.map(function (it, i) {
     return '<div class="svitem" data-i="' + i + '"><div class="svl1"><span class="svnum">' + (i + 1) + '</span><input class="svin" value="' + esc(it.n) + '" placeholder="Something to find (e.g. 4 red flowers)" aria-label="Thing to find ' + (i + 1) + '"></div>' +
-      (it.h ? '<div class="svl2"><span class="hint">&#127873; Hidden spot: ' + esc(HIDV[it.h.v]) + '</span><button class="small" data-svhid="' + esc(it.id) + '">Edit spot</button></div>' : '') + '<div class="svl2"><label>&#128247; photos <input class="svcnt" type="number" min="1" max="20" inputmode="numeric" value="' + (it.c || 1) + '" aria-label="Photos needed"></label>' +
-      '<label>points <input class="svpts" type="number" min="0" inputmode="numeric" value="' + it.p + '" aria-label="Points"></label><button class="small danger" data-svdel="' + i + '" aria-label="Remove">&#10005;</button></div></div>';
+      (it.h ? '<div class="svl2"><span class="hint"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Hidden spot: ' + esc(HIDV[it.h.v]) + '</span><button class="small" data-svhid="' + esc(it.id) + '">Edit spot</button></div>' : '') + '<div class="svl2"><label><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg> photos <input class="svcnt" type="number" min="1" max="20" inputmode="numeric" value="' + (it.c || 1) + '" aria-label="Photos needed"></label>' +
+      '<label>points <input class="svpts" type="number" min="0" inputmode="numeric" value="' + it.p + '" aria-label="Points"></label><button class="small danger" data-svdel="' + i + '" aria-label="Remove"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>';
   }).join('') : '<p class="hint">Nothing yet. Add as many things as you like.</p>';
   var tot = SV.items.reduce(function (s, it) { return s + (+it.p || 0); }, 0);
   $('svTotal').textContent = SV.items.length ? plural(SV.items.length, 'thing') + ' · ' + tot + ' points possible' : '';
@@ -4117,8 +4159,8 @@ function svRenderResults() {
       var ps = ph.filter(function (x) { return x.ctx.item === it.id; }), p = ps[ps.length - 1], m = mk[it.id], need = it.c || 1;
       var th = ps.length ? ps.map(function (q) { return '<button class="svth" data-svview="' + esc(q.id) + '" data-team="' + esc(t) + '"><img src="' + q.thumb + '" alt="Photo of ' + esc(it.n) + '"></button>'; }).join('') : '<span class="svth none">\u2014</span>';
       return '<div class="svrow' + (m === true ? ' yes' : m === false ? ' no' : '') + '">' + (need > 1 ? '' : th) +
-        '<span class="svrn">' + (it.h ? '&#127873; ' : '') + esc(it.n) + ' <span class="hint">' + it.p + ' pts' + (need > 1 ? ' \u00b7 ' + ps.length + ' of ' + need + ' photos' : '') + '</span>' + (it.h && ps.length ? '<span class="svhint">' + ps.map(function (q) { return q.lat != null ? 'taken ' + fmtDist(dist(q, it.h)) + ' from the spot' : 'no GPS on photo'; }).join(', ') + '</span>' : '') + (need > 1 ? '<span class="svthumbs">' + th + '</span>' : '') + '</span>' +
-        (p ? '<span class="svmk"><button class="small" data-svmark="1" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Correct">&#10003;</button><button class="small" data-svmark="0" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Not right">&#10007;</button></span>' : '<span class="hint">not found</span>') + '</div>';
+        '<span class="svrn">' + (it.h ? '<svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> ' : '') + esc(it.n) + ' <span class="hint">' + it.p + ' pts' + (need > 1 ? ' \u00b7 ' + ps.length + ' of ' + need + ' photos' : '') + '</span>' + (it.h && ps.length ? '<span class="svhint">' + ps.map(function (q) { return q.lat != null ? 'taken ' + fmtDist(dist(q, it.h)) + ' from the spot' : 'no GPS on photo'; }).join(', ') + '</span>' : '') + (need > 1 ? '<span class="svthumbs">' + th + '</span>' : '') + '</span>' +
+        (p ? '<span class="svmk"><button class="small" data-svmark="1" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Correct"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button><button class="small" data-svmark="0" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Not right"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>' : '<span class="hint">not found</span>') + '</div>';
     }).join('');
     return '<div class="card svteam"><b><span class="swatch" style="background:' + COLORS[ti % COLORS.length] + '"></span>' + esc(t) + '</b> <span class="svscore">' + svScore(t) + ' pts</span>' +
       '<p class="hint" style="margin:4px 0">' + plural(ph.length, 'photo') + ' · walked ' + fmtDist(r.dist || 0) + (r.strikes ? ' · ' + plural(r.strikes, 'boundary penalty', 'boundary penalties') + ' (−' + r.strikes * (SV.pen || 0) + ')' : '') + (r.brk ? ' · break ' + fmtTime(r.brk / 1000) : '') + '</p>' +
@@ -4172,7 +4214,7 @@ function svShowResults(o, organizer) {
     if (r[1] !== prev) { rank = i + 1; prev = r[1]; }
     var mine = me && r[0].toLowerCase() === me.toLowerCase();
     if (mine && rank === 1) won.push('win');
-    return '<tr' + (mine ? ' class="svme"' : '') + '><td>' + (rank === 1 ? '&#127942;' : rank) + '</td><td style="text-align:left">' + esc(r[0]) + '</td><td>' + r[1] + '</td><td>' + fmtDist(r[2]) + '</td></tr>';
+    return '<tr' + (mine ? ' class="svme"' : '') + '><td>' + (rank === 1 ? '<svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>' : rank) + '</td><td style="text-align:left">' + esc(r[0]) + '</td><td>' + r[1] + '</td><td>' + fmtDist(r[2]) + '</td></tr>';
   }).join('');
   if (me && o.f && o.f.toLowerCase() === me.toLowerCase()) won.push('far');
   if (me && o.c && o.c.toLowerCase() === me.toLowerCase()) won.push('near');
@@ -4182,7 +4224,7 @@ function svShowResults(o, organizer) {
   overlay('<h2>' + esc(o.n) + '</h2>' + (myRank ? '<p class="svbig">' + (myRank === 1 ? 'You won!' : 'You came ' + ordinal(myRank) + ' of ' + o.r.length) + '</p>' : '') +
     won.map(function (k) { return trophySvg(k, o.n, me); }).join('') +
     '<table class="svtab"><tr><th></th><th style="text-align:left">Team</th><th>Points</th><th>Walked</th></tr>' + rows + '</table>' +
-    (o.f ? '<p>&#129406; <b>Trailblazer trophy</b> (walked the farthest): ' + esc(o.f) + '<br>&#128012; <b>Shortcut trophy</b> (walked the least): ' + esc(o.c) + '</p>' : '') +
+    (o.f ? '<p><svg class="ico" aria-hidden="true"><use href="#i-boot"/></svg> <b>Trailblazer trophy</b> (walked the farthest): ' + esc(o.f) + '<br><svg class="ico" aria-hidden="true"><use href="#i-snail"/></svg> <b>Shortcut trophy</b> (walked the least): ' + esc(o.c) + '</p>' : '') +
     (organizer ? (svg ? '<p><b>Players: scan this to see your ranking and get your trophies.</b></p><div class="qr">' + svg + '</div>' : '') : '') +
     (won.length ? '<p class="hint">Your trophy is saved on this phone: On the Hunt → Hunter → My trophies.</p>' : '') +
     '<button data-ov="close">Close</button>');
@@ -4202,7 +4244,7 @@ function trophySvg(kind, huntName, team, when) {
     '<path d="M28 18h64v18c0 22-14 38-32 38S28 58 28 36z" fill="url(#' + g + ')" stroke="#5a4210" stroke-width="2.5"/>' +
     '<path d="M28 26H14c0 16 8 26 18 28M92 26h14c0 16-8 26-18 28" fill="none" stroke="' + T.c2 + '" stroke-width="5" stroke-linecap="round"/>' +
     '<rect x="54" y="74" width="12" height="18" fill="' + T.c2 + '"/><rect x="38" y="92" width="44" height="10" rx="2" fill="url(#' + g + ')" stroke="#5a4210" stroke-width="2"/><rect x="30" y="102" width="60" height="16" rx="2" fill="#3b2a1a"/>' +
-    '<text x="60" y="114" text-anchor="middle" font-size="10" fill="#f6eedb" font-family="Georgia,serif">' + esc(T.name) + '</text><text x="60" y="50" text-anchor="middle" font-size="22">' + (kind === 'win' ? '&#9733;' : kind === 'far' ? '&#129406;' : '&#128012;') + '</text></svg>' +
+    '<text x="60" y="114" text-anchor="middle" font-size="10" fill="#f6eedb" font-family="Georgia,serif">' + esc(T.name) + '</text><use href="#i-' + (kind === 'win' ? 'star' : kind === 'far' ? 'boot' : 'snail') + '" x="47" y="29" width="26" height="26" color="#5a4210"/></svg>' +
     '<div><b>' + T.name + ' trophy</b><br><span class="hint">' + T.why + (team ? ' · ' + esc(team) : '') + '<br>' + esc(huntName || '') + (when ? ' · ' + esc(new Date(when).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })) : '') + '</span></div></div>';
 }
 function showTrophies() {
@@ -4253,11 +4295,11 @@ function svpRender() {
   else $('svpList').innerHTML = '<p class="hint" style="margin:2px 0 6px">' + esc(SP.team) + ' \u00b7 done ' + done + ' of ' + h.it.length + ' \u00b7 up to ' + pts + ' points</p>' + h.it.map(function (it, i) {
     var ps = got[it[0]] || [], need = it[3] || 1, full = ps.length >= need;
     var thumbs = ps.length ? ps.map(function (p) { return '<button class="svth" data-svpv="' + esc(p.id) + '"><img src="' + p.thumb + '" alt="Your photo of ' + esc(it[1]) + '"></button>'; }).join('') : '<span class="svth none">' + (i + 1) + '</span>';
-    var cam = st !== 'play' ? (full ? '<span class="hint">&#10003;</span>' : '') :
-      need === 1 ? '<button class="small' + (full ? '' : ' ember') + '" data-svpcam="' + esc(it[0]) + '">' + (full ? 'Retake' : '&#128247; Photo') + '</button>' :
-      (full ? '<span class="hint">&#10003; all ' + need + '</span>' : '<button class="small ember" data-svpcam="' + esc(it[0]) + '">&#128247; ' + (ps.length + 1) + ' of ' + need + '</button>');
+    var cam = st !== 'play' ? (full ? '<span class="hint"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>' : '') :
+      need === 1 ? '<button class="small' + (full ? '' : ' ember') + '" data-svpcam="' + esc(it[0]) + '">' + (full ? 'Retake' : '<svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg> Photo') + '</button>' :
+      (full ? '<span class="hint"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> all ' + need + '</span>' : '<button class="small ember" data-svpcam="' + esc(it[0]) + '"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg> ' + (ps.length + 1) + ' of ' + need + '</button>');
     return '<div class="svprow' + (full ? ' got' : '') + '">' + (need > 1 ? '' : thumbs) + '<div class="svrn">' + esc(it[1]) + ' <span class="hint">' + it[2] + ' pts' + (need > 1 ? ' \u00b7 ' + ps.length + '/' + need + ' photos' : '') + '</span>' + (st === 'play' ? svHidLine(it) : '') + (need > 1 ? '<div class="svthumbs">' + thumbs + '</div>' : '') + '</div>' +
-      (st === 'play' && !full && svHid(it) && svHid(it).v !== 'near' ? '<button class="small" data-svfind="' + esc(it[0]) + '" aria-label="Point me there">&#129517;</button>' : '') + cam + '</div>';
+      (st === 'play' && !full && svHid(it) && svHid(it).v !== 'near' ? '<button class="small" data-svfind="' + esc(it[0]) + '" aria-label="Point me there"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg></button>' : '') + cam + '</div>';
   }).join('') + (h.it.some(function (it) { return (it[3] || 1) > 1; }) ? '<p class="hint">Wrong photo? Tap it, then Delete this photo.</p>' : '');
   svHidPlayer(); svFinder();
   $('svpBreak').classList.toggle('hidden', !(st === 'play' && h.bk && svBrkUsed() < h.bk * 60000));
@@ -4562,7 +4604,7 @@ function chatShow(gid) {
   if (g.loc == null) { chatLocAsk(gid, true); return; }
   var mem = Object.keys(g.members || {}).map(function (k) { return g.members[k]; });
   overlay('<div class="chat"><div class="chathead"><b>' + esc(g.name) + '</b><span class="hint">' + chatVia() + '</span></div>' +
-    '<div class="chatmeta"><button class="small" data-ov="chatset">Settings</button><button class="small" data-ov="chatloc">&#128205; ' + esc(LOCS[g.loc] || '') + '</button><span class="hint">' + (mem.length ? esc(mem.map(function (m) { return m.n; }).join(', ')) : 'No one else has joined yet') + '</span></div>' +
+    '<div class="chatmeta"><button class="small" data-ov="chatset">Settings</button><button class="small" data-ov="chatloc"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> ' + esc(LOCS[g.loc] || '') + '</button><span class="hint">' + (mem.length ? esc(mem.map(function (m) { return m.n; }).join(', ')) : 'No one else has joined yet') + '</span></div>' +
     '<div id="chatList" class="chatlist"></div>' +
     '<div class="chatsend"><select id="chatTo" aria-label="Send to"><option value="">To everyone</option>' + mem.map(function (m) { return '<option value="' + esc(m.d || m.n) + '"' + (chatTo === (m.d || m.n) ? ' selected' : '') + '>To ' + esc(m.n) + ' only</option>'; }).join('') + '</select>' +
     '<div class="chatrow"><input id="chatIn" maxlength="' + (SET.via === 'mesh' ? 120 : 500) + '" placeholder="Message" enterkeyhint="send"><button class="ember" data-ov="chatsend">Send</button></div>' +
@@ -4577,7 +4619,7 @@ function chatRefresh(gid) {
   el.innerHTML = list.length ? list.map(function (m) {
     var mine = m.me || m.d === DEV, to = m.to ? (mine ? ' → ' + esc(((g.members || {})[m.to] || {}).n || m.to) : ' (to you)') : '';
     return '<div class="msg' + (mine ? ' mine' : '') + '"><div class="msgwho">' + (mine ? 'Me' : esc(m.f)) + to + ' · ' + esc(new Date(m.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + (m.st === 'failed' ? ' · <span style="color:#b3261e">not sent</span>' : m.st === 'sending' ? ' · sending…' : '') + '</div>' +
-      '<div class="msgtxt">' + esc(m.x || '') + (m.la != null ? ' <span class="hint">&#128205;</span>' : '') + '</div></div>';
+      '<div class="msgtxt">' + esc(m.x || '') + (m.la != null ? ' <span class="hint"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg></span>' : '') + '</div></div>';
   }).join('') : '<p class="hint">No messages yet.</p>';
   el.scrollTop = el.scrollHeight;
 }
@@ -4605,7 +4647,7 @@ function chatBtns() {   // the message buttons and their unread counts
     var b = btns[i], scr = b.getAttribute('data-scr'), g = gid && GROUPS[gid];
     var show = !!g || scr === 'leader' || scr === 'scav';
     b.classList.toggle('hidden', !show);
-    b.innerHTML = '&#128172;' + (g && g.unread ? '<span class="badge">' + g.unread + '</span>' : '');
+    b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>' + (g && g.unread ? '<span class="badge">' + g.unread + '</span>' : '');
   }
 }
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.js-chat'); if (b) chatShow(); });
@@ -4826,7 +4868,7 @@ function svHidDraw() {
   SV.items.forEach(function (it) {
     if (!it.h) return;
     if (it.h.v === 'near') L.circle([it.h.lat, it.h.lon], { radius: it.h.d, color: '#c98a00', weight: 1.5, dashArray: '4 5', fillOpacity: 0.06, interactive: false }).addTo(svHidL);
-    L.marker([it.h.lat, it.h.lon], { draggable: true, zIndexOffset: 700, icon: L.divIcon({ className: 'svhid', html: '&#127873;<span>' + esc(it.n || 'Hidden') + '</span>', iconSize: null }) }).addTo(svHidL)
+    L.marker([it.h.lat, it.h.lon], { draggable: true, zIndexOffset: 700, icon: L.divIcon({ className: 'svhid', html: '<svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>' + esc(it.n || 'Hidden') + '</span>', iconSize: null }) }).addTo(svHidL)
       .on('click', function () { svHidEdit(it.id); })
       .on('dragend', function (ev) { var a = ev.target.getLatLng(); it.h.lat = r6(a.lat); it.h.lon = r6(a.lng); svSave(); svHidDraw(); });
   });
@@ -4875,7 +4917,7 @@ function svHidPlayer() {   // markers for hidden spots the player is allowed to 
   SP.h.it.forEach(function (it) {
     var h = svHid(it); if (!h || h.v === 'dir') return;
     if (h.v === 'near' && !SP.rev[it[0]]) return;
-    L.marker([h.lat, h.lon], { interactive: false, zIndexOffset: 700, icon: L.divIcon({ className: 'svhid', html: '&#127873;<span>' + esc(it[1]) + '</span>', iconSize: null }) }).addTo(svHidPL);
+    L.marker([h.lat, h.lon], { interactive: false, zIndexOffset: 700, icon: L.divIcon({ className: 'svhid', html: '<svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg><span>' + esc(it[1]) + '</span>', iconSize: null }) }).addTo(svHidPL);
   });
 }
 function svHidCheck() {   // on each GPS fix: reveal nearby spots, update the finder
@@ -4883,7 +4925,7 @@ function svHidCheck() {   // on each GPS fix: reveal nearby spots, update the fi
   SP.rev = SP.rev || {}; var changed = false;
   SP.h.it.forEach(function (it) {
     var h = svHid(it); if (!h || h.v !== 'near' || SP.rev[it[0]]) return;
-    if (dist(fix, h) <= h.d) { SP.rev[it[0]] = 1; changed = true; beep([660, 880, 1100]); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} msgToastLocal('&#127873; Something is hidden near you: <b>' + esc(it[1]) + '</b>. It’s on your map now.'); }
+    if (dist(fix, h) <= h.d) { SP.rev[it[0]] = 1; changed = true; beep([660, 880, 1100]); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} msgToastLocal('<svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Something is hidden near you: <b>' + esc(it[1]) + '</b>. It’s on your map now.'); }
   });
   if (changed) { spSave(); svHidPlayer(); svpRender(); }
   svFinder();
@@ -4891,11 +4933,11 @@ function svHidCheck() {   // on each GPS fix: reveal nearby spots, update the fi
 function msgToastLocal(html) { var el = $('msgToast'); el.innerHTML = html; el.removeAttribute('data-gid'); el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.add('hidden'); }, 7000); }
 function svHidLine(it) {   // the hint under a hidden spot in the player's list
   var h = svHid(it); if (!h) return '';
-  if (h.v === 'near' && !(SP.rev && SP.rev[it[0]])) return '<span class="svhint">&#127873; Hidden: appears on your map within ' + fmtDist(h.d) + '</span>';
+  if (h.v === 'near' && !(SP.rev && SP.rev[it[0]])) return '<span class="svhint"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Hidden: appears on your map within ' + fmtDist(h.d) + '</span>';
   var near = fix ? dist(fix, h) : null;
   if (near != null && near < Math.max(8, Math.min(fix.acc || 10, 20))) return '<span class="svhint"><b>You’re there!</b> Look around and take the photo.</span>';
-  if (h.v === 'dir') return '<span class="svhint">&#129517; ' + (near != null ? magBearing(fix, h) + '° ' + cardinal(magBearing(fix, h)) + ' · ' + fmtDist(near) : 'waiting for GPS') + '</span>';
-  return '<span class="svhint">&#127873; On your map' + (near != null ? ' · ' + fmtDist(near) + ' away' : '') + '</span>';
+  if (h.v === 'dir') return '<span class="svhint"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg> ' + (near != null ? magBearing(fix, h) + '° ' + cardinal(magBearing(fix, h)) + ' · ' + fmtDist(near) : 'waiting for GPS') + '</span>';
+  return '<span class="svhint"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> On your map' + (near != null ? ' · ' + fmtDist(near) + ' away' : '') + '</span>';
 }
 /* the finder: a big arrow that points at the spot you picked */
 function svFinder() {
@@ -4905,7 +4947,7 @@ function svFinder() {
   el.classList.remove('hidden');
   if (!fix) { el.innerHTML = '<b>' + esc(it[1]) + '</b><br>Waiting for GPS…'; return; }
   var d = dist(fix, h), tb = bearing(fix, h), mb = magBearing(fix, h), rot = svHead != null ? tb - svHead : tb;
-  el.innerHTML = '<div class="svarrow" style="transform:rotate(' + Math.round(rot) + 'deg)">&#11014;</div><div><b>' + esc(it[1]) + '</b><br><span class="svbig2">' + fmtDist(d) + '</span><br>' + mb + '° ' + cardinal(mb) + ' (compass)' +
+  el.innerHTML = '<div class="svarrow" style="transform:rotate(' + Math.round(rot) + 'deg)"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></div><div><b>' + esc(it[1]) + '</b><br><span class="svbig2">' + fmtDist(d) + '</span><br>' + mb + '° ' + cardinal(mb) + ' (compass)' +
     (svHead == null ? '<br><span class="hint">Arrow: north is up</span>' : '') + '</div><button class="small" data-svstop="1">Stop</button>';
 }
 var svOriOn = false;
@@ -4958,7 +5000,7 @@ function settingsApply() {
   b.classList.toggle('bs-dark', bsOn() && SET.bs.dark);
   b.classList.toggle('bs-map', bsOn() && SET.bs.map);
   b.classList.toggle('bs-anim', bsOn() && SET.bs.anim);
-  $('setBtn').innerHTML = '&#9881; Settings' + (bsOn() ? ' \u00b7 battery saver on' : '') + (SET.ds.on ? ' \u00b7 data saver on' : '');
+  $('setBtn').innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Settings' + (bsOn() ? ' \u00b7 battery saver on' : '') + (SET.ds.on ? ' \u00b7 data saver on' : '');
   if (typeof gpsUpdate === 'function') { stopGps(); gpsUpdate(); }
   msgListen(); idleReset();
 }
@@ -4985,20 +5027,20 @@ function showSettings(msg) {
   var sec = function (id, title, body) { return '<details class="setsec" data-sec="' + id + '"' + (setOpen === id ? ' open' : '') + '><summary>' + title + '</summary>' + body + '</details>'; };
   overlay('<h2>Settings</h2><p class="hint" style="margin-top:0">Defaults for this phone.</p><div class="setwrap">' +
     '<label for="setName">My name (shown on messages)</label><input id="setName" value="' + esc(SET.name || load(K.name) || '') + '" maxlength="24">' +
-    sec('msg', '&#128172; Messages',
+    sec('msg', '<svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> Messages',
       setSel('via', SETSEL.via, 'Send messages by') +
       (SET.via === 'mesh' ? '<div class="card"><b>Radio:</b> ' + (MC ? esc(MC.name) + ' (connected)' : 'not connected') + '<div class="row" style="margin-top:6px">' + (MC ? '<button class="small" data-ov="meshoff">Disconnect</button>' : '<button class="small ember" data-ov="meshon">Connect my radio</button>') + '</div>' +
         '<p class="hint">Messages and locations both go over the radio. Messages are short (about 120 letters). Photos and maps can’t go over the radio.</p></div>' : '') +
       (SET.via === 'data' ? '<p class="hint">Through ntfy.sh, a free public relay, labeled with a long random group code. Don’t send anything private.</p>' : '')) +
-    sec('loc', '&#128205; Location sharing (defaults)',
+    sec('loc', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Location sharing (defaults)',
       '<p class="hint">How often your position goes to the others in a group. You can still change it in each group’s Messages.</p>' +
       setSel('loc.quest', SETSEL.loc, 'When I’m a tracker in Dragons, Dragons, Dragons') + setSel('loc.scav', SETSEL.loc, 'When I’m a hunter in On the Hunt') +
       setSel('loc.hike', SETSEL.lochike, 'When I hike with others') + setSel('loc.lead', SETSEL.loc, 'When I’m the Quest Leader or organizer')) +
-    sec('snd', '&#128276; Notifications &amp; sounds',
+    sec('snd', '<svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Notifications &amp; sounds',
       setSel('notif', SETSEL.notif, 'Notifications for messages') +
       '<p class="hint">Only for messages, never for location updates. They show when the app is in the background' + (NATIVE ? '' : ' (while the browser keeps it running)') + '.</p>' +
       setChk('sound', 'Beep for new messages') + setChk('gsound', 'Game sounds', 'Signs, traps, the start and end of a hunt') + setChk('vib', 'Vibrate')) +
-    sec('bs', '&#128267; Battery saver' + (bsOn() ? ' <span class="setpill">ON</span>' : ''),
+    sec('bs', '<svg class="ico" aria-hidden="true"><use href="#i-battery"/></svg> Battery saver' + (bsOn() ? ' <span class="setpill">ON</span>' : ''),
       setChk('bs.on', '<b>Battery saver is on</b>') + setSel('bs.auto', SETSEL.auto, 'Turn on') +
       '<p class="hint">When it’s on:</p>' +
       setChk('bs.dark', 'Black background with white text', 'Phones with OLED screens use almost no power for black') +
@@ -5008,7 +5050,7 @@ function showSettings(msg) {
       '<p class="hint">During a quest or a hunt GPS checks at least every 10 seconds, so signs and boundaries still work.</p>' +
       setChk('bs.poll', 'Check for messages every 2 minutes instead of staying connected') +
       setChk('bs.anim', 'Turn off animations')) +
-    sec('ds', '&#128246; Data saver' + (SET.ds.on ? ' <span class="setpill">ON</span>' : ''),
+    sec('ds', '<svg class="ico" aria-hidden="true"><use href="#i-signal"/></svg> Data saver' + (SET.ds.on ? ' <span class="setpill">ON</span>' : ''),
       setChk('ds.on', '<b>Data saver is on</b>', 'Messages still go over data. Everything else asks first and says how much data it will use.') +
       setChk('ds.wifi', 'Don’t ask when I’m on Wi-Fi') +
       setChk('ds.upd', 'Don’t check for app updates by itself') +
@@ -5054,7 +5096,7 @@ if (navigator.getBattery) navigator.getBattery().then(function (bat) {
   var check = function () {
     if (!SET.bs.auto || bsManual) return;
     var low = !bat.charging && bat.level * 100 <= SET.bs.auto;
-    if (low && !SET.bs.on) { SET.bs.on = true; SET.bs.autoOn = true; setSave(); settingsApply(); msgToastLocal('&#128267; Battery is low (' + Math.round(bat.level * 100) + '%), so battery saver is on. Settings to change it.'); }
+    if (low && !SET.bs.on) { SET.bs.on = true; SET.bs.autoOn = true; setSave(); settingsApply(); msgToastLocal('<svg class="ico" aria-hidden="true"><use href="#i-battery"/></svg> Battery is low (' + Math.round(bat.level * 100) + '%), so battery saver is on. Settings to change it.'); }
     if (bat.charging && SET.bs.on && SET.bs.autoOn) { SET.bs.on = false; SET.bs.autoOn = false; setSave(); settingsApply(); }
   };
   bat.addEventListener('levelchange', check); bat.addEventListener('chargingchange', check); check();
@@ -5102,7 +5144,7 @@ function dsTileOK(url, cb) {   // cb(true) to load it, cb(false) to leave it bla
 }
 function dsBar() {
   var el = $('dsBar'); if (!el) return;
-  el.innerHTML = '&#128246; ' + plural(dsMiss, 'map piece') + ' not saved on this phone (about ' + fmtBytes(dsMiss * 20 * 1024) + ') <button class="small" id="dsLoad">Load them</button><button class="small" id="dsHide" aria-label="Hide">&#10005;</button>';
+  el.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-signal"/></svg> ' + plural(dsMiss, 'map piece') + ' not saved on this phone (about ' + fmtBytes(dsMiss * 20 * 1024) + ') <button class="small" id="dsLoad">Load them</button><button class="small" id="dsHide" aria-label="Hide"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>';
   el.classList.remove('hidden');
   $('dsLoad').onclick = function () { dsAllowUntil = Date.now() + 90000; dsMiss = 0; el.classList.add('hidden'); dsRedraw(); };
   $('dsHide').onclick = function () { el.classList.add('hidden'); };
@@ -5170,7 +5212,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 33, APP_DATE = 'Dec 6, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 34, APP_DATE = 'Dec 7, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
