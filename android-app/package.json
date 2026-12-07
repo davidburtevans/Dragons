@@ -1,0 +1,17 @@
+{
+  "name": "dragons-android",
+  "private": true,
+  "description": "Builds Dragons, Dragons, Dragons as an Android app (see README.txt). GitHub builds it automatically.",
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/local-notifications": "7.0.7",
+    "@capacitor/share": "7.0.4",
+    "@capacitor-community/background-geolocation": "1.3.2",
+    "@capacitor-community/bluetooth-le": "7.3.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
+}

@@ -1,0 +1,3 @@
+Put amphiptere pictures here.
+Name each file: amphiptere_<body color>_<secondary color>_<size>_<personality>.png
+Example: amphiptere_red_yellow_large_calm.png

@@ -1,6 +1,6 @@
 {
-  "name": "Dragons, Dragons, Dragons",
-  "short_name": "Dragons",
+  "name": "Jackrabbit",
+  "short_name": "Jackrabbit",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -8,7 +8,15 @@
   "background_color": "#efe3c4",
   "theme_color": "#efe3c4",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }

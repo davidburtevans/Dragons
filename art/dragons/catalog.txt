@@ -2,5 +2,3 @@
 # One file name per line, optionally followed by " | Name | About story | Discovered by".
 # Lines starting with # are ignored. Example (remove the # to use it):
 # amphiptere_green_yellow_large_curious.png | Thistlewing | Thistlewing hatched in a thunderstorm and still chases lightning. | Grandpa Joe
-
-dragon_grey_grey_large_curious.jpg | Luuk Tornwing | This dragon lives as a tutorial for how to draw a dragon. It is part of the virtual instructor web series. | Eugenia Hauss

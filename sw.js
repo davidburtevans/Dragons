@@ -1,9 +1,9 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v29';
+var APP = 'ddd-app-v33';
 var TILES = 'ddd-tiles-v2';   // v2: map pieces saved with their real size (v1 is deleted on update)
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
-  './lib/leaflet.js', './lib/leaflet.css', './lib/qrcode.js', './lib/dragons.js', './lib/wmm.js', './lib/jsqr.js', './lib/pako.js',
+  './lib/leaflet.js', './lib/leaflet.css', './lib/qrcode.js', './lib/dragons.js', './lib/wmm.js', './lib/jsqr.js', './lib/pako.js', './lib/capacitor.js', './lib/meshcore.js',
   './lib/fonts/uncial.woff2', './lib/icons/bog.png', './lib/icons/web.png', './lib/icons/mist.png', './lib/icons/spider.png', './lib/icons/wight.png', './lib/icons/cactus.png', './lib/icons/bog-map.png', './lib/icons/web-map.png', './lib/icons/mist-map.png', './lib/icons/spider-map.png', './lib/icons/wight-map.png', './lib/icons/cactus-map.png', './lib/fonts/fell.woff2', './lib/fonts/fell-italic.woff2'];
 var TILE_HOSTS = ['basemap.nationalmap.gov', 'elevation.nationalmap.gov'];
 
@@ -51,6 +51,8 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
+  // messages go straight to the relay
+  if (url.indexOf('ntfy.sh') !== -1 || e.request.method !== 'GET') return;
   // the version check always asks the website
   if (url.indexOf('version.json') !== -1) { e.respondWith(fetch(e.request)); return; }
   // The app itself: saved copy first so it works with no internet
@@ -78,5 +80,15 @@ self.addEventListener('message', function (e) {
     var workers = [];
     for (var w = 0; w < 6; w++) workers.push(next());
     return Promise.all(workers).then(function () { report(true); });
+  }));
+});
+
+// tapping a message notification opens the app on that group's messages
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var gid = e.notification.data && e.notification.data.gid;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    if (cs.length) { cs[0].postMessage({ t: 'openchat', gid: gid }); return cs[0].focus(); }
+    return self.clients.openWindow('./');
   }));
 });

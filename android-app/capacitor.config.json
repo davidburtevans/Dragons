@@ -1,0 +1,7 @@
+{
+  "appId": "com.dragonsdragonsdragons.app",
+  "appName": "Jackrabbit",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "useLegacyBridge": true }
+}
