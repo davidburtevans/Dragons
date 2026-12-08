@@ -50,15 +50,19 @@ jobs:
           cp ../icon-512.png assets/icon-foreground.png
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#efe3c4' --splashBackgroundColor '#efe3c4'
       - name: Sync and build
+        shell: bash
         run: |
+          set -o pipefail
           cd android-app
           npx cap sync android
           mkdir -p ~/.android && cp signing.keystore ~/.android/debug.keystore
           cd android && chmod +x gradlew
           # build; if it fails, put Gradle's explanation at the top of the run's summary page
           if ! ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
-            { echo '## Android build failed'; echo '```'; grep -A 25 -m 3 -E 'What went wrong|error:|e: ' "$RUNNER_TEMP/gradle.log" | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            grep -m 5 -E 'What went wrong|error:|e: ' -A 3 "$RUNNER_TEMP/gradle.log" | sed 's/^/::error::/' || true
+            { echo '## Android build failed'; echo '```'; grep -E -B 2 -A 12 'What went wrong|: error:|^e: |FAILED$' "$RUNNER_TEMP/gradle.log" | grep -v '^\s*at ' | head -120; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo '================ WHY IT FAILED ================'
+            grep -E -A 12 'What went wrong|: error:|^e: ' "$RUNNER_TEMP/gradle.log" | grep -v '^\s*at ' | head -80
+            grep -E -m 6 'What went wrong|: error:|^e: ' -A 2 "$RUNNER_TEMP/gradle.log" | sed 's/^/::error::/' || true
             exit 1
           fi
           APKFILE=$(find app/build/outputs/apk -name '*.apk' | head -1)
