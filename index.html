@@ -327,7 +327,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .setopt{width:100%;text-align:left;margin:4px 0}.setopt span{font-size:14px;opacity:.85}
 .tpt span{display:block;width:100%;height:100%;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #6a3d9a;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .tpt.sel span{background:#ffd54a;border-width:4px}
-.tdel{background:#c62828;color:#fff;border:2px solid #fff;border-radius:50%;font:bold 13px/20px sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.tdel{background:#c62828;color:#fff;border:2px solid #fff;border-radius:50%;font:bold 15px/30px sans-serif;box-sizing:border-box;cursor:pointer;touch-action:none;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .svitem{display:block;padding:6px 0;border-bottom:1px solid rgba(43,33,24,.15)}.svl1{display:flex;align-items:center;gap:6px}.svl1 .svin{flex:1;min-width:0}
 .svl2{display:flex;align-items:center;gap:10px;margin:4px 0 0 26px;flex-wrap:wrap}.svl2 label{margin:0;display:flex;align-items:center;gap:4px;font-size:14px}.svl2 input{width:60px}.svl2 button{margin-left:auto}
 .svthumbs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.svthumbs .svth{width:40px;height:40px}
@@ -437,7 +437,7 @@ button .ico:only-child{vertical-align:-.22em}
 .phbtn .ico,.chatbtn .ico{width:22px;height:22px}
 .svarrow .ico{width:52px;height:52px;vertical-align:middle}
 .svhid{display:flex;align-items:center;gap:3px;font-size:13px}.svhid .ico{box-sizing:content-box;width:18px;height:18px;padding:5px;background:#b7791f;color:#fff;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.tdel .ico{width:13px;height:13px;vertical-align:-1px}
+.tdel .ico{width:16px;height:16px;vertical-align:-2px;pointer-events:none}
 .modehead .ico,.setsec summary .ico{vertical-align:-.15em}
 .peekmap{width:100%;max-width:560px;height:56vh;border-radius:12px;overflow:hidden;margin:6px 0 10px}
 .oldq summary{cursor:pointer;padding:4px 0}.oldr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.oldr .row{margin-left:auto}
@@ -867,7 +867,7 @@ var SITE = '';   // the GitHub Pages address, filled in when the Android app is 
 var APK = '';    // where the newest Android app download lives, filled in when the Android app is built
 function nplug(n) { return NATIVE ? capacitorExports.registerPlugin(n) : null; }
 var NUpd = nplug('CapacitorUpdater');
-var APP_NATIVE = 37;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
+var APP_NATIVE = 38;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
 if (NUpd) try { NUpd.notifyAppReady().catch(function () {}); } catch (e) {}
 var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share');
 var BASE = NATIVE && SITE ? SITE : location.origin + location.pathname;   // QR codes and links always point at the real website
@@ -3197,7 +3197,7 @@ var hEditing = null;
 
 /* ---- tapping the map: measuring or drawing a trail ---- */
 function hTap(e) {
-  if (!hTool) return;
+  if (!hTool || Date.now() < (hTool.noTap || 0)) return;   // (just deleted a point: don't let the same tap add one)
   if (hTool.sel != null) { hTool.sel = null; hDrawTool(); return; }   // tapping the map puts the selected point down
   hTool.pts.push([e.latlng.lat, e.latlng.lng]); hDrawTool();
 }
@@ -3206,6 +3206,10 @@ function hStartTool(kind) {
   $('hToolDone').textContent = kind === 'draw' ? 'Save trail' : 'Done';
   if (kind === 'measure' && fix) hTool.pts.push([fix.lat, fix.lon]);   // start from where you are
   hDrawTool();
+}
+function hDelSel() {   // delete the selected point
+  if (!hTool || hTool.sel == null) return;
+  hTool.pts.splice(hTool.sel, 1); hTool.sel = null; hTool.noTap = Date.now() + 600; hDrawTool();
 }
 function hEndTool() { hTool = null; if (hmap) hmap.doubleClickZoom.enable(); $('hTool').classList.add('hidden'); hToolL.clearLayers(); }
 function hDrawTool() {
@@ -3220,12 +3224,15 @@ function hDrawTool() {
     if (sel) {
       mk.on('drag', function (ev) { var a = ev.target.getLatLng(); p[i] = [a.lat, a.lng]; hDrawLines(); });
       mk.on('dragend', function () { hDrawTool(); });
-      var del = L.marker(q, { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: 'tdel', html: '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>', iconSize: [24, 24], iconAnchor: [-8, 32] }) }).addTo(hToolL);
-      del.on('click', function (ev) { L.DomEvent.stop(ev); p.splice(i, 1); hTool.sel = null; hDrawTool(); });
+      var del = L.marker(q, { zIndexOffset: 1000, keyboard: false, bubblingMouseEvents: false, icon: L.divIcon({ className: 'tdel', html: '<svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>', iconSize: [34, 34], iconAnchor: [-12, 46] }) }).addTo(hToolL);
+      // listen on the x itself (a finger that wiggles a little turns a tap into a map drag, and Leaflet then drops the click)
+      var de = del.getElement();
+      if (de) { L.DomEvent.disableClickPropagation(de); L.DomEvent.on(de, 'pointerdown mousedown touchstart', L.DomEvent.stop); L.DomEvent.on(de, 'pointerup touchend click', function (ev) { L.DomEvent.stop(ev); hDelSel(); }); }
       mk.on('drag', function (ev) { del.setLatLng(ev.target.getLatLng()); });
     }
   });
   hDrawLines();
+  $('hToolUndo').textContent = hTool.sel != null ? 'Delete point' : 'Undo'; $('hToolUndo').classList.toggle('danger', hTool.sel != null);
 }
 var hToolLines = null;
 function hDrawLines() {   // the lines, leg labels and totals (redrawn while a point is dragged)
@@ -3241,8 +3248,8 @@ function hDrawLines() {   // the lines, leg labels and totals (redrawn while a p
   });
   var last = p.length > 1 ? 'Last leg: ' + fmtDist(dist(ll(p[p.length - 2]), ll(p[p.length - 1]))) + ', bearing ' + magBearing(ll(p[p.length - 2]), ll(p[p.length - 1])) + '° ' + cardinal(magBearing(ll(p[p.length - 2]), ll(p[p.length - 1]))) : '';
   $('hToolTxt').innerHTML = hTool.kind === 'measure'
-    ? (p.length < 2 ? '<b>Measure:</b> tap points on the map' + (p.length ? ' (starting from you)' : '') + '.' : '<b>Total: ' + fmtDist(tot) + '</b> over ' + plural(p.length - 1, 'leg') + '<br><span class="hint">' + (hTool.sel != null ? 'Drag it to move, or tap the red x.' : last + ' (compass). Tap a point to edit it.') + '</span>')
-    : (p.length < 2 ? '<b>Draw a trail:</b> tap along the route, start to finish.' : '<b>Trail so far: ' + fmtDist(tot) + '</b>, ' + p.length + ' points. ' + (hTool.sel != null ? 'Drag it to move, or tap the red x.' : 'Tap a point to edit it.'));
+    ? (p.length < 2 ? '<b>Measure:</b> tap points on the map' + (p.length ? ' (starting from you)' : '') + '.' : '<b>Total: ' + fmtDist(tot) + '</b> over ' + plural(p.length - 1, 'leg') + '<br><span class="hint">' + (hTool.sel != null ? 'Drag it to move, or tap the red x (or Delete point).' : last + ' (compass). Tap a point to edit it.') + '</span>')
+    : (p.length < 2 ? '<b>Draw a trail:</b> tap along the route, start to finish.' : '<b>Trail so far: ' + fmtDist(tot) + '</b>, ' + p.length + ' points. ' + (hTool.sel != null ? 'Drag it to move, or tap the red x (or Delete point).' : 'Tap a point to edit it.'));
 }
 
 /* ---- the trail you are following: how far is left, and are you on it ---- */
@@ -3751,7 +3758,7 @@ $('hMeasure').addEventListener('click', function () { if (hTool && hTool.kind ==
 $('hRec').addEventListener('click', hToggleRec);
 $('hMenu').addEventListener('click', hMenu);
 $('hmLayer').addEventListener('click', function () { var i = STYLES.map(function (x) { return x.k; }).indexOf(hStyleK); hStyleK = STYLES[(i + 1) % STYLES.length].k; save('ddd.hstyle', hStyleK); hLayer = useStyle(hmap, hLayer, hStyleK); $('hmLayer').textContent = styleName(hStyleK).split(' ')[0]; setTimeout(function () { $('hmLayer').textContent = 'Style'; }, 1500); });
-$('hToolUndo').addEventListener('click', function () { if (hTool) { hTool.pts.pop(); hDrawTool(); } });
+$('hToolUndo').addEventListener('click', function () { if (!hTool) return; if (hTool.sel != null) { hDelSel(); return; } hTool.pts.pop(); hDrawTool(); });
 $('hToolClear').addEventListener('click', function () { if (hTool) { hTool.pts = []; hDrawTool(); } });
 $('hToolDone').addEventListener('click', function () {
   if (hTool && hTool.kind === 'draw' && hTool.pts.length > 1) {
@@ -5457,7 +5464,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 37, APP_DATE = 'Dec 7, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 38, APP_DATE = 'Dec 8, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
