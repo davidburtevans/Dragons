@@ -414,6 +414,10 @@ body.m-hike .overlay{background:#f3f5ee}
 body.m-hike .hbtns button.on{background:#b3261e;border-color:#b3261e;color:#fff}
 body.m-hike .btnlike{border-radius:12px;border:1px solid rgba(44,54,38,.18);background:#fff;color:#2c3626;box-shadow:0 1px 3px rgba(0,0,0,.12)}body.m-hike .btnlike.primary{background:#6aa84f;border-color:#6aa84f;color:#fff}
 body.m-hike .htitle,body.m-hike .gps{font-family:system-ui,-apple-system,Roboto,sans-serif}
+body.m-hike .role b,body.m-hike .modehead{font-family:system-ui,-apple-system,Roboto,sans-serif;font-weight:700;letter-spacing:0}body.m-hike .role b .cap{font-family:inherit;font-size:1em;font-weight:inherit}
+body.m-hike .role{background:#fff;border:1px solid rgba(44,54,38,.16);border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}body.m-hike .role b{color:#3f7a2b}
+body.m-hike .locbtn{background:#fff!important;color:#2c3626!important;width:40px!important;height:40px!important}
+body.m-scav .locbtn{background:#163a63!important;color:#fff!important}
 /* rounded corners everywhere */
 button,.card,.setsec,input,select,textarea,.qr,.mapmsg,.replaybar,.msgtxt{border-radius:10px}
 .role{border-radius:14px}.mode{border-radius:16px}
@@ -435,6 +439,9 @@ button .ico:only-child{vertical-align:-.22em}
 .svhid{display:flex;align-items:center;gap:3px;font-size:13px}.svhid .ico{box-sizing:content-box;width:18px;height:18px;padding:5px;background:#b7791f;color:#fff;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .tdel .ico{width:13px;height:13px;vertical-align:-1px}
 .modehead .ico,.setsec summary .ico{vertical-align:-.15em}
+.peekmap{width:100%;max-width:560px;height:56vh;border-radius:12px;overflow:hidden;margin:6px 0 10px}
+.oldq summary{cursor:pointer;padding:4px 0}.oldr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.oldr .row{margin-left:auto}
+.hbtns{grid-template-columns:1fr 1fr 1fr}
 </style>
 </head>
 <body>
@@ -681,7 +688,7 @@ button .ico:only-child{vertical-align:-.22em}
   <div class="pmapwrap" id="pmapwrap">
     <div id="pmap"></div>
     <div id="mistCover"><img src="lib/icons/mist.png" alt=""><p>Lost in the mist...<br>Use your compass to find your way out.</p></div>
-    <div class="pmapbtns"><button id="pmTarget">Sign</button><button id="pmMe">Me</button><button id="pmLayer">Style</button><button id="pmPhoto" class="phbtn" aria-label="Take a photo"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="js-chat phbtn hidden" data-scr="play" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div>
+    <div class="pmapbtns"><button id="pmTarget">Sign</button><button id="pmLayer">Style</button><button id="pmPhoto" class="phbtn" aria-label="Take a photo"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="js-chat phbtn hidden" data-scr="play" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div>
   </div>
   <div class="sheet">
     <div id="pQuest" class="questbar hidden"><span id="pQuestTxt"></span><button id="pAbandon">Give up quest</button></div>
@@ -695,8 +702,21 @@ button .ico:only-child{vertical-align:-.22em}
   </div>
 </div>
 
+<div id="hikehome" class="hidden"><main>
+  <button class="small hmback js-switch">&#8592; All modes</button>
+  <h2 class="modehead mh-hike">Navigate</h2>
+  <div id="hhResume"></div>
+  <div class="roles">
+    <button class="role" data-hk="plan"><b>Plan a Hike</b><span>Load or draw trails, flag spots, measure, and save the map for no-signal use. GPS stays off until you tap the crosshair.</span></button>
+    <button class="role" data-hk="start"><b>Start a Hike</b><span>GPS on and your track recording, with trail navigation and flags.</span></button>
+    <button class="role" data-hk="join"><b>Join a Hike</b><span>Scan another hiker's invite code to share messages, locations, trails and the map.</span></button>
+    <button class="role" data-hk="log"><b>Hike Log</b><span>Your recorded hikes: distance, time and elevation. Look back at them, or delete them.</span></button>
+    <button class="role" data-hk="photos"><b>Photo Log</b><span>Photos from your hikes, by day and on a map. Save them to the phone or delete them.</span></button>
+  </div>
+</main></div>
+
 <div id="hike" class="hidden">
-  <div class="ptop"><b class="htitle">Navigate</b><span id="hRecBadge" class="hrec hidden" title="Recording">&#9679; REC</span><span class="gps js-gps">GPS</span><button class="small" id="hSaverBtn" aria-label="Battery saver" title="Battery saver">Saver</button><button class="small js-switch">Home</button></div>
+  <div class="ptop"><b class="htitle">Navigate</b><span id="hRecBadge" class="hrec hidden" title="Recording">&#9679; REC</span><span class="gps js-gps">GPS</span><button class="small" id="hSaverBtn" aria-label="Battery saver" title="Battery saver">Saver</button><button class="small" id="hBackMenu">Menu</button></div>
   <div id="hDark" class="hdark hidden">
     <div class="hdtop"><span>Battery saver</span><span id="hdRec"></span></div>
     <div id="hdMain" class="hdmain"></div>
@@ -705,7 +725,7 @@ button .ico:only-child{vertical-align:-.22em}
   </div>
   <div class="pmapwrap" id="hmapwrap">
     <div id="hmap"></div>
-    <div class="pmapbtns"><button id="hmMe">Me</button><button id="hmLayer">Style</button><button id="hmPhoto" class="phbtn" aria-label="Take a photo"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="js-chat phbtn hidden" data-scr="hike" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div>
+    <div class="pmapbtns"><button id="hmLayer">Style</button><button id="hmPhoto" class="phbtn" aria-label="Take a photo"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg></button><button class="js-chat phbtn hidden" data-scr="hike" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div>
     <div id="hProf" class="hprof hidden"><div class="hprofhead"><b id="hProfTitle">Elevation</b><button class="small" id="hProfX" aria-label="Close elevation profile"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <svg id="hProfSvg" class="hprofsvg" height="120" role="img" aria-label="Elevation profile chart"></svg><div id="hProfStats" class="hprofstats"></div></div>
     <div id="hTool" class="htool hidden"><div id="hToolTxt"></div><div class="row"><button class="small" id="hToolUndo">Undo</button><button class="small" id="hToolClear">Clear</button><button class="small primary" id="hToolDone">Done</button></div></div>
@@ -713,7 +733,7 @@ button .ico:only-child{vertical-align:-.22em}
   <div class="sheet hsheet">
     <div id="hStats" class="hstats"></div>
     <div id="hGoal" class="hgoal hidden"></div>
-    <div class="hbtns"><button class="ember" id="hFlag">Flag here</button><button id="hMeasure">Measure</button><button id="hRec">Record track</button><button id="hMenu">Trails &amp; flags</button></div>
+    <div class="hbtns"><button id="hFlag">Flag here</button><button id="hMeasure">Measure</button><button id="hRec">Record track</button><button id="hMenu">Trails &amp; flags</button><button id="hTogether">Hike together</button><button id="hPhotosBtn">Photos</button></div>
   </div>
 </div>
 
@@ -741,7 +761,7 @@ button .ico:only-child{vertical-align:-.22em}
     <button id="svNewHunt" class="small" style="margin-top:14px">New hunt (keep the list, clear the results)</button>
   </main></div>
   <div class="panel hidden" id="svArea" style="display:flex;flex-direction:column">
-    <div class="pmapwrap"><div id="svmap"></div><div class="pmapbtns"><button id="svMeBtn">Me</button></div></div>
+    <div class="pmapwrap"><div id="svmap"></div></div>
     <div class="sheet"><div class="row" style="margin-bottom:4px"><button class="small primary" id="svModeB">Draw the boundary</button><button class="small" id="svModeH"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Hide something</button></div><p id="svAreaMsg" class="hint" style="margin:4px 0 8px"></p>
       <div class="row" id="svBRow"><button class="small" id="svUndo">Undo</button><button class="small" id="svHere">Corner where I'm standing</button><button class="small danger" id="svClear">Clear</button></div></div>
   </div>
@@ -753,6 +773,8 @@ button .ico:only-child{vertical-align:-.22em}
     <div id="svShareMsg"></div>
     <button id="svShowCode" class="ember" style="width:100%">Show the code for players</button>
     <div id="svQr" style="text-align:center"></div>
+    <h3>Only one phone?</h3><p class="hint">You can play this hunt on this phone too. When it ends, your photos and score go straight to the Results tab. Switch back to the organizer with Switch role.</p>
+    <button id="svPlayHere" style="width:100%">Play this hunt on this phone</button>
   </main></div>
   <div class="panel hidden" id="svResults"><main>
     <p class="hint">At the end each team taps <b>Send my photos</b>. Scan their code below. Both phones need to be on the same Wi-Fi (or one on the other's hotspot).</p>
@@ -782,7 +804,7 @@ button .ico:only-child{vertical-align:-.22em}
     <button id="svpJoinBtn" class="ember" style="width:100%">Join</button>
   </main></div>
   <div id="svpGame" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
-    <div class="pmapwrap svpmapwrap"><div id="svpmap"></div><div class="pmapbtns"><button id="svpMeBtn">Me</button><button class="js-chat phbtn hidden" data-scr="scavp" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div></div>
+    <div class="pmapwrap svpmapwrap"><div id="svpmap"></div><div class="pmapbtns"><button class="js-chat phbtn hidden" data-scr="scavp" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button></div></div>
     <div class="sheet svpsheet">
       <div id="svFind" class="svfind hidden"></div>
       <div id="svpList"></div>
@@ -820,8 +842,8 @@ var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-function show(id) { ['home', 'leader', 'player', 'play', 'hike', 'scav', 'scavp'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
-  var md = { home: 'home', leader: 'quest', player: 'quest', play: 'quest', hike: 'hike', scav: 'scav', scavp: 'scav' }[id] || 'home';
+function show(id) { ['home', 'leader', 'player', 'play', 'hike', 'hikehome', 'scav', 'scavp'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
+  var md = { home: 'home', leader: 'quest', player: 'quest', play: 'quest', hike: 'hike', hikehome: 'hike', scav: 'scav', scavp: 'scav' }[id] || 'home';
   ['home', 'quest', 'hike', 'scav'].forEach(function (k) { document.body.classList.toggle('m-' + k, k === md); });
   var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { home: '#efe3c4', quest: '#efe3c4', hike: '#6aa84f', scav: '#163a63' }[md]); if (typeof chatBtns === 'function') setTimeout(chatBtns, 0); if (typeof gpsUpdate === 'function') gpsUpdate(); }
 function b64e(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -1079,6 +1101,7 @@ function onFix(p) {
   if (marking) marking.push(fix);
   if (game && game.active) step();
   if (map) drawMe();
+  if (centerWanted) { try { centerWanted.m.setView([fix.lat, fix.lon], Math.max(centerWanted.m.getZoom(), centerWanted.z)); } catch (e) {} centerWanted = null; gpsNeededOnce = false; }
   if (hmap && !$('hike').classList.contains('hidden')) hikeOnFix();
   if (typeof svOnFix === 'function') { svOnFix(); if (svMap && !$('scav').classList.contains('hidden')) { if (svMe) svMe.setLatLng([fix.lat, fix.lon]); else svDrawArea(); } }
 }
@@ -1107,12 +1130,14 @@ function stopGps() {
 /* Battery: GPS runs only on screens that use it (quests, the tracker screen, the leader's map, Hiking),
    and rests (a quick check every 30 seconds) after 3 minutes standing still, except during a quest. */
 var gpsPoll = null, gpsResting = false, gpsAnchor = null;
+var gpsOff = false, gpsNeededOnce = false;   // gpsOff: turned off by tapping the GPS badge
 function gpsNeeded() {
+  if (gpsOff) return false;
   var vis = function (id) { return !$(id).classList.contains('hidden'); };
-  return vis('play') || vis('player') || vis('hike') || vis('scavp') || (vis('scav') && vis('svArea')) || (vis('leader') && vis('mapPanel'));
+  return gpsNeededOnce || vis('play') || vis('hike') || !!(hk && hk.rec) || vis('scavp') || (vis('scav') && vis('svArea')) || (vis('leader') && vis('mapPanel'));
 }
 function gpsUpdate() {
-  if (document.visibilityState === 'hidden' || !gpsNeeded()) { if (watchId != null || gpsPoll) stopGps(); paintGps('GPS off', 'bad'); return; }
+  if ((document.visibilityState === 'hidden' && !(hk && hk.rec && NATIVE)) || !gpsNeeded()) { if (watchId != null || gpsPoll) stopGps(); paintGps('GPS off', gpsOff ? 'bad manual' : 'bad'); return; }
   if (watchId == null && !gpsPoll) { gpsAnchor = null; startGps(); paintGps('GPS searching\u2026', 'bad'); }
 }
 function gpsMoved() {
@@ -1140,8 +1165,22 @@ setInterval(function () {
 document.addEventListener('visibilitychange', gpsUpdate);
 setTimeout(gpsUpdate, 0);
 /* Tap the GPS badge for help when location isn't working */
+function gpsBusy() {   // something that depends on GPS is running
+  return (game && game.active && !$('play').classList.contains('hidden')) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done && typeof svState === 'function' && svState() === 'play') || !!(hk && hk.rec);
+}
+function gpsToggle() {
+  if (gpsOff) { gpsOff = false; gpsUpdate(); msgToastLocal('GPS on.'); return; }
+  if (watchId == null && !gpsPoll) { gpsOff = false; gpsNeededOnce = true; gpsUpdate(); msgToastLocal('GPS on. Tap GPS again to turn it off.'); return; }
+  if (gpsBusy()) { overlay('<h2>Turn GPS off?</h2><p>' + (hk && hk.rec ? 'Your track stops recording where you are' : 'Signs, hidden spots and the boundary won\u2019t work') + ' until you turn it back on.</p><button class="ember" data-ov="gpsoffyes">Turn GPS off</button><button data-ov="close">Keep it on</button><button class="small" data-ov="gpshelp">GPS help</button>'); return; }
+  gpsOff = true; gpsNeededOnce = false; gpsUpdate(); msgToastLocal('GPS off to save battery. Tap GPS to turn it back on.');
+}
 document.addEventListener('click', function (e) {
   if (!e.target.closest('.js-gps')) return;
+  if (!gpsErr || gpsOff) { gpsToggle(); return; }
+  gpsHelp();
+});
+document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('.js-gps')) { e.preventDefault(); gpsHelp(); } });
+function gpsHelp() {
   var insecure = !window.isSecureContext;
   overlay('<h2>Location help</h2>' +
     (fix && !gpsErr ? '<p>GPS is working: accurate to about ' + esc(fmtDist(fix.acc)) + '.</p>' :
@@ -1151,7 +1190,7 @@ document.addEventListener('click', function (e) {
     '3. Android: Settings, Apps, Chrome, Permissions, Location, Allow while using. iPhone: Settings, Privacy &amp; Security, Location Services, Safari Websites, While Using.<br>' +
     '4. Make sure Location is turned on, and go outside under open sky.</p>') +
     '<button class="ember" data-ov="gpsretry">Try again</button><button data-ov="gpsclose">Close</button>');
-});
+}
 
 /* ================= installing on a phone ================= */
 var installEvent = null;
@@ -1211,18 +1250,31 @@ document.querySelector('.tabs').addEventListener('click', function (e) { var t =
 function initMap() {
   map = L.map('map', { zoomControl: false }).setView([39.5, -77], 5);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  var Locate = L.Control.extend({ options: { position: 'bottomright' }, onAdd: function () {
-    var b = L.DomUtil.create('a', 'leaflet-bar locbtn'); b.href = '#'; b.title = 'Go to my location'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Go to my location');
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2"/></svg>';
-    L.DomEvent.on(b, 'click', function (e) { L.DomEvent.stop(e); goToMe(); }); L.DomEvent.disableClickPropagation(b); return b; } });
-  new Locate().addTo(map);
+  addLocate(map, goToMe);
   routeLayer = L.layerGroup().addTo(map); stopLayer = L.layerGroup().addTo(map); liveLayer = L.layerGroup().addTo(map);
   $('mapStyle').innerHTML = STYLES.map(function (s) { return '<option value="' + s.k + '">' + s.name + '</option>'; }).join('');
   setLayer(styleKey(load(K.layer)));
   map.on('click', onMapTap); map.on('popupopen', onEditPopup);
   drawStops(); drawRoutes();
 }
+/* the crosshair under the zoom buttons: go to where I am (turns GPS on if it was off) */
+var LOCSVG = '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function addLocate(m, fn) {
+  var C = L.Control.extend({ options: { position: 'bottomright' }, onAdd: function () {
+    var b = L.DomUtil.create('a', 'leaflet-bar locbtn'); b.href = '#'; b.title = 'Go to my location'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Go to my location');
+    b.innerHTML = LOCSVG;
+    L.DomEvent.on(b, 'click', function (e) { L.DomEvent.stop(e); fn(); }); L.DomEvent.disableClickPropagation(b); return b; } });
+  var c = new C(); c.addTo(m); return c.getContainer();
+}
+var centerWanted = null;
+function centerMe(m, z) {
+  if (gpsOff) { gpsOff = false; gpsUpdate(); }
+  if (fix && Date.now() - (fix.t || 0) < 60000) { m.setView([fix.lat, fix.lon], Math.max(m.getZoom(), z || 16)); return; }
+  centerWanted = { m: m, z: z || 16 }; if (watchId == null && !gpsPoll) { gpsNeededOnce = true; gpsUpdate(); }
+  msgToastLocal('Finding you\u2026');
+}
 function goToMe() {
+  if (gpsOff) { gpsOff = false; gpsUpdate(); }
   var go = function (f) { map.setView([f.lat, f.lon], Math.max(map.getZoom(), 17)); msg('You are here' + (f.acc ? ' (GPS \u00b1' + fmtDist(f.acc) + ')' : '') + '.'); };
   if (fix && Date.now() - (fix.t || 0) < 60000) { go(fix); return; }
   if (!navigator.geolocation) { msg('This device can\u2019t tell where it is.'); return; }
@@ -1321,7 +1373,7 @@ function drawRoutes() {
   if (!routeLayer) return;
   routeLayer.clearLayers();
   routes.forEach(function (r) {
-    if (r.hide || !r.pts.length) return;
+    if (r.hide || !r.pts.length || !routeIsCurrent(r)) return;   // older quests stay on the Routes tab
     L.polyline(r.pts, { color: r.color, weight: 4, opacity: 0.85 }).addTo(routeLayer).bindTooltip(esc(r.n));
     L.circleMarker(r.pts[0], { radius: 5, color: r.color, fillOpacity: 1 }).addTo(routeLayer);
   });
@@ -1784,7 +1836,8 @@ var LEG_HEAD = '<tr><th>Leg</th><th class="n">Time</th><th class="n">Walked</th>
 function renderRoutes() {
   if ($('allPhBtn')) $('allPhBtn').classList.toggle('hidden', !PHOTOS.some(function (p) { return !p.own && p.ctx && p.ctx.kind === 'quest'; }));
   if (!routes.length) { $('routeList').innerHTML = '<p class="hint">No routes yet.</p>'; return; }
-  $('routeList').innerHTML = routes.map(function (r, i) {
+  var curHtml = routes.map(function (r, i) {
+    if (!routeIsCurrent(r)) return '';
     var tot = 0, walk = 0, straight = 0;
     r.legs.forEach(function (l) { tot += l[0]; walk += l[1]; straight += l[2]; });
     var when = r.t ? new Date(r.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
@@ -1796,10 +1849,40 @@ function renderRoutes() {
       (rows ? '<table>' + LEG_HEAD + rows + '</table>' : '') +
       '<div class="row" style="margin-top:10px"><button class="small" data-ra="toggle">' + (r.hide ? 'Show on map' : 'Hide on map') + '</button><button class="small" data-ra="view">View on map</button>' + (function () { var n = PHOTOS.filter(function (p) { return !p.own && p.ctx && p.ctx.rid === r.id; }).length; return n ? '<button class="small" data-ra="photos">' + plural(n, 'photo') + '</button>' : ''; })() + '<button class="small danger" data-ra="del">Remove</button></div></div>';
   }).join('');
+  // older quests: grouped, kept off the main map, easy to look at or delete
+  var groups = {}, order = [];
+  routes.forEach(function (r, i) { if (routeIsCurrent(r)) return; var k = r.hid || 'none'; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(i); });
+  order.sort(function (a, b) { return Math.max.apply(null, groups[b].map(function (i) { return routes[i].t || 0; })) - Math.max.apply(null, groups[a].map(function (i) { return routes[i].t || 0; })); });
+  var oldHtml = order.map(function (k) {
+    var idx = groups[k], r0 = routes[idx[0]], last = Math.max.apply(null, idx.map(function (i) { return routes[i].t || 0; }));
+    return '<details class="card oldq" data-rg="' + esc(k) + '"><summary><b>' + esc(r0.h || 'An earlier quest') + '</b> <span class="hint">' + (last ? esc(new Date(last).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })) + ' \u00b7 ' : '') + plural(idx.length, 'route') + '</span></summary>' +
+      idx.map(function (i) { var r = routes[i]; return '<div class="oldr" data-r="' + i + '"><span class="swatch" style="background:' + r.color + '"></span>' + esc(r.n) + (r.tm ? ' \u00b7 ' + esc(r.tm) : '') + ' <span class="hint">' + (r.t ? esc(new Date(r.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '') + '</span>' +
+        '<span class="row"><button class="small" data-ra="peek">View</button><button class="small danger" data-ra="del">Delete</button></span></div>'; }).join('') +
+      '<div class="row" style="margin-top:6px"><button class="small" data-ra="peekall">View all on a map</button><button class="small danger" data-ra="delgroup">Delete this quest\u2019s routes</button></div></details>';
+  }).join('');
+  $('routeList').innerHTML = (curHtml ? '<h3>This quest' + (hunt.name ? ': ' + esc(hunt.name) : '') + '</h3>' + curHtml : '<p class="hint">No routes for this quest yet.</p>') +
+    (oldHtml ? '<h3>Earlier quests</h3><p class="hint">These stay off the map. Tap a quest to look back at its routes.</p>' + oldHtml + '<button class="small danger" data-ra="delold" style="margin-top:8px">Delete all earlier routes</button>' : '');
+}
+function routePeek(list, title) {
+  peekMap(title, plural(list.length, 'route'), function (m) {
+    var b = [];
+    list.forEach(function (r) { if (!r.pts.length) return; L.polyline(r.pts, { color: r.color, weight: 4, opacity: 0.9 }).addTo(m).bindTooltip(esc(r.n)); L.circleMarker(r.pts[0], { radius: 5, color: r.color, fillOpacity: 1 }).addTo(m); b = b.concat(r.pts); });
+    var ph = PHOTOS.filter(function (p) { return !p.own && p.ctx && list.some(function (r) { return r.id === p.ctx.rid; }); }); photoMarkers(m, ph);
+    return b;
+  });
 }
 $('routeList').addEventListener('click', function (e) {
   var a = e.target.getAttribute('data-ra'); if (!a) return;
+  var conf2 = function (txt) { if (e.target.textContent.indexOf('Tap again') < 0) { e.target.textContent = 'Tap again: ' + txt; return false; } return true; };
+  if (a === 'delold') { if (!conf2('delete all earlier routes')) return; routes = routes.filter(routeIsCurrent); save(K.routes, routes); drawRoutes(); renderRoutes(); return; }
+  var grp = e.target.closest('[data-rg]');
+  if (grp && (a === 'delgroup' || a === 'peekall')) {
+    var gk = grp.getAttribute('data-rg'), inG = function (r) { return !routeIsCurrent(r) && (r.hid || 'none') === gk; };
+    if (a === 'peekall') { routePeek(routes.filter(inG), (routes.filter(inG)[0] || {}).h || 'An earlier quest'); return; }
+    if (!conf2('delete these routes')) return; routes = routes.filter(function (r) { return !inG(r); }); save(K.routes, routes); drawRoutes(); renderRoutes(); return;
+  }
   var i = +e.target.closest('[data-r]').getAttribute('data-r'), r = routes[i];
+  if (a === 'peek') { routePeek([r], r.n + (r.h ? ' \u00b7 ' + r.h : '')); return; }
   if (a === 'del') { if (e.target.textContent !== 'Tap again to remove') { e.target.textContent = 'Tap again to remove'; return; } routes.splice(i, 1); }
   if (a === 'photos') { photoGallery(PHOTOS.filter(function (p) { return !p.own && p.ctx && p.ctx.rid === r.id; }), r.n + '\u2019s photos'); return; }
   if (a === 'toggle') r.hide = !r.hide;
@@ -2296,6 +2379,7 @@ function startGame(player) {
   save(K.game, game); showPlay(); keepAwake();
   if (game.began) firstClue();
 }
+var pmLoc = null;
 function effLevel() { return Math.min(3, (game.level || 3) + (game.lvlBonus || 0)); }
 function dragon() { return Dragons.fromCode(game.dg, game.dn) || huntDragon(); }
 function target() {
@@ -2314,7 +2398,7 @@ function firstClue() {
 var pmap = null, pLayers = {}, pCur = null, pTgt = null, pMe = null, pHaz = null, pHazKey = '', pQ = null, pQKey = null;
 function initPlayMap() {
   pmap = L.map('pmap', { zoomControl: false });
-  L.control.zoom({ position: 'bottomleft' }).addTo(pmap);
+  L.control.zoom({ position: 'bottomright' }).addTo(pmap); pmLoc = addLocate(pmap, function () { if (effLevel() >= 2) centerMe(pmap, 17); });
   pSetLayer(styleKey(load('ddd.player.layer')));
   var pts = huntPoints(); if (pts.length) pmap.fitBounds(pts, { padding: [30, 30] }); else pmap.setView([39.5, -77], 5);
 }
@@ -2329,7 +2413,6 @@ $('pmLayer').addEventListener('click', function () {
   pSetLayer(STYLES[(i + 1) % STYLES.length].k);
 });
 $('pmTarget').addEventListener('click', function () { var t = game && target(); if (t) pmap.setView([t.lat, t.lon], Math.max(pmap.getZoom(), 17)); });
-$('pmMe').addEventListener('click', function () { if (fix && effLevel() >= 2) pmap.setView([fix.lat, fix.lon], Math.max(pmap.getZoom(), 17)); });
 function updatePlayMap() {
   if (!pmap) return;
   var started = Date.now() >= game.start, t = started ? target() : null, lvl = effLevel();
@@ -2341,7 +2424,7 @@ function updatePlayMap() {
   var showMe = lvl >= 2 && fix;
   if (showMe) { if (!pMe) pMe = L.marker([fix.lat, fix.lon], { interactive: false, icon: L.divIcon({ className: 'me', iconSize: [18, 18] }) }).addTo(pmap); else pMe.setLatLng([fix.lat, fix.lon]); }
   else if (pMe) { pmap.removeLayer(pMe); pMe = null; }
-  $('pmMe').classList.toggle('hidden', lvl < 2);
+  if (pmLoc) pmLoc.style.display = lvl < 2 ? 'none' : '';
   $('pmTarget').classList.toggle('hidden', !t);
   // obstacles are always shown; traps appear only after they have been sprung
   var hz = hunt.hazards || [], key = hz.map(function (h, i) { return HAZ[h.type].kind === 'obstacle' || (game.hz && game.hz[i] && game.hz[i].done) ? i : ''; }).join(',');
@@ -2803,7 +2886,7 @@ function parentMenu() {
     (Date.now() < game.start ? '<button data-ov="startnow">Start now</button>' : '<button data-ov="skip">Skip this sign</button>') +
     '<button data-ov="levels">Change help level</button><button class="primary" data-ov="end">End quest</button>');
 }
-function overlay(html) { setTimeout(ovClockShow, 0); stopScan(); if (advMap) { try { advMap.remove(); } catch (e) {} advMap = null; } $('ov').innerHTML = html; $('ov').classList.remove('hidden'); }
+function overlay(html) { setTimeout(ovClockShow, 0); stopScan(); if (advMap) { try { advMap.remove(); } catch (e) {} advMap = null; } if (typeof peekM !== 'undefined' && peekM) { try { peekM.remove(); } catch (e) {} peekM = null; } $('ov').innerHTML = html; $('ov').classList.remove('hidden'); }
 $('ov').addEventListener('click', function (e) {
   var key = e.target.getAttribute('data-key');
   if (key != null) {
@@ -2813,6 +2896,14 @@ $('ov').addEventListener('click', function (e) {
     return;
   }
   var a = e.target.getAttribute('data-ov'); if (!a) return;
+  if (a === 'plmap') { var pl = PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike' && p.lat != null; }); peekMap('Photo Log map', plural(pl.length, 'photo') + ' with a location', function (m) { photoMarkers(m, pl); return pl.map(function (p) { return [p.lat, p.lon]; }); }, '<button class="small" data-ov="plback">Back to the Photo Log</button>'); return; }
+  if (a === 'plback') { photoLog(); return; }
+  if (a === 'plpick') { photoGallery(PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike'; }).sort(function (x, y) { return y.t - x.t; }), 'Photo Log'); pgSel = {}; pgRender(); return; }
+  if (a === 'hjpaste') { var hv = ($('hjCode').value || '').trim(); if (hv) useScanned(hv.indexOf('#') >= 0 ? hv : '#hike=' + hv); return; }
+  if (a === 'hlren') { var ht = hk.tracks.filter(function (x) { return x.id === e.target.getAttribute('data-id'); })[0]; if (ht) { ht.name = ($('hlName').value || '').trim() || ht.name; hSave(); } hikeLog(); return; }
+  if (a === 'svtoorg') { $('ov').classList.add('hidden'); role = 'scavorg'; save(K.role, role); openScavOrg(); svTabSel('svResults'); return; }
+  if (a === 'gpsoffyes') { $('ov').classList.add('hidden'); gpsOff = true; gpsNeededOnce = false; gpsUpdate(); msgToastLocal('GPS off. Tap GPS to turn it back on.'); return; }
+  if (a === 'gpshelp') { gpsHelp(); return; }
   if (a === 'gpsretry' || a === 'gpsclose') {
     $('ov').classList.add('hidden');
     if (a === 'gpsretry') { paintGps('Asking for location…', 'ok'); navigator.geolocation && navigator.geolocation.getCurrentPosition(function (p) { gpsErr = 0; onFix(p); startGps(); }, onErr, { enableHighAccuracy: true, timeout: 20000 }); }
@@ -2998,12 +3089,22 @@ function magBearing(a, b) {   // compass (magnetic) bearing using the World Magn
 }
 function elevTxt(m) { return m == null || !isFinite(m) ? '–' : hunt.units === 'm' ? Math.round(m) + ' m' : Math.round(m * 3.28084).toLocaleString() + ' ft'; }
 
-function openHike() {
+function openHike() {   // the Navigate menu (straight to the map if a hike is being recorded)
+  if (hk.rec) { hikeMap('resume'); return; }
+  hikeHome();
+}
+function hikeHome() {
+  show('hikehome'); gpsUpdate();
+  $('hhResume').innerHTML = hk.rec ? '<div class="card"><b>Hike in progress</b><br><span class="hint">' + fmtDist(pathLen(hk.rec.pts)) + ' recorded</span><div class="row"><button class="primary" data-hk="resume">Back to the map</button></div></div>' : '';
+}
+function hikeMap(mode) {
+  if (mode === 'plan' && !hk.rec) gpsOff = true;
+  if (mode === 'start' || mode === 'resume') gpsOff = false;
   setTimeout(function () { if (typeof photosChanged === 'function') photosChanged(); }, 400);
   show('hike');
   if (!hmap) {
     hmap = L.map('hmap', { zoomControl: false });
-    L.control.zoom({ position: 'bottomright' }).addTo(hmap);
+    L.control.zoom({ position: 'bottomright' }).addTo(hmap); addLocate(hmap, function () { centerMe(hmap, 16); });
     L.control.scale({ position: 'bottomleft', imperial: hunt.units !== 'm', metric: hunt.units === 'm' }).addTo(hmap);
     hStyleK = styleKey(load('ddd.hstyle') || 'classic'); hLayer = useStyle(hmap, null, hStyleK);
     hPaths = L.layerGroup().addTo(hmap); hTrackL = L.layerGroup().addTo(hmap); hNavL = L.layerGroup().addTo(hmap); hFlags = L.layerGroup().addTo(hmap); hToolL = L.layerGroup().addTo(hmap);
@@ -3021,10 +3122,14 @@ function openHike() {
   setTimeout(function () { hmap.invalidateSize(); }, 50);
   hDrawAll(); hikeOnFix();
   if (hk.rec) { $('hRecBadge').classList.remove('hidden'); $('hRec').classList.add('on'); $('hRec').textContent = 'Stop recording'; hWakeOn(); }
+  gpsUpdate();
+  if (mode === 'start' && !hk.rec) setTimeout(hToggleRec, 300);
+  if (mode === 'plan') msgToastLocal('Planning: GPS is off. Tap the crosshair to find yourself.');
 }
 
 /* ---- drawing everything ---- */
 function hDrawAll() {
+  if (!hPaths) return;   // the map hasn't been opened yet
   hPaths.clearLayers(); hFlags.clearLayers(); hTrackL.clearLayers();
   hk.paths.forEach(function (p) {
     if (p.show === false) return;
@@ -3634,7 +3739,6 @@ $('hFlag').addEventListener('click', function () {
 $('hMeasure').addEventListener('click', function () { if (hTool && hTool.kind === 'measure') hEndTool(); else hStartTool('measure'); });
 $('hRec').addEventListener('click', hToggleRec);
 $('hMenu').addEventListener('click', hMenu);
-$('hmMe').addEventListener('click', function () { if (fix) hmap.setView([fix.lat, fix.lon], Math.max(hmap.getZoom(), 16)); });
 $('hmLayer').addEventListener('click', function () { var i = STYLES.map(function (x) { return x.k; }).indexOf(hStyleK); hStyleK = STYLES[(i + 1) % STYLES.length].k; save('ddd.hstyle', hStyleK); hLayer = useStyle(hmap, hLayer, hStyleK); $('hmLayer').textContent = styleName(hStyleK).split(' ')[0]; setTimeout(function () { $('hmLayer').textContent = 'Style'; }, 1500); });
 $('hToolUndo').addEventListener('click', function () { if (hTool) { hTool.pts.pop(); hDrawTool(); } });
 $('hToolClear').addEventListener('click', function () { if (hTool) { hTool.pts = []; hDrawTool(); } });
@@ -3773,7 +3877,7 @@ $('camIn').addEventListener('change', function () {
       }
       if (game && game.active && ctx.kind === 'quest') logEv({ k: 'photo' });
       photosChanged();
-      overlay('<h2>Photo saved!</h2><img class="pvthumb" src="' + rec.thumb + '" alt=""><p class="hint">' + (here ? 'Pinned on the map where you took it.' : 'No GPS position yet, so it isn’t on the map.') + '</p>' +
+      overlay('<h2>Photo saved!</h2><img class="pvthumb" src="' + rec.thumb + '" alt=""><p class="hint">' + (here ? 'Pinned on the map where you took it.' : 'No GPS position yet, so it isn\u2019t on the map.') + (ctx.kind === 'hike' ? ' Find all your hiking photos in the Photo Log (Photos button, or the Navigate menu).' : '') + '</p>' +
         '<label for="phNote">Add a note (optional)</label><input id="phNote" placeholder="What did you see?" style="max-width:420px">' +
         '<button class="primary" data-ov="phnote" data-id="' + rec.id + '">Save</button><button data-ov="phagain">Take another</button>');
     });
@@ -4069,7 +4173,7 @@ $('svNewHunt').addEventListener('click', function () {
 function svOpenMap() {
   if (!svMap) {
     svMap = L.map('svmap', { zoomControl: false });
-    L.control.zoom({ position: 'bottomright' }).addTo(svMap);
+    L.control.zoom({ position: 'bottomright' }).addTo(svMap); addLocate(svMap, function () { centerMe(svMap, 17); });
     L.control.scale({ position: 'bottomleft', imperial: hunt.units !== 'm', metric: hunt.units === 'm' }).addTo(svMap);
     useStyle(svMap, null, styleKey(load(K.layer)));
     svLayer = L.layerGroup().addTo(svMap); svTrk = L.layerGroup().addTo(svMap);
@@ -4101,7 +4205,6 @@ function svDrawArea() {
 $('svUndo').addEventListener('click', function () { SV.area.pop(); svSave(); svDrawArea(); });
 $('svClear').addEventListener('click', function () { if (this.textContent !== 'Tap again') { this.textContent = 'Tap again'; var b = this; setTimeout(function () { b.textContent = 'Clear'; }, 3000); return; } SV.area = []; svSave(); svDrawArea(); this.textContent = 'Clear'; });
 $('svHere').addEventListener('click', function () { if (!fix) { $('svAreaMsg').textContent = 'Waiting for GPS…'; return; } SV.area.push([r6(fix.lat), r6(fix.lon)]); svSave(); svDrawArea(); });
-$('svMeBtn').addEventListener('click', function () { if (fix) svMap.setView([fix.lat, fix.lon], Math.max(svMap.getZoom(), 17)); });
 
 /* ---- sharing: the start time and the code ---- */
 function svStartDefault() { var t = new Date(Date.now() + 10 * 60000); t.setSeconds(0, 0); t.setMinutes(Math.ceil(t.getMinutes() / 5) * 5); return t.getTime(); }
@@ -4147,10 +4250,10 @@ function svScore(team) {
   SV.items.forEach(function (it) { if (mk[it.id] === true) s += +it.p || 0; });
   return s - (SV.pen || 0) * ((r && r.strikes) || 0);
 }
-function svTeamPhotos(team) { return PHOTOS.filter(function (p) { return !p.own && p.ctx && p.ctx.kind === 'scav' && p.ctx.sid === SV.id && p.ctx.team === team; }); }
+function svTeamPhotos(team) { return PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'scav' && p.ctx.sid === SV.id && p.ctx.team === team; }); }
 function svRenderResults() {
   var teams = Object.keys(SV.reports);
-  $('svAllPh').classList.toggle('hidden', !PHOTOS.some(function (p) { return !p.own && p.ctx && p.ctx.kind === 'scav'; }));
+  $('svAllPh').classList.toggle('hidden', !PHOTOS.some(function (p) { return p.ctx && p.ctx.kind === 'scav' && (!p.own || p.ctx.sid === SV.id); }));
   if (!teams.length) { $('svTeams').innerHTML = '<p class="hint">No teams have reported yet.</p>'; $('svFinish').classList.add('hidden'); return; }
   $('svFinish').classList.remove('hidden');
   $('svTeams').innerHTML = teams.map(function (t, ti) {
@@ -4178,7 +4281,7 @@ $('svTeams').addEventListener('click', function (e) {
   if (b.hasAttribute('data-svgal')) { var tt = b.getAttribute('data-svgal'); photoGallery(svTeamPhotos(tt), tt + '’s photos'); return; }
   if (b.hasAttribute('data-svrm')) { if (b.textContent !== 'Tap again to remove') { b.textContent = 'Tap again to remove'; return; } var rt = b.getAttribute('data-svrm'); delete SV.reports[rt]; delete SV.marks[rt]; svSave(); svRenderResults(); }
 });
-$('svAllPh').addEventListener('click', function () { photoGallery(PHOTOS.filter(function (p) { return !p.own && p.ctx && p.ctx.kind === 'scav'; }), 'Hunt photos'); });
+$('svAllPh').addEventListener('click', function () { photoGallery(PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'scav' && (!p.own || p.ctx.sid === SV.id); }), 'Hunt photos'); });
 function svGotReport(rep) {   // a team sent its report along with its photos
   if (!rep || !rep.team) return;
   if (rep.sid !== SV.id) { SV.otherHunt = rep.n || 'another hunt'; }
@@ -4306,6 +4409,7 @@ function svpRender() {
   $('svpBreak').textContent = 'Take a break (' + Math.ceil((h.bk * 60000 - svBrkUsed()) / 60000) + ' min left)';
   $('svpEnd').classList.toggle('hidden', st !== 'play');
   $('svpSend').classList.toggle('hidden', st !== 'done');
+  $('svpSend').textContent = svHere() ? 'Add my results to the Results tab' : 'Send my photos to the organizer';
   $('svpRes').classList.toggle('hidden', st !== 'done');
   svpClock();
 }
@@ -4313,7 +4417,7 @@ function svpMapOpen() {
   var h = SP.h;
   if (!svpMap) {
     svpMap = L.map('svpmap', { zoomControl: false });
-    L.control.zoom({ position: 'bottomright' }).addTo(svpMap);
+    L.control.zoom({ position: 'bottomright' }).addTo(svpMap); addLocate(svpMap, function () { centerMe(svpMap, 17); });
     useStyle(svpMap, null, styleKey(load(K.layer)));
     svpLayer = L.layerGroup().addTo(svpMap); svpPh = L.layerGroup().addTo(svpMap);
     svpMap._svid = null;
@@ -4341,7 +4445,7 @@ var svLastSt = null;
 setInterval(function () {
   if (!SP || !SP.h || !SP.joined) return;
   var st = svState();
-  if (st === 'done' && !SP.done) { SP.done = svNow(); svOutClear(); spSave(); beep([784, 659, 523, 392]); svWake(false); if (!$('scavp').classList.contains('hidden')) overlay('<h2>Time’s up!</h2><p>Head back to the organizer and send them your photos.</p><button class="ember" data-ov="phsend" data-k="scav">Send my photos to the organizer</button><button data-ov="close">Later</button>'); }
+  if (st === 'done' && !SP.done) { SP.done = svNow(); svOutClear(); spSave(); beep([784, 659, 523, 392]); svWake(false); if (!$('scavp').classList.contains('hidden')) svDoneMsg('Time\u2019s up!'); }
   if (st !== svLastSt) { var was = svLastSt; svLastSt = st; if (!$('scavp').classList.contains('hidden')) svpRender(); if (st === 'play' && was === 'wait') { beep([523, 659, 784, 1047]); svWake(true); overlay('<h2>Go!</h2><p>The hunt has started. Find everything on the list and take a photo of each.</p><button class="ember" data-ov="close">Let’s go</button>'); } }
   if (st === 'play' && SP.out) svOutTick();
   if (st === 'break') svBreakTick();
@@ -4375,9 +4479,24 @@ function svBreakEnd() { if (!SP.brkAt) return; SP.brkUsed = (SP.brkUsed || 0) + 
 $('svpEnd').addEventListener('click', function () {
   if (this.textContent !== 'Tap again to finish') { this.textContent = 'Tap again to finish'; var b = this; setTimeout(function () { b.textContent = 'We’re finished'; }, 4000); return; }
   this.textContent = 'We’re finished'; SP.done = svNow(); svOutClear(); spSave(); svWake(false); svpRender();
-  overlay('<h2>Finished!</h2><p>Head back to the organizer and send them your photos.</p><button class="ember" data-ov="phsend" data-k="scav">Send my photos to the organizer</button><button data-ov="close">Later</button>');
+  svDoneMsg('Finished!');
 });
-$('svpSend').addEventListener('click', function () { sendPhotos('scav'); });
+$('svpSend').addEventListener('click', function () { if (svHere()) svDoneMsg('Your results'); else sendPhotos('scav'); });
+function svHere() { return !!(SP && SP.h && SV && SV.id === SP.h.id); }   // the organizer is playing on their own phone
+function svDoneMsg(title) {
+  if (svHere()) {
+    svGotReport(svReport());
+    overlay('<h2>' + esc(title) + '</h2><p>Your photos and score are already on the organizer\u2019s Results tab, since you organized this hunt on this phone.</p><button class="ember" data-ov="svtoorg">Go to the Results tab</button><button data-ov="close">Later</button>');
+    return;
+  }
+  overlay('<h2>' + esc(title) + '</h2><p>Head back to the organizer and send them your photos.</p><button class="ember" data-ov="phsend" data-k="scav">Send my photos to the organizer</button><button data-ov="close">Later</button>');
+}
+$('svPlayHere').addEventListener('click', function () {
+  if (!SV.items.filter(function (it) { return it.n.trim(); }).length) { overlay('<h2>Nothing to find yet</h2><p>Add some things to find on the Setup tab first.</p><button data-ov="close">OK</button>'); return; }
+  if (!SV.start || SV.start < Date.now() - 6 * 3600000) SV.start = Date.now() + 60000;
+  svSave(); var o = null; try { o = unpackCode(svCode()); } catch (e) {}
+  if (o) svJoin(o);
+});
 $('svpRes').addEventListener('click', scanQR);
 $('svpScan').addEventListener('click', scanQR);
 $('svpTroph').addEventListener('click', showTrophies);
@@ -4387,7 +4506,6 @@ $('svpLeave').addEventListener('click', function () {
   this.textContent = 'Leave this hunt'; SP = null; spSave(); svOutClear(); svWake(false); svpRender();
 });
 $('svpCode').addEventListener('change', function () { var v = this.value.trim(), i = v.indexOf('#scav='); var o = null; try { o = unpackCode(i >= 0 ? v.slice(i + 6) : v); } catch (e) {} if (!svJoin(o)) $('svpCodeMsg').textContent = 'That isn’t an On the Hunt code.'; });
-$('svpMeBtn').addEventListener('click', function () { if (fix && svpMap) svpMap.setView([fix.lat, fix.lon], Math.max(svpMap.getZoom(), 17)); });
 function svWake(on) {
   try {
     if (on && !svWakeL && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { svWakeL = w; w.addEventListener('release', function () { svWakeL = null; }); }).catch(function () {});
@@ -4460,7 +4578,7 @@ function grpHere() {
   if (vis('play') || vis('player')) return hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on ? hunt.g : null;
   if (vis('scav')) return grpForScav();
   if (vis('scavp')) return SP && SP.h && SP.h.g ? SP.h.g : null;
-  if (vis('hike')) return hk.group && GROUPS[hk.group] && GROUPS[hk.group].on ? hk.group : null;
+  if (vis('hike') || vis('hikehome')) return hk.group && GROUPS[hk.group] && GROUPS[hk.group].on ? hk.group : null;
   return null;
 }
 function grpForHunt(make) {   // the Quest Leader's group for this quest
@@ -4598,7 +4716,8 @@ setInterval(livePositions, 60000);
 var chatOpen = null, chatTo = '';
 function chatShow(gid) {
   gid = gid || grpHere();
-  if (!gid) { overlay('<h2>Messages</h2><p>There’s no group here yet.</p><button data-ov="close">OK</button>'); return; }
+  if (!gid && !$('hike').classList.contains('hidden')) { hikeTogether(); return; }
+  if (!gid) { overlay('<h2>Messages</h2><p>There\u2019s no group here yet.</p><button data-ov="close">OK</button>'); return; }
   var g = GROUPS[gid]; chatOpen = gid; g.unread = 0; grpSave(); chatBtns();
   if (SET.notif && SET.notif !== 'off' && !chatShow.asked) { chatShow.asked = 1; notifAsk(); }
   if (g.loc == null) { chatLocAsk(gid, true); return; }
@@ -4645,7 +4764,7 @@ function chatBtns() {   // the message buttons and their unread counts
   var gid = grpHere(), btns = document.querySelectorAll('.js-chat');
   for (var i = 0; i < btns.length; i++) {
     var b = btns[i], scr = b.getAttribute('data-scr'), g = gid && GROUPS[gid];
-    var show = !!g || scr === 'leader' || scr === 'scav';
+    var show = !!g || scr === 'leader' || scr === 'scav' || scr === 'hike';
     b.classList.toggle('hidden', !show);
     b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>' + (g && g.unread ? '<span class="badge">' + g.unread + '</span>' : '');
   }
@@ -4738,7 +4857,7 @@ function hikeCodeObj() {
 }
 function hikeShowCode() {
   var o = hikeCodeObj(), url = BASE + '#hike=' + packCode(o), svg = qrSvg(url);
-  overlay('<h2>Join my hike</h2><p>The others scan this with the app (Navigate → Trails &amp; flags → Join a hike) or their phone camera.</p>' + (svg ? '<div class="qr">' + svg + '</div>' : '') +
+  overlay('<h2>Join my hike</h2><p>The others scan this with the app (Navigate → Join a Hike) or their phone camera.</p>' + (svg ? '<div class="qr">' + svg + '</div>' : '') +
     '<p class="hint">' + (o.tr ? 'Your trails' + (o.fl ? ' and flags' : '') + ' are in the code. ' : 'Your trails are too big for the code; they can get them over Wi-Fi. ') + 'Location: ' + esc(LOCS[GROUPS[hk.group].loc]) + '.</p>' +
     '<button data-ov="hkshare">Send the invite as a link</button><button data-ov="close">Done</button>');
   RTC_INV = url;
@@ -4747,7 +4866,7 @@ var RTC_INV = '', HKJOIN = null;
 function hikeJoin(o) {
   if (!o || o.k !== 'hk' || !o.g) return false;
   if (o.d === DEV) { overlay('<h2>That’s your own hike</h2><button data-ov="close">OK</button>'); return true; }
-  HKJOIN = o; role = 'hike'; save(K.role, role); openHike();
+  HKJOIN = o; role = 'hike'; save(K.role, role); hikeMap('resume');
   hk.group = o.g; hSave();
   grpJoin({ gid: o.g, name: o.n || 'Hike', kind: 'hike', lead: false, from: o.f, fromDev: o.d });
   // trails and flags from the code
@@ -5159,6 +5278,93 @@ if (!NATIVE) L.TileLayer.include({ createTile: function (coords, done) {
   dsTileOK(url, function (ok) { if (ok) img.src = url; else setTimeout(function () { done(null, img); }, 0); });
   return img;
 } });
+
+/* ================= Navigate menu, Hike Log, Photo Log ================= */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-hk]'); if (!b) return;
+  var k = b.getAttribute('data-hk');
+  if (k === 'plan' || k === 'start' || k === 'resume') { $('ov').classList.add('hidden'); hikeMap(k); }
+  if (k === 'join') hikeJoinScreen();
+  if (k === 'log') hikeLog();
+  if (k === 'photos') photoLog();
+});
+$('hBackMenu').addEventListener('click', function () { hikeHome(); });
+$('hTogether').addEventListener('click', hikeTogether);
+$('hPhotosBtn').addEventListener('click', photoLog);
+function hikeJoinScreen() {
+  overlay('<h2>Join a hike</h2><p>Scan the invite code on the other hiker’s phone (they open Navigate, then Hike together, then Invite).</p>' +
+    '<button class="ember" data-ov="scan">Scan their code</button>' +
+    '<label for="hjCode" style="margin-top:12px;max-width:440px;width:100%;text-align:left">Or paste the invite link</label><textarea id="hjCode" style="max-width:440px;min-height:60px"></textarea>' +
+    '<button data-ov="hjpaste">Join</button><button data-ov="close">Cancel</button>');
+}
+function hikeTogether() {
+  var g = hk.group && GROUPS[hk.group] && GROUPS[hk.group].on;
+  overlay('<h2>Hike together</h2><div style="width:100%;max-width:480px;text-align:left">' + hikeGroupMenu() +
+    '<p class="hint">' + (g ? 'Messages and locations go by ' + (SET.via === 'mesh' ? 'MeshCore radio' : SET.via === 'off' ? '(messages are off in Settings)' : 'data') + '. The map can be copied over Wi-Fi from the person who invited you.' :
+      'Invite others to share messages and locations, and to copy your trails and saved map to their phone. Or join someone else’s hike.') + '</p></div><button data-ov="close">Close</button>');
+}
+/* a map in a popup, for looking back at something without cluttering the main map */
+var peekM = null;
+function peekMap(title, sub, draw, extra) {
+  overlay('<h2>' + esc(title) + '</h2>' + (sub ? '<p class="hint" style="margin-top:0">' + sub + '</p>' : '') + '<div id="peekMap" class="peekmap"></div>' + (extra || '') + '<button data-ov="close">Close</button>');
+  setTimeout(function () {
+    if (!$('peekMap')) return;
+    peekM = L.map('peekMap', { zoomControl: false });
+    L.control.zoom({ position: 'bottomright' }).addTo(peekM);
+    useStyle(peekM, null, styleKey(load(K.layer)));
+    var b = draw(peekM) || [];
+    if (b.length > 1) peekM.fitBounds(b, { padding: [24, 24], maxZoom: 17 }); else if (b.length) peekM.setView(b[0], 16); else peekM.setView([39.5, -105.5], 7);
+  }, 40);
+}
+function trackGain(pts) { var g = 0; for (var i = 1; i < pts.length; i++) { var a = pts[i - 1][2], c = pts[i][2]; if (a != null && c != null && c > a) g += c - a; } return g; }
+function hikeLog() {
+  var list = hk.tracks.slice().sort(function (a, b) { return b.start - a.start; });
+  overlay('<h2>Hike Log</h2><div class="hlog" style="width:100%;max-width:520px">' + (hk.rec ? '<div class="card"><b>Recording now</b><br><span class="hint">' + fmtDist(pathLen(hk.rec.pts)) + ' so far</span><div class="row"><button class="small primary" data-hk="resume">Back to the map</button></div></div>' : '') +
+    (list.length ? list.map(function (t) {
+      var gain = trackGain(t.pts);
+      return '<div class="card" data-ht="' + t.id + '"><b>' + esc(t.name) + '</b><br><span class="hint">' + esc(new Date(t.start).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '<br>' +
+        fmtDist(pathLen(t.pts)) + ' · ' + fmtTime((t.end - t.start) / 1000) + (gain > 3 ? ' · climbed ' + elevTxt(gain) : '') + '</span>' +
+        '<div class="row"><button class="small primary" data-hl="view">View</button><button class="small" data-hl="prof">Elevation</button><button class="small" data-hl="trail">Hike it again</button><button class="small" data-hl="ren">Rename</button><button class="small danger" data-hl="del">Delete</button></div></div>';
+    }).join('') + '<button class="small danger" data-hl="delall" style="margin-top:10px">Delete all ' + plural(list.length, 'hike') + '</button>' : '<p class="hint">No hikes recorded yet. Start a hike from the Navigate menu and it’s saved here when you stop recording.</p>') +
+    '</div><button data-ov="close">Close</button>');
+  $('ov').querySelector('.hlog').addEventListener('click', function (e) {
+    var a = e.target.getAttribute('data-hl'); if (!a) return;
+    if (a === 'delall') { if (e.target.textContent.indexOf('Tap again') < 0) { e.target.textContent = 'Tap again to delete every hike'; return; } hk.tracks = []; hSave(); if (hmap) hDrawAll(); hikeLog(); return; }
+    var c = e.target.closest('[data-ht]'), t = c && hk.tracks.filter(function (x) { return x.id === c.getAttribute('data-ht'); })[0]; if (!t) return;
+    if (a === 'del') { if (e.target.textContent !== 'Tap again to delete') { e.target.textContent = 'Tap again to delete'; return; } hk.tracks = hk.tracks.filter(function (x) { return x !== t; }); hSave(); if (hmap) hDrawAll(); hikeLog(); return; }
+    if (a === 'view') {
+      var gain = trackGain(t.pts);
+      peekMap(t.name, esc(new Date(t.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })) + ' · ' + fmtDist(pathLen(t.pts)) + ' · ' + fmtTime((t.end - t.start) / 1000) + (gain > 3 ? ' · climbed ' + elevTxt(gain) : ''), function (m) {
+        var ll = t.pts.map(function (q) { return [q[0], q[1]]; });
+        L.polyline(ll, { color: '#ffffff', weight: 7, opacity: 0.8 }).addTo(m); L.polyline(ll, { color: '#b3261e', weight: 4 }).addTo(m);
+        if (ll.length) { L.circleMarker(ll[0], { radius: 6, color: '#fff', fillColor: '#2f6b2a', fillOpacity: 1, weight: 2 }).addTo(m).bindTooltip('Start'); L.circleMarker(ll[ll.length - 1], { radius: 6, color: '#fff', fillColor: '#b3261e', fillOpacity: 1, weight: 2 }).addTo(m).bindTooltip('End'); }
+        var ph = PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike' && p.t >= t.start && p.t <= t.end; }); photoMarkers(m, ph);
+        return ll;
+      }, '<button class="small" data-hk="log">Back to the Hike Log</button>');
+      return;
+    }
+    if (a === 'prof') { $('ov').classList.add('hidden'); hikeMap('plan'); setTimeout(function () { profFetch({ kind: 'track', id: t.id }, false); }, 300); return; }
+    if (a === 'trail') { hk.paths.push({ id: hid(), name: t.name, pts: t.pts.map(function (q) { return [q[0], q[1]]; }), show: true }); hSave(); $('ov').classList.add('hidden'); hikeMap('plan'); msgToastLocal('Added to your trails. Open Trails &amp; flags to follow it.'); return; }
+    if (a === 'ren') { overlay('<h2>Rename this hike</h2><input id="hlName" value="' + esc(t.name) + '" style="max-width:440px"><button class="primary" data-ov="hlren" data-id="' + t.id + '">Save</button><button data-hk="log">Cancel</button>'); return; }
+  });
+}
+function photoLog() {
+  var list = PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike'; }).sort(function (a, b) { return b.t - a.t; });
+  pvList = list;
+  if (!list.length) { overlay('<h2>Photo Log</h2><p>No hiking photos yet. Tap the camera button on the Navigate map to take one; it’s pinned where you took it.</p><button data-ov="close">Close</button>'); return; }
+  var html = '', day = '';
+  list.forEach(function (p, i) {
+    var d = new Date(p.t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    if (d !== day) { html += (day ? '</div>' : '') + '<h3 style="width:100%;max-width:560px;text-align:left;margin:12px 0 6px">' + esc(d) + '</h3><div class="pgrid">'; day = d; }
+    html += '<button class="pgi" data-ov="pvopen" data-i="' + i + '"><img src="' + p.thumb + '" alt="' + esc(p.note || 'Photo ' + (i + 1)) + '"></button>';
+  });
+  overlay('<h2>Photo Log</h2>' + html + '</div><div class="row" style="max-width:480px;width:100%;margin-top:12px"><button class="primary" data-ov="plmap">See them on a map</button><button data-ov="plpick">Save or delete photos</button></div>' +
+    (list.some(function (p) { return p.own; }) ? '<button class="small" data-ov="phsend" data-k="hike">Send to another phone over Wi-Fi</button>' : '') + '<button data-ov="close">Close</button>');
+}
+
+/* ================= the Quest Leader's routes: this quest on the map, older quests kept on the Routes tab ================= */
+function routeIsCurrent(r) { return !!r.hid && r.hid === hunt.id; }
+function routeLegsHtml(r, i) { return ''; }
 
 $('setBtn').addEventListener('click', function () { showSettings(); });
 /* a clear capital at the start of each word in the big titles */
