@@ -356,7 +356,7 @@ body.m-scav{--paper:#163a63;--tint:#163a63;--card:transparent;--ink:#ffffff;--mu
 .modehead.mh-hike{color:#4f8a36}body.m-hike .htitle{color:#fff}body.m-scav .htitle{color:#16304f}.modehead.mh-scav{color:#1f3a5c}
 /* uncial letters are all lowercase-looking, so titles start with a clear capital */
 h2:not(.modehead)::first-letter,.cap{font-family:Fell,Georgia,serif;font-weight:700;font-size:1.12em;letter-spacing:0}
-.role b .cap,.mode b .cap{font-size:1.12em;display:inline;opacity:1}
+.role b .cap,.mode b .cap{font-size:1.12em;display:inline;opacity:1;color:inherit!important}
 /* On the Hunt: minimal, deep navy with thin white lines and white text */
 body.m-scav,body.m-scav button,body.m-scav input,body.m-scav select,body.m-scav textarea,body.m-scav h1,body.m-scav h2,body.m-scav h3,body.m-scav label,body.m-scav .htitle,body.m-scav .gps,body.m-scav .role b,body.m-scav .modehead{font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif}
 body.m-scav h1,body.m-scav h2,body.m-scav h3,body.m-scav .role b{font-weight:700;letter-spacing:0;color:#fff}
@@ -442,6 +442,7 @@ button .ico:only-child{vertical-align:-.22em}
 .peekmap{width:100%;max-width:560px;height:56vh;border-radius:12px;overflow:hidden;margin:6px 0 10px}
 .oldq summary{cursor:pointer;padding:4px 0}.oldr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.oldr .row{margin-left:auto}
 .hbtns{grid-template-columns:1fr 1fr 1fr}
+.heroicon{width:min(52vw,190px);height:auto;display:block;margin:6px auto 2px;border-radius:24%;box-shadow:0 3px 12px rgba(43,33,24,.25)}
 </style>
 </head>
 <body>
@@ -866,7 +867,7 @@ var SITE = '';   // the GitHub Pages address, filled in when the Android app is 
 var APK = '';    // where the newest Android app download lives, filled in when the Android app is built
 function nplug(n) { return NATIVE ? capacitorExports.registerPlugin(n) : null; }
 var NUpd = nplug('CapacitorUpdater');
-var APP_NATIVE = 36;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
+var APP_NATIVE = 37;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
 if (NUpd) try { NUpd.notifyAppReady().catch(function () {}); } catch (e) {}
 var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share');
 var BASE = NATIVE && SITE ? SITE : location.origin + location.pathname;   // QR codes and links always point at the real website
@@ -1104,7 +1105,7 @@ function onFix(p) {
   if (marking) marking.push(fix);
   if (game && game.active) step();
   if (map) drawMe();
-  if (centerWanted) { try { centerWanted.m.setView([fix.lat, fix.lon], Math.max(centerWanted.m.getZoom(), centerWanted.z)); } catch (e) {} centerWanted = null; gpsNeededOnce = false; }
+  if (centerWanted && !(centerWanted.once && fix.acc > 60)) { var cwOnce = centerWanted.once; try { centerWanted.m.setView([fix.lat, fix.lon], Math.max(centerWanted.m.getZoom(), centerWanted.z)); } catch (e) {} centerWanted = null; gpsNeededOnce = false; if (cwOnce) { gpsOneShotEnd(); msgToastLocal('Found you. GPS is off again to save battery (tap GPS to keep it on).'); } }
   if (hmap && !$('hike').classList.contains('hidden')) hikeOnFix();
   if (typeof svOnFix === 'function') { svOnFix(); if (svMap && !$('scav').classList.contains('hidden')) { if (svMe) svMe.setLatLng([fix.lat, fix.lon]); else svDrawArea(); } }
 }
@@ -1214,7 +1215,7 @@ refreshInstall();
 /* ================= roles ================= */
 function setRole(r) { role = r; save(K.role, r); if (r === 'leader') openLeader(); else if (r === 'player') openPlayer(); else if (r === 'hike') openHike(); else if (r === 'scavorg') openScavOrg(); else if (r === 'scavplay') openScavPlay(); else openHome(); }
 var homeMode = null;   // which mode's roles the start screen shows (null = the list of modes)
-function openHome() { show('home'); if (!$('heroRose').innerHTML) $('heroRose').innerHTML = ROSE; homeShow(); }
+function openHome() { show('home'); if (!$('heroRose').innerHTML) $('heroRose').innerHTML = '<img class="heroicon" src="icon-512.png" alt="Jackrabbit">'; homeShow(); }
 function homeShow() {
   $('hmModes').classList.toggle('hidden', !!homeMode); $('hmQuest').classList.toggle('hidden', homeMode !== 'quest'); $('hmScav').classList.toggle('hidden', homeMode !== 'scav');
   $('home').querySelector('.hero').classList.toggle('hidden', !!homeMode);
@@ -1270,8 +1271,14 @@ function addLocate(m, fn) {
   var c = new C(); c.addTo(m); return c.getContainer();
 }
 var centerWanted = null;
+function gpsOneShotEnd() { clearTimeout(gpsOneShot); gpsOneShot = null; centerWanted = null; gpsNeededOnce = false; if (!gpsBusy()) { gpsOff = true; gpsUpdate(); } }
+var gpsOneShot = null;   // GPS was off: turn it on just long enough to find you, then off again
 function centerMe(m, z) {
-  if (gpsOff) { gpsOff = false; gpsUpdate(); }
+  if (gpsOff) {
+    gpsOff = false; gpsNeededOnce = true; clearTimeout(gpsOneShot);
+    gpsOneShot = setTimeout(function () { gpsOneShotEnd(); msgToastLocal('Couldn\u2019t find you yet, so GPS is off again. Go outside under open sky and try again.'); }, 45000);
+    centerWanted = { m: m, z: z || 16, once: true }; gpsUpdate(); msgToastLocal('Finding you\u2026 (GPS turns back off after)'); return;
+  }
   if (fix && Date.now() - (fix.t || 0) < 60000) { m.setView([fix.lat, fix.lon], Math.max(m.getZoom(), z || 16)); return; }
   centerWanted = { m: m, z: z || 16 }; if (watchId == null && !gpsPoll) { gpsNeededOnce = true; gpsUpdate(); }
   msgToastLocal('Finding you\u2026');
@@ -3589,6 +3596,7 @@ document.addEventListener('visibilitychange', function () { if (document.visibil
 function hToggleRec() {
   if (!hk.rec) {
     hk.rec = { start: Date.now(), pts: [] }; hSave(); hWakeOn();
+    if (gpsOff) { gpsOff = false; clearTimeout(gpsOneShot); centerWanted = null; } gpsUpdate();   // recording needs GPS
     $('hRecBadge').classList.remove('hidden'); $('hRec').classList.add('on'); $('hRec').textContent = 'Stop recording';
     if (NATIVE) overlay('<h2>Recording your track</h2><p>Recording keeps going with the screen off: lock your phone and put it away. A notification shows while it records.</p><p>Like a dimmer screen while you look at it? <b>Battery saver</b> shows just your next point, distance and time.</p><button class="primary" data-ov="close">Got it</button><button data-ov="saveron">Turn on battery saver</button>');
     else overlay('<h2>Recording your track</h2><p>Keep this app open on screen while you walk: phones stop GPS for web apps when the screen is off, so the screen stays on while recording.</p><p><b>Battery saver</b> switches to a nearly black screen with just your next point, distance and time. It uses much less battery, especially on phones with AMOLED screens. You can switch it on or off any time with the Saver button at the top.</p><button class="primary" data-ov="saveron">Turn on battery saver</button><button data-ov="close">Keep the map</button>');
@@ -3972,11 +3980,39 @@ function rtcClose() { if (RTC) { try { RTC.pc.close(); } catch (e) {} clearTimeo
 function rtcWait(pc) { return new Promise(function (res) { if (pc.iceGatheringState === 'complete') return res(); var t = setTimeout(res, 3000); pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); }); }
 function camUnlock() {   // with camera permission the browser can share the phone's real Wi-Fi address, which makes connecting reliable
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve();
-  return navigator.mediaDevices.getUserMedia({ video: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); }, function () {});
+  return navigator.mediaDevices.getUserMedia({ video: true }).then(function (s) { camOK = true; s.getTracks().forEach(function (t) { t.stop(); }); }, function () { camOK = false; });
+}
+var camOK = null;
+/* what network addresses a connection code offers, in plain words (for working out why phones can't connect) */
+function candSummary(sdp) {
+  var out = [], seen = {};
+  String(sdp || '').split(/\r?\n/).forEach(function (l) {
+    var m = l.match(/^a=candidate:\S+ \d+ (\w+) \d+ (\S+) \d+ typ (\w+)/); if (!m || m[1].toLowerCase() !== 'udp') return;
+    var ip = m[2], k;
+    if (/\.local$/.test(ip)) k = 'hidden address';
+    else if (ip.indexOf(':') >= 0) k = 'IPv6';
+    else if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)) k = ip;
+    else if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip)) k = 'cell network';
+    else k = 'other ' + ip;
+    if (!seen[k]) { seen[k] = 1; out.push(k); }
+  });
+  return out.length ? out.join(', ') : 'no addresses';
+}
+function rtcDetails() {
+  if (!RTC || !RTC.pc) return '';
+  var loc = RTC.pc.localDescription ? candSummary(RTC.pc.localDescription.sdp) : 'none yet', rem = RTC.pc.remoteDescription ? candSummary(RTC.pc.remoteDescription.sdp) : 'not scanned yet';
+  var tips = [];
+  if (/hidden address/.test(loc) && !/192\.|10\.|172\./.test(loc)) tips.push('This phone hid its Wi-Fi address. Allow camera access for Jackrabbit when it asks (that\u2019s what lets it share its address), then try again.');
+  if (!/192\.|10\.|172\./.test(loc) || !/192\.|10\.|172\./.test(rem)) tips.push('One phone has no Wi-Fi address. If it\u2019s the phone making the hotspot, Android doesn\u2019t let apps use the hotspot\u2019s own address: use home Wi-Fi, or a third phone\u2019s hotspot that both phones join.');
+  var a = loc.match(/(192\.168\.\d+|10\.\d+\.\d+)\./), b = rem.match(/(192\.168\.\d+|10\.\d+\.\d+)\./);
+  if (a && b && a[1] !== b[1]) tips.push('The phones are on different networks (' + a[1] + '.x and ' + b[1] + '.x). Put both on the same Wi-Fi.');
+  if (a && b && a[1] === b[1]) tips.push('Both phones are on the same network, so the Wi-Fi may be blocking phones from talking to each other (common on guest networks and some routers). Try a phone hotspot instead.');
+  return '<div class="card" style="text-align:left;max-width:460px;font-size:14px"><b>Connection details</b><br>This phone: ' + esc(loc) + '<br>Other phone: ' + esc(rem) + '<br>Camera allowed: ' + (camOK === null ? 'not asked' : camOK ? 'yes' : 'no') + ' \u00b7 state: ' + esc(RTC.pc.connectionState || RTC.pc.iceConnectionState || '?') + '</div>' +
+    (tips.length ? '<ul style="text-align:left;max-width:460px;font-size:15px;padding-left:20px">' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '');
 }
 function rtcSdp(sdp) { return sdp.split('\r\n').filter(function (l) { return !/^a=candidate:.* tcp /.test(l) && !/^a=(extmap-allow-mixed|msid-semantic)/.test(l); }).join('\r\n'); }   // a shorter QR code
 function rtcMsg(t) { var el = $('rtcMsg'); if (el) el.textContent = t; }
-function rtcFail(why) { rtcClose(); overlay('<h2>Couldn’t connect</h2><p>' + esc(why || 'Make sure both phones are on the same Wi-Fi (or one is connected to the other’s hotspot), then try again.') + '</p><button data-ov="close">OK</button>'); }
+function rtcFail(why) { var det = rtcDetails(); rtcClose(); overlay('<h2>Couldn\u2019t connect</h2><p>' + esc(why || 'Make sure both phones are on the same Wi-Fi (or one is connected to the other\u2019s hotspot), then try again. A hotspot saying \u201cno internet\u201d is fine: the phones don\u2019t need internet.') + '</p>' + det + '<button data-ov="close">OK</button>'); }
 /* the sender: shows the first code, then scans the answer */
 function photoSet(kind) {
   return PHOTOS.filter(function (p) { return p.own && p.ctx && p.ctx.kind === kind && (kind !== 'scav' || (SP && SP.h && p.ctx.sid === SP.h.id)); });
@@ -4016,7 +4052,7 @@ function rtcAnswer(code) {
     return pc.setRemoteDescription({ type: 'offer', sdp: o.s }).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(function () { return rtcWait(pc); }).then(function () {
       overlay('<h2>' + (o.p === 'map' ? 'Send your map to ' : 'Receive photos from ') + esc(o.w || 'a tracker') + '</h2><p>Now <b>' + esc(o.w || 'they') + '</b> scans this code with their phone:</p><div class="qr">' + qrSvg(RTC.url = BASE + '#rta=' + packCode({ k: 'rta', s: rtcSdp(pc.localDescription.sdp) })) + '</div>' +
         '<p id="rtcMsg" class="hint">Waiting for them to scan…</p><button data-ov="rtccancel">Cancel</button>');
-      RTC.timer = setTimeout(function () { if (RTC && RTC.pc.connectionState !== 'connected') rtcMsg('Still waiting… check that both phones are on the same Wi-Fi.'); }, 60000);
+      RTC.timer = setTimeout(function () { if (RTC && RTC.pc.connectionState !== 'connected') { rtcMsg('Still waiting\u2026 check that both phones are on the same Wi-Fi.'); var rm = $('rtcMsg'); if (rm && !$('rtcDet')) rm.insertAdjacentHTML('afterend', '<div id="rtcDet">' + rtcDetails() + '</div>'); } }, 60000);
     });
   }).catch(function () { rtcFail(); });
 }
@@ -5421,7 +5457,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 36, APP_DATE = 'Dec 7, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 37, APP_DATE = 'Dec 7, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {

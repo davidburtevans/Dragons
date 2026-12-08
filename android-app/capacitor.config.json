@@ -2,6 +2,18 @@
   "appId": "com.dragonsdragonsdragons.app",
   "appName": "Jackrabbit",
   "webDir": "www",
-  "server": { "androidScheme": "https" },
-  "android": { "useLegacyBridge": true }
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "useLegacyBridge": true,
+    "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true
+    }
+  }
 }
