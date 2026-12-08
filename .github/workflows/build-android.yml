@@ -31,6 +31,8 @@ jobs:
           sed -i "s#var SITE = '';#var SITE = 'https://$OWNER.github.io/$REPO/';#" www/index.html
           sed -i "s#var APK = '';#var APK = 'https://github.com/$GITHUB_REPOSITORY/releases/latest/download/dragons.apk';#" www/index.html
           echo "APPV=$(node -p "require('../version.json').version")" >> "$GITHUB_ENV"
+          # the same files as a zip, so the installed app can update itself without reinstalling
+          (cd www && zip -qr "$GITHUB_WORKSPACE/web.zip" .)
       - name: Install Capacitor
         run: cd android-app && npm install
       - name: Create the Android project
@@ -39,8 +41,29 @@ jobs:
           npx cap add android
           # camera permission, for scanning QR codes inside the app
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
+          # let the app see the phone's camera app, so "Take a photo" opens the camera instead of the photo library
+          # (newer Android hides other apps unless the app says which ones it needs; some phones, like Moto, enforce this)
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          if 'IMAGE_CAPTURE' not in s:
+              q = ('    <queries>\n'
+                   '        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>\n'
+                   '        <intent><action android:name="android.media.action.VIDEO_CAPTURE" /></intent>\n'
+                   '    </queries>\n')
+              s = s.replace('    <application', q + '    <application', 1) if '    <application' in s else s.replace('<application', q + '<application', 1)
+          open(p, 'w').write(s)
+          print(open(p).read())
+          PY
           # the app's version number comes from version.json (it must go up for updates to install)
           sed -i "s/versionCode 1$/versionCode ${APPV}/; s/versionName \"1.0\"/versionName \"${APPV}\"/" android/app/build.gradle
+          # sign every build with the same key (in this folder), so a new version installs over the old one
+          python3 - <<'PY'
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          s = s.replace('android {', 'android {\n    signingConfigs {\n        debug {\n            storeFile file("../../signing.keystore")\n            storePassword "android"\n            keyAlias "androiddebugkey"\n            keyPassword "android"\n        }\n    }', 1)
+          open(p, 'w').write(s)
+          PY
       - name: App icon
         continue-on-error: true
         run: |
@@ -65,7 +88,6 @@ jobs:
             echo "Fixed the icon background"
           fi
           npx cap sync android
-          mkdir -p ~/.android && cp signing.keystore ~/.android/debug.keystore
           cd android && chmod +x gradlew
           # build; if it fails, put Gradle's explanation at the top of the run's summary page
           if ! ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
@@ -85,5 +107,7 @@ jobs:
           tag_name: app-v${{ env.APPV }}
           name: Jackrabbit app, version ${{ env.APPV }}
           body: Download dragons.apk on your Android phone, open it, and tap Install.
-          files: dragons.apk
+          files: |
+            dragons.apk
+            web.zip
           make_latest: true
