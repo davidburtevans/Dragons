@@ -1,0 +1,99 @@
+# Builds the Android app whenever version.json (or the app folder) changes, and publishes it as a download.
+name: Build Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['version.json', 'android-app/**', '.github/workflows/build-android.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Copy the website into the app
+        run: |
+          cd android-app
+          mkdir -p www
+          cp ../index.html ../manifest.json ../version.json ../icon-192.png ../icon-512.png www/
+          cp -r ../lib www/
+          if [ -d ../art ]; then cp -r ../art www/; fi
+          OWNER=$(echo "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
+          REPO="${GITHUB_REPOSITORY#*/}"
+          sed -i "s#var SITE = '';#var SITE = 'https://$OWNER.github.io/$REPO/';#" www/index.html
+          sed -i "s#var APK = '';#var APK = 'https://github.com/$GITHUB_REPOSITORY/releases/latest/download/dragons.apk';#" www/index.html
+          echo "APPV=$(node -p "require('../version.json').version")" >> "$GITHUB_ENV"
+          # the same files as a zip, so the installed app can update itself without reinstalling
+          (cd www && zip -qr "$GITHUB_WORKSPACE/web.zip" .)
+      - name: Install Capacitor
+        run: cd android-app && npm install
+      - name: Create the Android project
+        run: |
+          cd android-app
+          npx cap add android
+          # camera permission, for scanning QR codes inside the app
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
+          # the app's version number comes from version.json (it must go up for updates to install)
+          sed -i "s/versionCode 1$/versionCode ${APPV}/; s/versionName \"1.0\"/versionName \"${APPV}\"/" android/app/build.gradle
+          # sign every build with the same key (in this folder), so a new version installs over the old one
+          python3 - <<'PY'
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          s = s.replace('android {', 'android {\n    signingConfigs {\n        debug {\n            storeFile file("../../signing.keystore")\n            storePassword "android"\n            keyAlias "androiddebugkey"\n            keyPassword "android"\n        }\n    }', 1)
+          open(p, 'w').write(s)
+          PY
+      - name: App icon
+        continue-on-error: true
+        run: |
+          cd android-app
+          mkdir -p assets
+          cp ../icon-512.png assets/icon-only.png
+          cp ../icon-512.png assets/icon-foreground.png
+          # a plain cream background layer for Android's adaptive icon
+          convert -size 1024x1024 xc:'#efe3c4' assets/icon-background.png || python3 -c "import zlib,struct;w=h=64;raw=b''.join(b'\\x00'+b'\\xef\\xe3\\xc4'*w for _ in range(h));c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));open('assets/icon-background.png','wb').write(b'\\x89PNG\\r\\n\\x1a\\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',zlib.compress(raw))+c(b'IEND',b''))"
+          npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#efe3c4' --splashBackgroundColor '#efe3c4'
+      - name: Sync and build
+        shell: bash
+        run: |
+          set -o pipefail
+          cd android-app
+          # safety net: if the icon step left the round icon pointing at a background picture that doesn't exist, use a plain color instead
+          RES=android/app/src/main/res
+          if ls $RES/mipmap-anydpi-v26/*.xml >/dev/null 2>&1 && ! ls $RES/mipmap-*/ic_launcher_background.* >/dev/null 2>&1; then
+            mkdir -p $RES/values
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_bg_color">#EFE3C4</color>\n</resources>\n' > $RES/values/ic_launcher_bg_color.xml
+            sed -i 's#@mipmap/ic_launcher_background#@color/ic_launcher_bg_color#g' $RES/mipmap-anydpi-v26/*.xml
+            echo "Fixed the icon background"
+          fi
+          npx cap sync android
+                    cd android && chmod +x gradlew
+          # build; if it fails, put Gradle's explanation at the top of the run's summary page
+          if ! ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+            { echo '## Android build failed'; echo '```'; grep -E -B 2 -A 12 'What went wrong|: error:|^e: |FAILED$' "$RUNNER_TEMP/gradle.log" | grep -v '^\s*at ' | head -120; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo '================ WHY IT FAILED ================'
+            grep -E -A 12 'What went wrong|: error:|^e: ' "$RUNNER_TEMP/gradle.log" | grep -v '^\s*at ' | head -80
+            grep -E -m 6 'What went wrong|: error:|^e: ' -A 2 "$RUNNER_TEMP/gradle.log" | sed 's/^/::error::/' || true
+            exit 1
+          fi
+          APKFILE=$(find app/build/outputs/apk -name '*.apk' | head -1)
+          if [ -z "$APKFILE" ]; then echo '::error::The build finished but no .apk file was found.'; find app/build/outputs -maxdepth 4; exit 1; fi
+          echo "Built $APKFILE"
+          cp "$APKFILE" "$GITHUB_WORKSPACE/dragons.apk"
+      - name: Publish the download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ env.APPV }}
+          name: Jackrabbit app, version ${{ env.APPV }}
+          body: Download dragons.apk on your Android phone, open it, and tap Install.
+          files: |
+            dragons.apk
+            web.zip
+          make_latest: true

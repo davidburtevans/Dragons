@@ -865,6 +865,9 @@ var NATIVE = !!(window.capacitorExports && capacitorExports.Capacitor && capacit
 var SITE = '';   // the GitHub Pages address, filled in when the Android app is built
 var APK = '';    // where the newest Android app download lives, filled in when the Android app is built
 function nplug(n) { return NATIVE ? capacitorExports.registerPlugin(n) : null; }
+var NUpd = nplug('CapacitorUpdater');
+var APP_NATIVE = 36;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
+if (NUpd) try { NUpd.notifyAppReady().catch(function () {}); } catch (e) {}
 var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share');
 var BASE = NATIVE && SITE ? SITE : location.origin + location.pathname;   // QR codes and links always point at the real website
 
@@ -5418,7 +5421,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 35, APP_DATE = 'Dec 7, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 36, APP_DATE = 'Dec 7, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
@@ -5446,9 +5449,27 @@ function checkUpdate(byHand) {
   if (byHand) showVersion('checking…');
   return fetch((NATIVE && SITE ? SITE : '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
     if (!v || !v.version) { if (byHand) showVersion('couldn’t check right now'); return; }
-    if (+v.version > APP_VERSION) { showVersion('', v.version); if (byHand) startUpdate(v.version); }
+    if (+v.version > APP_VERSION) {
+      if (NATIVE && NUpd && !(+v.native > APP_NATIVE)) { liveUpdate(+v.version, byHand); return; }   // just new app files: the app updates itself
+      showVersion('', v.version); if (byHand) startUpdate(v.version);
+    }
     else if (byHand) showVersion('up to date ✓');
   }).catch(function () { if (byHand) showVersion('no internet, so it can’t check'); });
+}
+/* The Android app updates its own files (like the website does) unless the app itself changed */
+var liveBusy = false;
+function liveUpdate(ver, byHand) {
+  if (liveBusy) return; liveBusy = true;
+  var url = APK.replace('latest/download/dragons.apk', 'download/app-v' + ver + '/web.zip');
+  if (byHand) showVersion('downloading version ' + ver + '\u2026');
+  NUpd.download({ url: url, version: String(ver) }).then(function (b) {
+    var busy = (game && game.active) || (hk && hk.rec) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done);
+    if (busy && !byHand) { showVersion('version ' + ver + ' is ready: it starts next time you open the app'); return NUpd.next({ id: b.id }); }
+    showVersion('updating\u2026'); return NUpd.set({ id: b.id });
+  }).catch(function () {
+    liveBusy = false;
+    if (byHand) showVersion('version ' + ver + ' isn\u2019t ready to download yet (it takes about 10 minutes after an update). Try again soon.');
+  });
 }
 function startUpdate(ver) {
   if (typeof dsOn === 'function' && dsOn() && !startUpdate.ds) { dataOK('Update the app to version ' + (ver || 'new'), (NATIVE ? 8 : 1.5) * 1048576, function () { startUpdate.ds = 1; startUpdate(ver); }); return; }
@@ -5473,6 +5494,7 @@ document.addEventListener('click', function (e) {
   if (u === 'check') checkUpdate(true); else startUpdate();
 });
 showVersion();
+if (NATIVE) setTimeout(function () { if (navigator.onLine !== false && !(SET.ds && SET.ds.on && SET.ds.upd)) checkUpdate(false); }, 5000);   // the app looks for updates when it opens
 if (!NATIVE && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   var hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(function () {});
