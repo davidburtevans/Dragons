@@ -48,12 +48,22 @@ jobs:
           mkdir -p assets
           cp ../icon-512.png assets/icon-only.png
           cp ../icon-512.png assets/icon-foreground.png
+          # a plain cream background layer for Android's adaptive icon
+          convert -size 1024x1024 xc:'#efe3c4' assets/icon-background.png || python3 -c "import zlib,struct;w=h=64;raw=b''.join(b'\\x00'+b'\\xef\\xe3\\xc4'*w for _ in range(h));c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));open('assets/icon-background.png','wb').write(b'\\x89PNG\\r\\n\\x1a\\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',zlib.compress(raw))+c(b'IEND',b''))"
           npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#efe3c4' --splashBackgroundColor '#efe3c4'
       - name: Sync and build
         shell: bash
         run: |
           set -o pipefail
           cd android-app
+          # safety net: if the icon step left the round icon pointing at a background picture that doesn't exist, use a plain color instead
+          RES=android/app/src/main/res
+          if ls $RES/mipmap-anydpi-v26/*.xml >/dev/null 2>&1 && ! ls $RES/mipmap-*/ic_launcher_background.* >/dev/null 2>&1; then
+            mkdir -p $RES/values
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_bg_color">#EFE3C4</color>\n</resources>\n' > $RES/values/ic_launcher_bg_color.xml
+            sed -i 's#@mipmap/ic_launcher_background#@color/ic_launcher_bg_color#g' $RES/mipmap-anydpi-v26/*.xml
+            echo "Fixed the icon background"
+          fi
           npx cap sync android
           mkdir -p ~/.android && cp signing.keystore ~/.android/debug.keystore
           cd android && chmod +x gradlew
