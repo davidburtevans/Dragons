@@ -1,6 +1,6 @@
 {
   "name": "Dragon Lair",
-  "version": "1.8",
+  "version": "2.0",
   "new_install_prompt_erase": true,
   "builds": [
     { "chipFamily": "ESP32", "parts": [ { "path": "DragonLair-merged.bin", "offset": 0 } ] }
