@@ -32,12 +32,13 @@
    through them until the picture looks right (see pickScreen). */
 struct ScrOpt { uint8_t chip, rot; bool inv, rgb; };   // chip: 0 = ILI9341, 1 = ILI9342 (made wide), 2 = ST7789
 const ScrOpt SCR[] = {
-  {1,6,false,true},  {1,4,false,true},  {1,0,false,true},  {1,2,false,true},
-  {1,6,false,false}, {1,4,false,false}, {1,0,false,false}, {1,2,false,false},
+  {1,2,true,true},   {1,2,true,false},  {1,2,false,true},  {1,2,false,false},   // this board (choice 4 of 1.7 was the right way round, but dark)
+  {1,6,true,true},   {1,0,true,true},   {1,4,true,true},
+  {1,6,false,true},  {1,0,false,true},  {1,4,false,true},
   {0,1,false,false}, {0,3,false,false}, {0,5,false,false}, {0,7,false,false},
-  {2,1,true,false},  {2,3,true,false},  {2,5,true,false},  {2,7,true,false} };
+  {2,1,true,false},  {2,3,true,false} };
 const int NSCR = sizeof(SCR) / sizeof(SCR[0]);
-#define LAIR_VERSION "1.7"
+#define LAIR_VERSION "1.8"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _p41; lgfx::Panel_ILI9342 _p42; lgfx::Panel_ST7789 _p89; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
 public:
@@ -830,13 +831,13 @@ void pickScreen() {
     unsigned long t = millis();
     while (millis() - t < 1000) {
       if (touchRaw(rx, ry) || digitalRead(0) == LOW) {   // a tap, or the BOOT button on the back   // try the next combination (restarting is the cleanest way to switch screen chips)
-        prefs.putInt("scr2", (scrOpt + 1) % NSCR); prefs.putBool("scrOK2", false);
+        prefs.putInt("scr3", (scrOpt + 1) % NSCR); prefs.putBool("scrOK3", false);
         lcd.fillScreen(PAPER); waitRelease(); while (digitalRead(0) == LOW) delay(10); delay(100); ESP.restart();
       }
       delay(20);
     }
   }
-  prefs.putBool("scrOK2", true);
+  prefs.putBool("scrOK3", true);
   prefs.putBool("calOK", false);   // the touch needs setting up again to match
 }
 
@@ -847,7 +848,7 @@ void setup() {
   pinMode(T_CLK, OUTPUT); pinMode(T_MOSI, OUTPUT); pinMode(T_CS, OUTPUT); pinMode(T_MISO, INPUT); pinMode(T_IRQ, INPUT);
   digitalWrite(T_CS, HIGH); digitalWrite(T_CLK, LOW); pinMode(0, INPUT_PULLUP);
   prefs.begin("lair", false);
-  scrOpt = constrain(prefs.getInt("scr2", 0), 0, NSCR - 1);
+  scrOpt = constrain(prefs.getInt("scr3", 0), 0, NSCR - 1);
   lcd.setup(SCR[scrOpt]); lcd.init(); lcd.setRotation(SCR[scrOpt].rot); lcd.setBrightness(200);
   PAPER = lcd.color565(239, 227, 196); PAPER2 = lcd.color565(246, 238, 219); INK = lcd.color565(43, 33, 24); RUBRIC = lcd.color565(142, 43, 28);
   QUEST = lcd.color565(91, 58, 122); MUTED = lcd.color565(94, 78, 59); GOOD = lcd.color565(61, 107, 58); GOLD = lcd.color565(154, 116, 23);
@@ -856,7 +857,7 @@ void setup() {
   lcd.setTextDatum(top_left);
 
   // first start (or a finger held on the screen while it starts): make sure the picture is the right way round
-  { int rx, ry; if (!prefs.getBool("scrOK2", false) || touchRaw(rx, ry) || digitalRead(0) == LOW) pickScreen(); }
+  { int rx, ry; if (!prefs.getBool("scrOK3", false) || touchRaw(rx, ry) || digitalRead(0) == LOW) pickScreen(); }
   tzString = prefs.getString("tz", tzString);
   setenv("TZ", tzString.c_str(), 1); tzset();
   if (prefs.getBool("calOK", false)) { cal.swap = prefs.getBool("cSwap", false); cal.x0 = prefs.getInt("cx0", 200); cal.x1 = prefs.getInt("cx1", 3700); cal.y0 = prefs.getInt("cy0", 240); cal.y1 = prefs.getInt("cy1", 3800); }
