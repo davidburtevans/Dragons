@@ -1,8 +1,28 @@
 {
   "name": "Dragon Lair",
-  "version": "2.0",
+  "version": "2.1",
   "new_install_prompt_erase": true,
   "builds": [
-    { "chipFamily": "ESP32", "parts": [ { "path": "DragonLair-merged.bin", "offset": 0 } ] }
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "DragonLair-bootloader.bin",
+          "offset": 4096
+        },
+        {
+          "path": "DragonLair-partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "DragonLair-boot.bin",
+          "offset": 57344
+        },
+        {
+          "path": "DragonLair-app.bin",
+          "offset": 65536
+        }
+      ]
+    }
   ]
 }
