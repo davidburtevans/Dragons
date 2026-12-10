@@ -26,20 +26,30 @@
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
 
-/* ---------------- display ---------------- */
+/* ---------------- display ----------------
+   These boards come with a few different screen chips, mounted different ways round.
+   The lair keeps a list of the known combinations, and on first start lets you tap
+   through them until the picture looks right (see pickScreen). */
+struct ScrOpt { uint8_t chip, rot; bool inv; };   // chip: 0 = ILI9341, 1 = ILI9342, 2 = ST7789
+const ScrOpt SCR[] = {
+  {0,1,false}, {1,0,false}, {1,2,false}, {0,3,false}, {0,5,false}, {0,7,false}, {1,4,false}, {1,6,false},
+  {2,1,true},  {2,3,true},  {2,5,true},  {2,7,true},  {1,0,true},  {1,2,true},  {0,1,true},  {0,3,true} };
+const int NSCR = sizeof(SCR) / sizeof(SCR[0]);
 class LGFX : public lgfx::LGFX_Device {
-  lgfx::Panel_ILI9341 _panel; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
+  lgfx::Panel_ILI9341 _p41; lgfx::Panel_ILI9342 _p42; lgfx::Panel_ST7789 _p89; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
 public:
-  LGFX() {
+  void setup(const ScrOpt &o) {
     { auto c = _bus.config(); c.spi_host = HSPI_HOST; c.spi_mode = 0; c.freq_write = 40000000; c.freq_read = 16000000;
-      c.pin_sclk = 14; c.pin_mosi = 13; c.pin_miso = 12; c.pin_dc = 2; _bus.config(c); _panel.setBus(&_bus); }
-    { auto c = _panel.config(); c.pin_cs = 15; c.pin_rst = -1; c.pin_busy = -1; c.panel_width = 240; c.panel_height = 320;
-      c.readable = true; c.bus_shared = false; _panel.config(c); }
-    { auto c = _light.config(); c.pin_bl = 21; c.invert = false; c.freq = 44100; c.pwm_channel = 7; _light.config(c); _panel.setLight(&_light); }
-    setPanel(&_panel);
+      c.pin_sclk = 14; c.pin_mosi = 13; c.pin_miso = 12; c.pin_dc = 2; _bus.config(c); }
+    lgfx::Panel_Device *pn = o.chip == 1 ? (lgfx::Panel_Device *)&_p42 : o.chip == 2 ? (lgfx::Panel_Device *)&_p89 : (lgfx::Panel_Device *)&_p41;
+    pn->setBus(&_bus);
+    { auto c = pn->config(); c.pin_cs = 15; c.pin_rst = -1; c.pin_busy = -1; c.readable = true; c.bus_shared = false; c.invert = o.inv; pn->config(c); }
+    { auto c = _light.config(); c.pin_bl = 21; c.invert = false; c.freq = 44100; c.pwm_channel = 7; _light.config(c); pn->setLight(&_light); }
+    setPanel(pn);
   }
 };
 LGFX lcd;
+int scrOpt = 0;
 const int W = 320, H = 240;
 uint16_t PAPER, PAPER2, INK, RUBRIC, QUEST, MUTED, GOOD, GOLD;
 
@@ -797,20 +807,53 @@ void setupWeb() {
   server.begin();
 }
 
+/* ============================================================ screen picker */
+void pickScreen() {
+  int rx, ry;
+  waitRelease();
+  for (int left = 10; left > 0; left--) {
+    lcd.fillScreen(PAPER); lcd.drawRect(4, 4, W - 8, H - 8, INK);
+    // an arrow pointing up and words: easy to see if it's sideways, upside down or mirrored
+    lcd.fillTriangle(W / 2, 14, W / 2 - 16, 40, W / 2 + 16, 40, RUBRIC); lcd.fillRect(W / 2 - 5, 40, 10, 22, RUBRIC);
+    lcd.setTextColor(INK); lcd.setTextDatum(middle_center);
+    lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.drawString("Dragon Lair", W / 2, 84);
+    lcd.setFont(&fonts::FreeSerif9pt7b);
+    lcd.drawString("Is this the right way round,", W / 2, 116);
+    lcd.drawString("arrow up, words not mirrored?", W / 2, 136);
+    lcd.drawString("No: tap the screen to try the next way.", W / 2, 166);
+    lcd.drawString("Yes: don't touch it. Keeping it in " + String(left), W / 2, 190);
+    lcd.setTextColor(MUTED); lcd.drawString("Screen choice " + String(scrOpt + 1) + " of " + String(NSCR), W / 2, 216);
+    lcd.setTextDatum(top_left);
+    unsigned long t = millis();
+    while (millis() - t < 1000) {
+      if (touchRaw(rx, ry)) {   // try the next combination (restarting is the cleanest way to switch screen chips)
+        prefs.putInt("scr", (scrOpt + 1) % NSCR); prefs.putBool("scrOK", false);
+        lcd.fillScreen(PAPER); waitRelease(); ESP.restart();
+      }
+      delay(20);
+    }
+  }
+  prefs.putBool("scrOK", true);
+  prefs.putBool("calOK", false);   // the touch needs setting up again to match
+}
+
 /* ============================================================ setup & loop */
 void setup() {
   Serial.begin(115200);
   pinMode(4, OUTPUT); pinMode(16, OUTPUT); pinMode(17, OUTPUT); ledOff();
   pinMode(T_CLK, OUTPUT); pinMode(T_MOSI, OUTPUT); pinMode(T_CS, OUTPUT); pinMode(T_MISO, INPUT); pinMode(T_IRQ, INPUT);
   digitalWrite(T_CS, HIGH); digitalWrite(T_CLK, LOW);
-  lcd.init(); lcd.setRotation(1); lcd.setBrightness(200);
+  prefs.begin("lair", false);
+  scrOpt = constrain(prefs.getInt("scr", 0), 0, NSCR - 1);
+  lcd.setup(SCR[scrOpt]); lcd.init(); lcd.setRotation(SCR[scrOpt].rot); lcd.setBrightness(200);
   PAPER = lcd.color565(239, 227, 196); PAPER2 = lcd.color565(246, 238, 219); INK = lcd.color565(43, 33, 24); RUBRIC = lcd.color565(142, 43, 28);
   QUEST = lcd.color565(91, 58, 122); MUTED = lcd.color565(94, 78, 59); GOOD = lcd.color565(61, 107, 58); GOLD = lcd.color565(154, 116, 23);
   frame(); lcd.setTextColor(INK); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextDatum(middle_center);
   lcd.drawString("The Dragon Lair", W / 2, H / 2 - 12); lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.drawString("waking up...", W / 2, H / 2 + 16);
   lcd.setTextDatum(top_left);
 
-  prefs.begin("lair", false);
+  // first start (or a finger held on the screen while it starts): make sure the picture is the right way round
+  { int rx, ry; if (!prefs.getBool("scrOK", false) || touchRaw(rx, ry)) pickScreen(); }
   tzString = prefs.getString("tz", tzString);
   setenv("TZ", tzString.c_str(), 1); tzset();
   if (prefs.getBool("calOK", false)) { cal.swap = prefs.getBool("cSwap", false); cal.x0 = prefs.getInt("cx0", 200); cal.x1 = prefs.getInt("cx1", 3700); cal.y0 = prefs.getInt("cy0", 240); cal.y1 = prefs.getInt("cy1", 3800); }
