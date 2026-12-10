@@ -4,7 +4,9 @@
 
    - Shows each kid's captured dragons (picture + info + About text)
    - Receives dragons from the phone app over home Wi-Fi
-   - Text-based dragon care: feed, play, rest, train, explore, pet
+   - One dragon at a time is out of its den: its picture, bars and actions on one screen
+   - Teaching (math, spelling, new words, Spanish, kindness) with grown-up-set levels
+   - Games: bounce, number gates, fly, garden
      Dragons never die. They level up, learn powers, find eggs and
      have babies. Any dragon can be reset to how it was when caught.
 
@@ -25,6 +27,7 @@
 #include <ArduinoJson.h>
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
+#include "content.h"   // word lists and pictures for lessons and games
 
 /* ---------------- display ----------------
    These boards come with a few different screen chips, mounted different ways round.
@@ -38,7 +41,7 @@ const ScrOpt SCR[] = {
   {0,1,false,false}, {0,3,false,false}, {0,5,false,false}, {0,7,false,false},
   {2,1,true,false},  {2,3,true,false} };
 const int NSCR = sizeof(SCR) / sizeof(SCR[0]);
-#define LAIR_VERSION "1.8"
+#define LAIR_VERSION "2.0"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _p41; lgfx::Panel_ILI9342 _p42; lgfx::Panel_ST7789 _p89; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
 public:
@@ -109,7 +112,7 @@ const int NEXPLORE = 12;
 struct Parsed { int type = -1, body = -1, sec = -1, size = -1, pers = -1; bool img = false; };
 
 /* ---------------- UI state ---------------- */
-enum Screen { S_HOME, S_GALLERY, S_INFO, S_CARE, S_SETTINGS, S_CAL, S_PIN, S_PINOFFER };
+enum Screen { S_HOME, S_BASE, S_GALLERY, S_INFO, S_SETTINGS, S_CAL, S_PIN, S_PINOFFER, S_TEACH, S_LESSON, S_RESULT, S_GAMES, S_GATES, S_GARDEN, S_PARENT, S_PARENTKID };
 Screen screen = S_HOME;
 int homePage = 0, curP = 0, curD = 0, infoScroll = 0;
 std::vector<String> careMsg;
@@ -120,14 +123,17 @@ bool touching = false;
 int unlockedP = -1;                  // which kid's profile is unlocked right now
 int pinStep = 0;                     // 0 = enter code, 1 = choose a new code, 2 = type it again
 String pinEntry = "", pinFirst = "", pinNote = "";
+int pinFor = 0;                      // 0 = a kid's code, 1 = the grown-up code
+Screen afterPin = S_BASE, infoFrom = S_BASE;
+bool parentOK = false; int parentP = 0;
 
 /* ---------------- forward declarations ---------------- */
-void drawHome(); void drawGallery(); void drawInfo(); void drawCare(); void drawSettings(); void runCalibration();
+void drawHome(); void drawGallery(); void drawInfo(); void drawBase(); void drawSettings(); void runCalibration(); void say(const String &s);
 void redraw(); void handleTap(int x, int y); void saveLair(); void loadLair();
 Parsed parseCode(const String &code); JsonObject curDragon(); JsonArray players();
 void updatePet(JsonObject d); String moodOf(JsonObject d); void doAction(int a); void resetDragon(JsonObject d);
 void checkEggs(JsonObject d, JsonArray list); void setupWeb(); time_t nowSec(); bool isNight();
-void setMoodLed(JsonObject d); void ledOff(); void drawPin(); void drawPinOffer(); void openCare();
+void setMoodLed(JsonObject d); void ledOff(); void drawPin(); void drawPinOffer();
 
 /* ============================================================ helpers */
 time_t nowSec() {
@@ -260,11 +266,59 @@ JsonObject newDragon(JsonArray list, const String &code, const String &name) {
 String imgPath(JsonObject d) { int src = d["imgOf"] | (int)d["id"]; return "/img/" + String(src) + ".jpg"; }
 bool hasImage(JsonObject d) { return (d["img"] | false) && store->exists(imgPath(d)); }
 
+/* ============================================================ kids, the active dragon */
+JsonObject curPlayer() { JsonArray ps = players(); return curP < (int)ps.size() ? ps[curP].as<JsonObject>() : JsonObject(); }
+JsonArray kidDragons() { JsonObject p = curPlayer(); return p.isNull() ? JsonArray() : p["d"].as<JsonArray>(); }
+/* Only one dragon at a time is out of its den: the active one. The others rest, and their bars don't change. */
+int activeIdx() {
+  JsonObject p = curPlayer(); if (p.isNull()) return -1;
+  JsonArray ds = p["d"].as<JsonArray>(); if (!ds.size()) return -1;
+  int act = p["act"] | 0;
+  for (size_t i = 0; i < ds.size(); i++) if ((int)ds[i]["id"] == act) return i;
+  p["act"] = (int)ds[0]["id"]; ds[0]["last"] = (long)nowSec(); lairDirty = true; return 0;
+}
+JsonObject activeDragon() { int i = activeIdx(); return i < 0 ? JsonObject() : kidDragons()[i].as<JsonObject>(); }
+void setActive(int idx) {
+  JsonArray ds = kidDragons(); if (idx < 0 || idx >= (int)ds.size()) return;
+  JsonObject old = activeDragon(); if (!old.isNull()) updatePet(old);       // bring the old one up to date, then it rests
+  JsonObject d = ds[idx]; curPlayer()["act"] = (int)d["id"]; d["last"] = (long)nowSec(); lairDirty = true;
+  careMsg.clear(); say(d["n"].as<String>() + " comes out of its den, ready to go!");
+}
+const int NSUBJ = 5;
+const char *SUBJ_NAMES[] = { "Math", "Spelling", "New words", "Spanish", "Kindness" };
+const int SUBJ_PIC[] = { P_1234, P_abc, P_book, P_flagmes, P_heart };
+int subjLevel(JsonObject p, int s) { JsonArray a = p["lvl"].as<JsonArray>(); return (a.isNull() || (int)a.size() <= s) ? 1 : (int)a[s]; }
+void setSubjLevel(JsonObject p, int s, int v) {
+  JsonArray a = p["lvl"].as<JsonArray>();
+  if (a.isNull() || a.size() < NSUBJ) { a = p["lvl"].to<JsonArray>(); for (int i = 0; i < NSUBJ; i++) a.add(1); }
+  a[s] = v; lairDirty = true;
+}
+int subjStep(JsonObject p, int s) { JsonArray a = p["st"].as<JsonArray>(); return (a.isNull() || (int)a.size() <= s) ? 0 : (int)a[s]; }
+void setSubjStep(JsonObject p, int s, int v) {
+  JsonArray a = p["st"].as<JsonArray>();
+  if (a.isNull() || a.size() < NSUBJ) { a = p["st"].to<JsonArray>(); for (int i = 0; i < NSUBJ; i++) a.add(0); }
+  a[s] = constrain(v, 0, 4); lairDirty = true;
+}
+long dayNum() {   // days, counted by the local calendar
+  time_t t = nowSec(); struct tm lt, gt; localtime_r(&t, &lt); gmtime_r(&t, &gt); gt.tm_isdst = lt.tm_isdst;
+  long off = (long)(mktime(&lt) - mktime(&gt)); return (long)((t + off) / 86400);
+}
+
+/* ============================================================ pictures */
+void drawPic(int i, int x, int y, float sc = 1.0f) { if (i >= 0 && i < N_PICS) lcd.drawPng(PICS[i].d, PICS[i].n, x, y, 0, 0, 0, 0, sc, sc); }
+void fadeBox(int x, int y, int w, int h) {   // a light screen of paper over something, so it looks faded
+  lcd.startWrite();
+  for (int yy = y; yy < y + h; yy++) for (int xx = x + (yy & 1); xx < x + w; xx += 2) lcd.writePixel(xx, yy, PAPER);
+  lcd.endWrite();
+}
+String fit(String s, int maxW) { if (lcd.textWidth(s) <= maxW) return s; while (s.length() > 1 && lcd.textWidth(s + "..") > maxW) s.remove(s.length() - 1); return s + ".."; }
+void centerText(const String &s, int x, int y) { lcd.setTextDatum(top_center); lcd.drawString(s, x, y); lcd.setTextDatum(top_left); }
+
 /* ============================================================ pet care */
 void clampStats(JsonObject d) {
   d["f"] = constrain((int)d["f"], 5, 100); d["hp"] = constrain((int)d["hp"], 5, 100); d["e"] = constrain((int)d["e"], 5, 100);
 }
-/* Time passing: dragons get hungry and lonely slowly, and rest on their own. They never drop below 5, so they can't die. */
+/* Time passing, for the active dragon only: it gets hungry and lonely slowly, and rests on its own. Never below 5. */
 void updatePet(JsonObject d) {
   time_t now = nowSec(); long last = d["last"] | (long)now;
   float h = (now - last) / 3600.0; if (h < 0.05) return; if (h > 168) h = 168;
@@ -297,50 +351,57 @@ void gainXp(JsonObject d, int amount) {
       d["pw"].as<JsonArray>().add(pw);
       say("New power: " + String(pw) + "!");
     }
-    // babies grow up as they level: small -> medium at 4 -> large at 7
-    if ((d["par"] | 0) && p.size >= 0 && ((l == 4 && p.size == 0) || (l == 7 && p.size == 1))) {
+    if ((d["par"] | 0) && p.size >= 0 && ((l == 4 && p.size == 0) || (l == 7 && p.size == 1))) {   // babies grow up
       d["c"] = makeCode(p.type, p.body, p.sec, p.size + 1, p.pers);
       say(nm + " has grown! It is now " + String(SIZE_NAMES[p.size + 1]) + ".");
     }
   }
   d["x"] = x; d["l"] = l;
 }
-/* Actions: 0 Feed, 1 Play, 2 Rest, 3 Train, 4 Explore, 5 Pet */
+/* Games give a little bond, at most 20 a day per dragon. Teaching gives the most. */
+int gameXp(JsonObject d, int want) {
+  long today = dayNum(); JsonArray g = d["gx"].as<JsonArray>();
+  int used = (!g.isNull() && g.size() == 2 && (long)g[0] == today) ? (int)g[1] : 0;
+  int give = constrain(want, 0, 20 - used);
+  g = d["gx"].to<JsonArray>(); g.add(today); g.add(used + give);
+  if (give) gainXp(d, give);
+  return give;
+}
+bool tooTired(JsonObject d, const char *what) {
+  String nm = d["n"].as<String>();
+  if (isNight()) { say(nm + " is fast asleep. Let it rest until morning."); return true; }
+  if ((int)d["e"] < 15) { say(nm + " is too tired to " + what + ". Let it rest first."); return true; }
+  return false;
+}
+/* Actions on the main screen: 0 Feed, 1 Pet, 2 Rest, 3 Explore */
 void doAction(int a) {
-  JsonObject d = curDragon(); if (d.isNull()) return;
+  JsonObject d = activeDragon(); if (d.isNull()) return;
   updatePet(d); careMsg.clear();
   Parsed p = parseCode(d["c"].as<String>());
   String nm = d["n"].as<String>();
   const TypeInfo &T = TYPES[p.type < 0 ? 0 : p.type];
-  int fav[] = { 2, 1, 3, 4 };                                    // calm loves Rest, playful Play, aggressive Train, curious Explore
-  bool loves = p.pers >= 0 && fav[p.pers] == a;
-  float mult = loves ? 1.5 : 1.0;
+  bool calm = p.pers == 0, curious = p.pers == 3;
   int f = d["f"], hp = d["hp"], e = d["e"];
-  bool night = isNight();
-  if (night && (a == 1 || a == 3 || a == 4)) { say(nm + " is fast asleep. Let it rest until morning."); return; }
   switch (a) {
     case 0:
       if (f >= 95) { say(nm + " sniffs the food and turns away. It is completely full!"); break; }
-      d["f"] = f + 30; d["hp"] = hp + 5; gainXp(d, 5);
+      d["f"] = f + 30; d["hp"] = hp + 5; gainXp(d, 3);
       say(nm + " gobbles up " + T.food + ".");
       break;
     case 1:
-      if (e < 20) { say(nm + " is too tired to play. Try letting it rest."); break; }
-      d["hp"] = hp + (int)(20 * mult); d["e"] = e - 15; d["f"] = f - 5; gainXp(d, (int)(10 * mult));
-      say(p.pers == 1 ? nm + " bounces around in circles, tail wagging. Playing is its favorite thing!" : nm + " plays a game of chase with you.");
+      d["hp"] = hp + 10; gainXp(d, hp < 100 ? 2 : 1);
+      if (p.pers == 0) say(nm + " leans against you and rumbles softly.");
+      else if (p.pers == 1) say(nm + " rolls over for a belly scratch.");
+      else if (p.pers == 2) say(nm + " grumbles... then lets you scratch behind its horns.");
+      else say(nm + " sniffs your hands curiously, then nuzzles you.");
       break;
     case 2:
-      d["e"] = e + 35; d["hp"] = hp + (loves ? 10 : 0); gainXp(d, (int)(3 * mult));
-      say(nm + " " + T.home + " and takes a long nap." + (loves ? " It looks wonderfully peaceful." : ""));
+      d["e"] = e + 35; d["hp"] = hp + (calm ? 10 : 0); gainXp(d, 2);
+      say(nm + " " + T.home + " and takes a long nap." + (calm ? " It looks wonderfully peaceful." : ""));
       break;
-    case 3:
-      if (e < 20) { say(nm + " is too worn out to train. Let it rest first."); break; }
-      d["e"] = e - 20; d["f"] = f - 10; d["hp"] = hp + (loves ? 15 : 3); gainXp(d, (int)(20 * mult));
-      say(p.pers == 2 ? nm + " trains fiercely, snapping and roaring. It loves a challenge!" : nm + " practices flying, pouncing and roaring.");
-      break;
-    case 4: {
-      if (e < 15) { say(nm + " is too sleepy to go exploring."); break; }
-      d["e"] = e - 15; d["f"] = f - 5; d["hp"] = hp + (loves ? 15 : 5); gainXp(d, (int)(15 * mult));
+    case 3: {
+      if (tooTired(d, "go exploring")) break;
+      d["e"] = e - 15; d["f"] = f - 5; d["hp"] = hp + (curious ? 15 : 5); gainXp(d, curious ? 8 : 5);
       say(nm + " " + EXPLORE[random(NEXPLORE)]);
       int kids = d["kids"] | 0;
       if ((long)(d["egg"] | 0) == 0 && kids < 3 && (int)d["l"] >= 3 && hp >= 60 && f >= 50 && random(100) < 12) {
@@ -349,13 +410,6 @@ void doAction(int a) {
       }
       break;
     }
-    case 5:
-      d["hp"] = hp + 10; gainXp(d, hp < 100 ? 4 : 1);
-      if (p.pers == 0) say(nm + " leans against you and rumbles softly.");
-      else if (p.pers == 1) say(nm + " rolls over for a belly scratch.");
-      else if (p.pers == 2) say(nm + " grumbles... then lets you scratch behind its horns.");
-      else say(nm + " sniffs your hands curiously, then nuzzles you.");
-      break;
   }
   clampStats(d); lairDirty = true;
   if ((int)d["f"] < 30 && a != 0) say(nm + " looks hungry.");
@@ -372,12 +426,69 @@ void checkEggs(JsonObject d, JsonArray list) {
   if (d["img"] | false) { b["img"] = true; b["imgOf"] = (int)(d["imgOf"] | (int)d["id"]); }
   if (d["by"].is<const char*>()) b["by"] = d["by"].as<String>();
   d["egg"] = 0; d["kids"] = (int)(d["kids"] | 0) + 1; lairDirty = true;
-  say("The egg hatched! Meet " + name + ", a baby " + TYPES[p.type].name + "!");
+  say("The egg hatched! Meet " + name + ", a baby " + TYPES[p.type].name + "! Find it under Dragons.");
 }
 void resetDragon(JsonObject d) {
   d["c"] = d["oc"].as<String>(); d["f"] = 70; d["hp"] = 70; d["e"] = 70; d["x"] = 0; d["l"] = 1;
-  d["pw"].to<JsonArray>(); d["egg"] = 0; d["last"] = (long)nowSec(); lairDirty = true;
+  d["pw"].to<JsonArray>(); d["egg"] = 0; d["last"] = (long)nowSec(); d.remove("sr"); d.remove("gx"); d.remove("tb"); lairDirty = true;
   careMsg.clear(); careMsg.push_back(d["n"].as<String>() + " is back to just how it was when it was first caught.");
+}
+
+/* ============================================================ secret codes */
+/* Anyone can look; only the owner (or nobody, if they chose no code) can care for, teach or switch dragons */
+bool guard(Screen after) {
+  JsonObject p = curPlayer(); if (p.isNull()) return false;
+  String pin = p["pin"] | "";
+  if (!pin.length()) { if (p["nopin"] | false) return true; afterPin = after; pinFor = 0; screen = S_PINOFFER; return false; }
+  if (unlockedP == curP) return true;
+  afterPin = after; pinFor = 0; pinStep = 0; pinEntry = ""; pinNote = ""; screen = S_PIN; return false;
+}
+void openParent() {
+  String pp = prefs.getString("ppin", "");
+  pinFor = 1; pinEntry = ""; pinNote = ""; pinStep = pp.length() ? 0 : 1; afterPin = S_PARENT; screen = S_PIN;
+}
+void drawPinOffer() {
+  JsonObject p = curPlayer();
+  frame(); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString("A secret code?", 14, 14);
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
+  int y = 48;
+  for (auto &l : wrap("Make a secret code so only " + p["n"].as<String>() + " can feed, teach, play with or reset these dragons. Everyone can still look at them.", W - 30)) { lcd.drawString(l, 14, y); y += 18; }
+  button(14, 160, 140, 34, "Make a code", RUBRIC, true); button(166, 160, 140, 34, "No thanks", INK);
+}
+void drawPin() {
+  frame();
+  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC);
+  String who = pinFor ? String("Grown-up") : curPlayer()["n"].as<String>() + "'s";
+  String title = pinStep == 0 ? who + " code" : pinStep == 1 ? (pinFor ? String("Choose a grown-up code") : String("Choose a code")) : String("Type it again");
+  int y = 14; for (auto &l : wrap(title, 128)) { lcd.drawString(l, 12, y); y += 18; }
+  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK);
+  String dots = ""; for (size_t i = 0; i < 4; i++) dots += i < pinEntry.length() ? "* " : "_ ";
+  lcd.drawString(dots, 14, 70);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(RUBRIC);
+  y = 104; for (auto &l : wrap(pinNote, 126)) { lcd.drawString(l, 12, y); y += 17; }
+  const char *keys[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Clr", "0", "<" };
+  for (int i = 0; i < 12; i++) button(148 + (i % 3) * 56, 14 + (i / 3) * 50, 52, 44, keys[i], INK);
+  button(12, H - 40, 90, 28, "Cancel", INK);
+}
+void pinKey(const String &k) {
+  if (k == "Clr") pinEntry = ""; else if (k == "<") { if (pinEntry.length()) pinEntry.remove(pinEntry.length() - 1); }
+  else if (pinEntry.length() < 4) pinEntry += k;
+  pinNote = "";
+  if (pinEntry.length() < 4) return;
+  String saved = pinFor ? prefs.getString("ppin", "") : String(curPlayer()["pin"] | "");
+  if (pinStep == 0) {
+    if (pinEntry == saved) { if (!pinFor) unlockedP = curP; else parentOK = true; screen = afterPin; }
+    else pinNote = "That's not it. Try again.";
+    pinEntry = "";
+  } else if (pinStep == 1) { pinFirst = pinEntry; pinEntry = ""; pinStep = 2; }
+  else {
+    if (pinEntry == pinFirst) {
+      if (pinFor) { prefs.putString("ppin", pinFirst); parentOK = true; }
+      else { JsonObject p = curPlayer(); p["pin"] = pinFirst; p.remove("nopin"); lairDirty = true; unlockedP = curP; careMsg.clear(); say("Secret code saved! Only you can care for these dragons now."); }
+      screen = afterPin;
+    } else { pinNote = "Those didn't match. Choose a code again."; pinStep = 1; }
+    pinEntry = "";
+  }
 }
 
 /* ============================================================ screens */
@@ -412,42 +523,109 @@ void drawHome() {
   lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
   if (wifiOK) lcd.drawString(WiFi.localIP().toString(), 90, 210);
 }
-void letteredCard(JsonObject d) {
-  Parsed p = parseCode(d["c"].as<String>());
-  lcd.fillScreen(PAPER); lcd.drawRect(12, 12, W - 24, H - 60, INK); lcd.drawRect(15, 15, W - 30, H - 66, INK);
-  lcd.setTextColor(INK); lcd.setTextDatum(middle_center); lcd.setFont(&fonts::FreeSerifBold12pt7b);
-  lcd.drawString(p.type >= 0 ? TYPES[p.type].name : "Dragon", W / 2, 70);
-  lcd.setFont(&fonts::FreeSerif9pt7b);
-  if (p.size >= 0 && p.body >= 0) lcd.drawString(String(SIZE_NAMES[p.size]) + " - " + COLOR_NAMES[p.body] + " & " + COLOR_NAMES[p.sec], W / 2, 102);
-  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("Portrait not yet drawn", W / 2, 132);
-  String by = d["by"] | ""; if (by.length()) lcd.drawString("Discovered by " + by, W / 2, 154);
-  lcd.setTextDatum(top_left);
-}
-void drawGallery() {
-  JsonObject d = curDragon(); if (d.isNull()) { screen = S_HOME; drawHome(); return; }
-  JsonArray list = players()[curP]["d"].as<JsonArray>();
-  updatePet(d); checkEggs(d, list);
+/* the dragon's picture, made to fit a box */
+void drawPortrait(JsonObject d, int x, int y, int w, int h) {
+  lcd.fillRect(x, y, w, h, PAPER2);
   bool baby = (d["par"] | 0) != 0;
   if (hasImage(d)) {
     String path = imgPath(d);
-    if (baby) {                                                  // babies: the parent's portrait, small, with a banner
+    float sc = min(w / 320.0f, h / 240.0f) * (baby ? 0.7f : 1.0f);
+    int pw = 320 * sc, ph = 240 * sc;
+    lcd.drawJpgFile(*store, path.c_str(), x + (w - pw) / 2, y + (baby ? 2 : (h - ph) / 2), pw, ph, 0, 0, sc, sc);
+    if (baby) { lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(RUBRIC); centerText(fit(String("Hatchling of ") + (d["pn"] | "its parent"), w - 6), x + w / 2, y + h - 18); }
+  } else {
+    Parsed p = parseCode(d["c"].as<String>());
+    drawPic(P_dragon, x + (w - 64) / 2, y + (h - 64) / 2 - 10);
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(MUTED);
+    centerText(p.type >= 0 ? TYPES[p.type].name : "Dragon", x + w / 2, y + h - 22);
+  }
+  lcd.drawRect(x - 1, y - 1, w + 2, h + 2, INK);
+}
+void letteredCard(JsonObject d) {
+  Parsed p = parseCode(d["c"].as<String>());
+  lcd.fillScreen(PAPER); lcd.drawRect(12, 12, W - 24, H - 60, INK); lcd.drawRect(15, 15, W - 30, H - 66, INK);
+  drawPic(P_dragon, W / 2 - 32, 26);
+  lcd.setTextColor(INK); lcd.setTextDatum(middle_center); lcd.setFont(&fonts::FreeSerifBold12pt7b);
+  lcd.drawString(p.type >= 0 ? TYPES[p.type].name : "Dragon", W / 2, 110);
+  lcd.setFont(&fonts::FreeSerif9pt7b);
+  if (p.size >= 0 && p.body >= 0 && p.sec >= 0) lcd.drawString(String(SIZE_NAMES[p.size]) + " - " + COLOR_NAMES[p.body] + " & " + COLOR_NAMES[p.sec], W / 2, 136);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
+  String by = d["by"] | ""; if (by.length()) lcd.drawString("Discovered by " + by, W / 2, 160);
+  lcd.setTextDatum(top_left);
+}
+void bar(int x, int y, const char *label, int v, uint16_t col) {
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString(label, x, y - 3);
+  lcd.drawRect(x + 52, y, 84, 11, INK); lcd.fillRect(x + 54, y + 2, 80 * v / 100, 7, col);
+}
+/* The main screen for a kid: the active dragon's picture, its bars, and what you can do */
+void drawBase() {
+  JsonObject d = activeDragon(); if (d.isNull()) { screen = S_HOME; drawHome(); return; }
+  updatePet(d); checkEggs(d, kidDragons());
+  lcd.fillScreen(PAPER); lcd.drawRect(2, 2, W - 4, H - 4, INK);
+  drawPortrait(d, 8, 8, 160, 120);
+  int x = 176;
+  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit(d["n"].as<String>(), W - x - 8), x, 8);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("is " + moodOf(d), x, 27);
+  bar(x, 50, "Full", d["f"], GOOD); bar(x, 67, "Happy", d["hp"], RUBRIC); bar(x, 84, "Energy", d["e"], QUEST);
+  int l = d["l"], xp = d["x"];
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString("Bond level " + String(l), x, 100);
+  lcd.drawRect(x, 119, 136, 8, INK); lcd.fillRect(x + 2, 121, 132 * xp / xpForNext(l), 4, GOLD);
+  // what's happening
+  std::vector<String> lines;
+  long egg = d["egg"] | 0;
+  if (careMsg.empty()) {
+    if (egg) { long left = (egg - nowSec()) / 3600; say(left > 0 ? "Its egg hatches in about " + String(left) + " hours." : String("Its egg is wobbling!")); }
+    else say("What would you like to do with " + d["n"].as<String>() + "?");
+  }
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
+  for (auto &m : careMsg) for (auto &w : wrap(m, W - 20)) lines.push_back(w);
+  int start = lines.size() > 3 ? lines.size() - 3 : 0, y = 132;
+  for (size_t i = start; i < lines.size(); i++) { lcd.drawString(lines[i], 10, y); y += 16; }
+  const char *row1[] = { "Feed", "Pet", "Rest", "Explore" };
+  for (int i = 0; i < 4; i++) button(6 + i * 78, 184, 74, 24, row1[i], INK);
+  button(6, 212, 74, 24, "Back", MUTED); button(84, 212, 74, 24, "Dragons", INK);
+  button(162, 212, 74, 24, "Teach", RUBRIC, true); button(240, 212, 74, 24, "Play", QUEST, true);
+  setMoodLed(d);
+}
+/* All of a kid's dragons, one big picture at a time; choose which one comes out */
+void drawGallery() {
+  JsonArray list = kidDragons(); if (!list.size()) { screen = S_HOME; drawHome(); return; }
+  if (curD >= (int)list.size()) curD = 0;
+  JsonObject d = list[curD]; checkEggs(d, list);
+  bool baby = (d["par"] | 0) != 0;
+  if (hasImage(d)) {
+    String path = imgPath(d);
+    if (baby) {
       lcd.fillScreen(PAPER); lcd.drawJpgFile(*store, path.c_str(), 80, 30, 160, 120, 0, 0, 0.5, 0.5);
       lcd.drawRect(78, 28, 164, 124, INK);
-      lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(RUBRIC); lcd.setTextDatum(top_center);
-      lcd.drawString(String("Hatchling of ") + (d["pn"] | "its parent"), W / 2, 160); lcd.setTextDatum(top_left);
+      lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(RUBRIC); centerText(String("Hatchling of ") + (d["pn"] | "its parent"), W / 2, 160);
     } else lcd.drawJpgFile(*store, path.c_str(), 0, 0, W, H);
   } else letteredCard(d);
-  // bottom bar
   lcd.fillRect(0, H - 40, W, 40, PAPER); lcd.drawFastHLine(0, H - 40, W, INK); lcd.drawFastHLine(0, H - 37, W, INK);
   button(4, H - 33, 40, 28, "<", INK); button(W - 44, H - 33, 40, 28, ">", INK);
-  button(W - 106, H - 33, 58, 28, "Care", RUBRIC, true);
+  bool act = curD == activeIdx();
+  if (act) button(W - 112, H - 33, 64, 28, "Out now", GOOD); else button(W - 112, H - 33, 64, 28, "Choose", RUBRIC, true);
   lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(INK); lcd.setTextDatum(middle_center);
-  String nm = d["n"].as<String>(); lcd.drawString(nm.substring(0, 16), 132, H - 25);
+  lcd.drawString(fit(d["n"].as<String>(), 150), 128, H - 25);
   lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
-  lcd.drawString(String(curD + 1) + " of " + String(list.size()) + "  -  tap name for info", 132, H - 9);
+  lcd.drawString(String(curD + 1) + " of " + String(list.size()) + " - tap for info", 128, H - 9);
   lcd.setTextDatum(top_left);
   button(4, 4, 56, 24, "Back", INK);
-  setMoodLed(d);
+  ledOff();
+}
+/* what a dragon has learned, from its lesson memory */
+int knownCount(JsonObject d, int subj, int *practicing = nullptr, String *list = nullptr) {
+  int k = 0, pr = 0; JsonObject sr = d["sr"].as<JsonObject>(); if (sr.isNull()) return 0;
+  for (JsonPair kv : sr) {
+    const char *key = kv.key().c_str(); if (key[0] != 's' || key[1] - '0' != subj) continue;
+    JsonArray a = kv.value().as<JsonArray>(); int box = a[0];
+    if (box >= 4) {
+      k++;
+      if (list && subj == 3) { int lvl = key[2] - '0', idx = atoi(key + 4); const char *w = lvl == 3 ? (idx < N_ES3 ? ES3[idx].es : "") : (idx < N_ES1 ? ES1[idx].es : ""); if (list->length()) *list += ", "; *list += w; }
+    } else if (box > 0) pr++;
+  }
+  if (practicing) *practicing = pr;
+  return k;
 }
 std::vector<String> infoLines;
 void buildInfo(JsonObject d) {
@@ -461,9 +639,20 @@ void buildInfo(JsonObject d) {
   if (p.pers >= 0) add(String("Nature: ") + PERS_NAMES[p.pers]);
   String by = d["by"] | ""; if (by.length()) add("Discovered by: " + by);
   int lv = d["lv"] | 0; if (lv >= 1 && lv <= 3) add("Enticed at: Level " + String(lv) + " (" + LEVEL_NAMES[lv] + ")");
-  add("Bond level " + String((int)d["l"]) + " (" + moodOf(d) + ")");
+  add("Bond level " + String((int)d["l"]) + ((int)(d["id"]) == (int)(curPlayer()["act"] | 0) ? " (" + moodOf(d) + ")" : String(", resting in its den")));
   JsonArray pw = d["pw"].as<JsonArray>();
   if (pw.size()) { String s = "Powers: "; for (size_t i = 0; i < pw.size(); i++) { if (i) s += ", "; s += pw[i].as<String>(); } add(s); }
+  // what it has learned
+  infoLines.push_back(""); infoLines.push_back("~ What it has learned ~");
+  bool any = false;
+  for (int s = 1; s < NSUBJ; s++) {
+    int pr = 0; String words = ""; int k = knownCount(d, s, &pr, &words);
+    if (!k && !pr) continue; any = true;
+    String what = s == 1 ? "words it can spell" : s == 2 ? "new words" : s == 3 ? "Spanish words" : "kind choices";
+    add(String(SUBJ_NAMES[s]) + ": " + (k ? "knows " + String(k) + " " + what + (pr ? ", practicing " + String(pr) + " more" : String("")) : "practicing " + String(pr) + " " + what) + (words.length() ? " (" + words + ")" : String("")));
+  }
+  int mq = d["mq"] | 0; if (mq) { any = true; add("Math: " + String(mq) + " problems solved"); }
+  if (!any) add("Nothing yet. Tap Teach to start!");
   if (d["par"] | 0) add(String("Parent: ") + (d["pn"] | "?"));
   time_t t = d["t"] | 0; if (t > 1700000000) { char buf[40]; struct tm lt; localtime_r(&t, &lt); strftime(buf, sizeof buf, "%b %d, %Y", &lt); add(String("Caught: ") + buf + (d["h"].is<const char*>() ? String(" (") + d["h"].as<String>() + ")" : String(""))); }
   if ((int)(d["kids"] | 0) > 0) add("Babies: " + String((int)d["kids"]));
@@ -471,9 +660,10 @@ void buildInfo(JsonObject d) {
   if (about.length()) { infoLines.push_back(""); infoLines.push_back("~ About ~"); add(about); }
 }
 void drawInfo() {
-  JsonObject d = curDragon(); if (d.isNull()) return;
+  JsonArray list = kidDragons(); if (curD >= (int)list.size()) return;
+  JsonObject d = list[curD];
   frame(); buildInfo(d);
-  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(d["n"].as<String>().substring(0, 18), 14, 12);
+  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit(d["n"].as<String>(), W - 30), 14, 12);
   lcd.setFont(&fonts::FreeSerif9pt7b);
   int y = 42, rows = 9;
   for (int i = infoScroll; i < (int)infoLines.size() && i < infoScroll + rows; i++) {
@@ -483,101 +673,649 @@ void drawInfo() {
   }
   button(W - 50, 40, 40, 40, "^", INK); button(W - 50, 130, 40, 40, "v", INK);
   button(W - 66, H - 34, 56, 26, "Back", INK);
-}
-void bar(int x, int y, const char *label, int v, uint16_t col) {
-  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString(label, x, y - 2);
-  lcd.drawRect(x + 56, y, 92, 11, INK); lcd.fillRect(x + 58, y + 2, 88 * v / 100, 7, col);
-}
-void drawCare() {
-  JsonObject d = curDragon(); if (d.isNull()) return;
-  JsonArray list = players()[curP]["d"].as<JsonArray>();
-  updatePet(d); checkEggs(d, list);
-  frame();
-  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(d["n"].as<String>().substring(0, 16), 12, 10);
-  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.setTextDatum(top_right);
-  lcd.drawString("is " + moodOf(d), W - 12, 10); lcd.setTextDatum(top_left);
-  bar(12, 32, "Full", d["f"], GOOD); bar(12, 47, "Happy", d["hp"], RUBRIC); bar(12, 62, "Energy", d["e"], QUEST);
-  int l = d["l"], x = d["x"];
-  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString("Bond level " + String(l), 172, 30);
-  lcd.drawRect(172, 50, 136, 9, INK); lcd.fillRect(174, 52, 132 * x / xpForNext(l), 5, GOLD);
-  long egg = d["egg"] | 0;
-  if (egg) { long left = (egg - nowSec()) / 3600; lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(QUEST); lcd.drawString(left > 0 ? "Egg hatches in ~" + String(left) + "h" : String("The egg is wobbling!"), 172, 60); }
-  // message box
-  lcd.drawFastHLine(12, 80, W - 24, INK);
-  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
-  std::vector<String> lines;
-  if (careMsg.empty()) careMsg.push_back("What would you like to do with " + d["n"].as<String>() + "?");
-  for (auto &m : careMsg) for (auto &w : wrap(m, W - 28)) lines.push_back(w);
-  int start = lines.size() > 4 ? lines.size() - 4 : 0, y = 84;
-  for (size_t i = start; i < lines.size(); i++) { lcd.drawString(lines[i], 14, y); y += 17; }
-  // actions
-  const char *names[] = { "Feed", "Play", "Rest", "Train", "Explore", "Pet" };
-  for (int i = 0; i < 6; i++) button(12 + (i % 3) * 100, 156 + (i / 3) * 30, 96, 26, names[i], INK);
-  button(12, H - 26, 60, 20, "Back", INK); button(W - 132, H - 26, 120, 20, "Hold: Reset", MUTED);
-  setMoodLed(d);
+  button(12, H - 34, 120, 26, "Hold: Reset", MUTED);
 }
 void drawSettings() {
   frame(); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK); lcd.drawString("Lair setup", 14, 12);
   lcd.setFont(&fonts::FreeSerif9pt7b);
-  int y = 44;
+  int y = 42;
   auto line = [&](const String &s) { lcd.drawString(s, 14, y); y += 18; };
   line(wifiOK ? "Wi-Fi: " + WiFi.SSID() : String("Wi-Fi: not connected"));
-  if (wifiOK) { line("Address: http://" + WiFi.localIP().toString()); line("or http://dragonlair.local"); }
-  line(String("Storage: ") + (usingSD ? "SD card" : "built-in memory"));
-  line(String("Clock: ") + (clockValid() ? "set" : "not set (needs Wi-Fi)"));
-  button(14, 150, 140, 30, "Wi-Fi setup", INK); button(166, 150, 140, 30, "Calibrate touch", INK);
-  button(14, H - 40, 70, 28, "Back", INK);
+  if (wifiOK) line("Address: http://" + WiFi.localIP().toString());
+  line(String("Storage: ") + (usingSD ? "SD card" : "built-in memory") + "   Clock: " + (clockValid() ? "set" : "not set"));
+  line("Lair version " LAIR_VERSION);
+  button(14, 124, 140, 30, "Wi-Fi setup", INK); button(166, 124, 140, 30, "Calibrate touch", INK);
+  button(14, 160, 292, 30, "Grown-ups: lessons and levels", RUBRIC, true);
+  button(14, H - 38, 70, 28, "Back", INK);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("Pictures: Twemoji, CC-BY 4.0", 96, H - 32);
 }
-void drawPinOffer() {
-  JsonObject p = players()[curP];
-  frame(); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString("A secret code?", 14, 14);
-  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
-  int y = 48;
-  for (auto &l : wrap("Make a secret code so only " + p["n"].as<String>() + " can feed, play with or reset these dragons. Everyone can still look at them.", W - 30)) { lcd.drawString(l, 14, y); y += 18; }
-  button(14, 160, 140, 34, "Make a code", RUBRIC, true); button(166, 160, 140, 34, "No thanks", INK);
+/* ---------- grown-ups: which lessons each kid gets, and at what level ---------- */
+void drawParent() {
+  frame(); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString("Lessons and levels", 14, 12);
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString("Choose a kid:", 14, 42);
+  JsonArray ps = players();
+  for (int i = 0; i < 6 && i < (int)ps.size(); i++) button(14 + (i % 2) * 150, 66 + (i / 2) * 40, 142, 34, ps[i]["n"].as<String>().substring(0, 14).c_str(), INK);
+  if (!ps.size()) lcd.drawString("No kids yet. Send a dragon from the app first.", 14, 70);
+  button(14, H - 38, 70, 28, "Back", INK);
 }
-void drawPin() {
-  JsonObject p = players()[curP];
-  frame();
-  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC);
-  String title = pinStep == 0 ? p["n"].as<String>() + "'s code" : pinStep == 1 ? String("Choose a code") : String("Type it again");
-  int y = 14; for (auto &l : wrap(title, 128)) { lcd.drawString(l, 12, y); y += 18; }
-  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK);
-  String dots = ""; for (size_t i = 0; i < 4; i++) dots += i < pinEntry.length() ? "* " : "_ ";
-  lcd.drawString(dots, 14, 70);
-  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(RUBRIC);
-  y = 104; for (auto &l : wrap(pinNote, 126)) { lcd.drawString(l, 12, y); y += 17; }
-  const char *keys[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Clr", "0", "<" };
-  for (int i = 0; i < 12; i++) button(148 + (i % 3) * 56, 14 + (i / 3) * 50, 52, 44, keys[i], INK);
-  button(12, H - 40, 90, 28, "Cancel", INK);
+void drawParentKid() {
+  JsonObject p = players()[parentP];
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit(p["n"].as<String>() + "'s lessons", 200), 12, 10);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("1 needs no reading, 3 for readers", 12, 28);
+  const char *lab[] = { "Off", "1", "2", "3" };
+  for (int s = 0; s < NSUBJ; s++) {
+    int y = 50 + s * 34, cur = subjLevel(p, s);
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString(SUBJ_NAMES[s], 12, y + 7);
+    for (int v = 0; v < 4; v++) button(112 + v * 50, y, 46, 28, lab[v], v == cur ? RUBRIC : INK, v == cur);
+  }
+  button(12, H - 26, 70, 22, "Back", INK);
 }
-void openCare() {
-  JsonObject p = players()[curP];
-  String pin = p["pin"] | "";
-  if (!pin.length()) { screen = (p["nopin"] | false) ? S_CARE : S_PINOFFER; return; }
-  if (unlockedP == curP) { screen = S_CARE; return; }
-  pinStep = 0; pinEntry = ""; pinNote = ""; screen = S_PIN;
+void drawTeachMenu() {
+  JsonObject d = activeDragon(), p = curPlayer();
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit("Teach " + d["n"].as<String>(), W - 30), 12, 10);
+  int row = 0;
+  for (int s = 0; s < NSUBJ; s++) {
+    int lv = subjLevel(p, s); if (!lv) continue;
+    int y = 32 + row * 36; row++;
+    lcd.fillRoundRect(12, y, W - 24, 32, 4, PAPER2); lcd.drawRoundRect(12, y, W - 24, 32, 4, INK);
+    drawPic(SUBJ_PIC[s], 18, y + 2, 0.44f);
+    lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(INK); lcd.drawString(SUBJ_NAMES[s], 56, y + 8);
+    lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.setTextDatum(top_right); lcd.drawString("level " + String(lv), W - 22, y + 8); lcd.setTextDatum(top_left);
+  }
+  if (!row) { lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); int y = 50; for (auto &l : wrap("No lessons are turned on. A grown-up can turn them on in Setup.", W - 30)) { lcd.drawString(l, 14, y); y += 18; } }
+  button(12, H - 26, 70, 22, "Back", INK);
 }
-void pinKey(const String &k) {
-  JsonObject p = players()[curP];
-  if (k == "Clr") pinEntry = ""; else if (k == "<") { if (pinEntry.length()) pinEntry.remove(pinEntry.length() - 1); }
-  else if (pinEntry.length() < 4) pinEntry += k;
-  pinNote = "";
-  if (pinEntry.length() < 4) return;
-  if (pinStep == 0) {
-    if (pinEntry == p["pin"].as<String>()) { unlockedP = curP; screen = S_CARE; }
-    else { pinNote = "That's not it. Try again."; }
-    pinEntry = "";
-  } else if (pinStep == 1) { pinFirst = pinEntry; pinEntry = ""; pinStep = 2; }
-  else {
-    if (pinEntry == pinFirst) { p["pin"] = pinFirst; p.remove("nopin"); lairDirty = true; unlockedP = curP; screen = S_CARE; careMsg.clear(); careMsg.push_back("Secret code saved! Only you can care for these dragons now."); }
-    else { pinNote = "Those didn't match. Choose a code again."; pinStep = 1; }
-    pinEntry = "";
+int teachRowSubject(int row) { JsonObject p = curPlayer(); int r = 0; for (int s = 0; s < NSUBJ; s++) { if (!subjLevel(p, s)) continue; if (r == row) return s; r++; } return -1; }
+void drawGamesMenu() {
+  JsonObject d = activeDragon();
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(QUEST); lcd.drawString(fit("Play with " + d["n"].as<String>(), W - 30), 12, 10);
+  const char *names[] = { "Bounce", "Number gates", "Fly", "Garden" };
+  const char *subs[] = { "keep the ball up", "pick gates, beat the number", "fly through the cliffs", "grow food for your dragon" };
+  const int pics[] = { P_table_tennis_paddle_and_ball, P_door, P_wind_blowing_face, P_seedling };
+  for (int i = 0; i < 4; i++) {
+    int y = 34 + i * 44;
+    lcd.fillRoundRect(12, y, W - 24, 40, 4, PAPER2); lcd.drawRoundRect(12, y, W - 24, 40, 4, INK);
+    drawPic(pics[i], 18, y + 4, 0.5f);
+    lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(INK); lcd.drawString(names[i], 60, y + 4);
+    lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString(subs[i], 60, y + 21);
+  }
+  button(12, H - 26, 70, 22, "Back", INK);
+}
+
+/* ============================================================ teaching
+   The kid "teaches" the dragon: a question comes up, and the kid shows it the right answer.
+   - Levels per kid and subject are set by a grown-up; inside a level the difficulty steps
+     up or down so the kid gets about 5 of 6 right.
+   - Each dragon has its own short list of words. Words it misses come back soon; words it
+     knows come back days later, and count as learned once it gets them right on several days.
+   - Sometimes the dragon guesses wrong, and the kid corrects it.  No timers anywhere. */
+enum { SU_MATH, SU_SPELL, SU_WORDS, SU_SPAN, SU_KIND };
+enum { K_CHOICE, K_THUMBS, K_PAIR, K_LETTERS };
+const int QPER = 6;
+const int INTERVAL[] = { 0, 1, 2, 4, 7, 14 };   // days until a word comes back, by how well it's known
+struct Lesson {
+  int subj = 0, level = 1, step = 0, qn = 0, right = 0, xp = 0; bool bonus = false; bool res[QPER];
+  int kind = K_CHOICE; String title, prompt, big, sub; int pic = -1, picStyle = 0, dots = 0, dots2 = 0; char dotOp = 0;
+  String opt[4]; int nOpt = 0, ans = 0, guess = -1, chosen = -1; bool stack = false;
+  int sceneA = -1, sceneB = -1;                 // kindness pictures
+  String word; int letterPos = 0, letterAns = 0; char letterOpt[3]; bool letterMiss = false;
+  int srIdx = -1, lastIdx = -1, newCount = 0; std::vector<int> missed;
+  int phase = 0; unsigned long phaseT = 0; bool lastRight = false;
+} L;
+
+int poolSize(int s, int lv) {
+  switch (s) {
+    case SU_SPELL: return lv == 1 ? N_SP1 : lv == 2 ? N_SP2 : N_SP3;
+    case SU_WORDS: return lv == 1 ? N_VO1 : lv == 2 ? N_VO2 : N_VO3;
+    case SU_SPAN: return lv == 3 ? N_ES3 : N_ES1;
+    case SU_KIND: return lv == 1 ? N_KS : lv == 2 ? 8 : N_KS3;   // level 2 picks among the 8 kind scenes
+  }
+  return 0;
+}
+/* this dragon's own words for a subject: always the same ones for the same dragon, some shared with others */
+std::vector<int> dragonSet(JsonObject d, int s, int lv) {
+  int n = poolSize(s, lv); std::vector<int> v; for (int i = 0; i < n; i++) v.push_back(i);
+  uint32_t seed = (uint32_t)((int)d["id"] * 2654435761u) ^ (s * 101 + lv * 7919);
+  for (int i = n - 1; i > 0; i--) { seed = seed * 1103515245u + 12345u; int j = (seed >> 8) % (i + 1); std::swap(v[i], v[j]); }
+  int k = s == SU_SPAN ? 8 : s == SU_KIND ? n : 15; if ((int)v.size() > k) v.resize(k);
+  return v;
+}
+String srKey(int s, int lv, int idx) { return "s" + String(s) + String(lv) + "_" + String(idx); }
+JsonArray srGet(JsonObject d, int s, int lv, int idx) { JsonObject sr = d["sr"].as<JsonObject>(); return sr.isNull() ? JsonArray() : sr[srKey(s, lv, idx)].as<JsonArray>(); }
+int srBox(JsonObject d, int s, int lv, int idx) { JsonArray a = srGet(d, s, lv, idx); return a.isNull() ? 0 : (int)a[0]; }
+void srGrade(JsonObject d, int s, int lv, int idx, bool ok) {
+  JsonObject sr = d["sr"].is<JsonObject>() ? d["sr"].as<JsonObject>() : d["sr"].to<JsonObject>();
+  JsonArray a = sr[srKey(s, lv, idx)].as<JsonArray>();
+  int box = a.isNull() ? 0 : (int)a[0]; long last = a.isNull() ? 0 : (long)a[2], today = dayNum();
+  if (ok) { if (box == 0 || last != today) box = min(box + 1, 5); }   // only one step up per day: "known" means right on several days
+  else box = 1;
+  a = sr[srKey(s, lv, idx)].to<JsonArray>(); a.add(box); a.add(today + (ok ? INTERVAL[box] : 0)); a.add(today);
+  lairDirty = true;
+}
+/* which word next: one it missed in this lesson, then ones that are due, then a couple of new ones, then any */
+int pickItem(JsonObject d) {
+  std::vector<int> set = dragonSet(d, L.subj, L.level); if (set.empty()) return -1;
+  if (!L.missed.empty() && L.qn >= 2) { for (size_t i = 0; i < L.missed.size(); i++) if (L.missed[i] != L.lastIdx) { int v = L.missed[i]; L.missed.erase(L.missed.begin() + i); return v; } }
+  long today = dayNum(); std::vector<int> due, fresh, rest;
+  for (int idx : set) {
+    if (idx == L.lastIdx) continue;
+    JsonArray a = srGet(d, L.subj, L.level, idx);
+    if (a.isNull()) fresh.push_back(idx); else if ((long)a[1] <= today) due.push_back(idx); else rest.push_back(idx);
+  }
+  if (!due.empty()) return due[random(due.size())];
+  if (!fresh.empty() && L.newCount < 3) { L.newCount++; return fresh[random(fresh.size())]; }
+  if (!rest.empty()) return rest[random(rest.size())];
+  if (!fresh.empty()) return fresh[random(fresh.size())];
+  return set[random(set.size())];
+}
+void shuffleOpts(int n) { for (int i = n - 1; i > 0; i--) { int j = random(i + 1); std::swap(L.opt[i], L.opt[j]); if (L.ans == i) L.ans = j; else if (L.ans == j) L.ans = i; } }
+/* the right answer plus wrong ones taken from the same list */
+template <typename F> void wordOptions(const String &right, int n, int total, F nameOf) {
+  L.nOpt = n; L.opt[0] = right; L.ans = 0; int k = 1, tries = 0;
+  while (k < n && tries++ < 200) { String w = nameOf(random(total)); bool dup = false; for (int i = 0; i < k; i++) if (L.opt[i] == w) dup = true; if (!dup) L.opt[k++] = w; }
+  L.nOpt = k; shuffleOpts(k);
+}
+void numOptions(long a, int n) {
+  L.nOpt = n; L.opt[0] = String(a); L.ans = 0; int k = 1, tries = 0;
+  long spread = a >= 40 ? 10 : a >= 12 ? 3 : 2;
+  while (k < n && tries++ < 100) {
+    long c = a + (random(2) ? 1 : -1) * (random(2) ? random(1, 3) : spread * random(1, 3));
+    if (c < 0) continue; String s = String(c); bool dup = false; for (int i = 0; i < k; i++) if (L.opt[i] == s) dup = true; if (!dup) L.opt[k++] = s;
+  }
+  L.nOpt = k; shuffleOpts(k);
+}
+/* ---------- question makers ---------- */
+void makeMath() {
+  int lv = L.level, st = L.step; long a, b, ans; L.prompt = ""; L.big = "";
+  int nopt = lv == 1 ? 3 : (st >= 2 ? 4 : 3);
+  if (L.qn % 4 == 3) {                         // number sense, mixed in
+    if (lv == 1) {
+      if (random(2)) { a = random(1, 10); b = random(1, 10); while (b == a) b = random(1, 10); L.prompt = "Which number is bigger?"; L.nOpt = 2; L.opt[0] = String(a); L.opt[1] = String(b); L.ans = a > b ? 0 : 1; return; }
+      a = random(1, 7); L.prompt = "What comes next?"; L.big = String(a) + ", " + String(a + 1) + ", " + String(a + 2) + ", ?"; numOptions(a + 3, 3); return;
+    } else if (lv == 2) {
+      int by[] = { 2, 5, 10 }; int k = by[random(3)]; a = k * random(1, 6);
+      if (random(2)) { L.prompt = "Count by " + String(k) + "s. What comes next?"; L.big = String(a) + ", " + String(a + k) + ", " + String(a + 2 * k) + ", ?"; numOptions(a + 3 * k, nopt); return; }
+      a = random(11, 99); L.prompt = "How many tens are in this number?"; L.big = String(a); numOptions(a / 10, 3); return;
+    } else {
+      if (random(2)) { a = random(11, 999); bool hund = a > 99 && random(2); L.prompt = String("Round to the nearest ") + (hund ? "hundred" : "ten"); L.big = String(a); long r = hund ? ((a + 50) / 100) * 100 : ((a + 5) / 10) * 10; numOptions(r, 3); if (hund) { for (int i = 0; i < L.nOpt; i++) if (i != L.ans) L.opt[i] = String(max(0L, r + (i < L.ans ? -100 : 100))); } return; }
+      long t = random(2) ? 100 : 50; long c[3] = { t + random(-6, 7), t + random(-25, -9), t + random(10, 26) };
+      L.prompt = "Which is closest to " + String(t) + "?"; L.nOpt = 3; for (int i = 0; i < 3; i++) L.opt[i] = String(c[i]); L.ans = 0; shuffleOpts(3); return;
+    }
+  }
+  if (lv == 1) {
+    if (st <= 1) { a = random(1, st == 0 ? 6 : 11); L.prompt = "How many dots?"; L.dots = a; numOptions(a, 3); return; }
+    if (st == 2) { a = random(1, 4); b = random(1, 4); L.prompt = "Add them up!"; L.dots = a; L.dots2 = b; L.dotOp = '+'; numOptions(a + b, 3); return; }
+    int top = st == 3 ? 10 : 20; a = random(0, top + 1); b = random(0, top + 1);
+    if (random(2)) { if (a + b > top) b = top - a; L.big = String(a) + " + " + String(b) + " = ?"; ans = a + b; } else { if (b > a) std::swap(a, b); L.big = String(a) + " - " + String(b) + " = ?"; ans = a - b; }
+    L.prompt = "Teach me this one:"; numOptions(ans, 3); return;
+  }
+  if (lv == 2) {
+    if (st <= 2) { int top = st == 0 ? 20 : st == 1 ? 50 : 100; a = random(1, top); b = random(1, top);
+      if (random(2) || st == 0) { if (a + b > top) b = max(1L, top - a); L.big = String(a) + " + " + String(b) + " = ?"; ans = a + b; } else { if (b > a) std::swap(a, b); L.big = String(a) + " - " + String(b) + " = ?"; ans = a - b; } }
+    else { int t[] = { 2, 5, 10 }; a = st == 3 ? t[random(3)] : random(2, 11); b = random(1, 11); if (random(2)) std::swap(a, b); L.big = String(a) + " x " + String(b) + " = ?"; ans = a * b; }
+    L.prompt = "Teach me this one:"; numOptions(ans, nopt); return;
+  }
+  // level 3
+  if (st == 0) { a = random(2, 11); b = random(2, 11); L.big = String(a) + " x " + String(b) + " = ?"; ans = a * b; }
+  else if (st == 1) { b = random(2, 11); ans = random(2, 11); a = b * ans; L.big = String(a) + " / " + String(b) + " = ?"; }
+  else if (st == 2) { a = random(12, 50); b = random(2, 10); L.big = String(a) + " x " + String(b) + " = ?"; ans = a * b; }
+  else if (st == 3) { a = random(2, 10); b = random(2, 10); long c = random(1, 20); L.big = String(a) + " x " + String(b) + " + " + String(c) + " = ?"; ans = a * b + c; }
+  else { int k = random(3); int dv[] = { 2, 4, 3 }; const char *nm[] = { "half", "a quarter", "a third" }; ans = random(3, 26); a = ans * dv[k]; L.big = String("What is ") + nm[k] + " of " + String(a) + "?"; }
+  L.prompt = "Teach me this one:"; numOptions(ans, nopt);
+}
+String misspell(const String &w) {
+  const char *vow = "aeiou";
+  for (int tries = 0; tries < 20; tries++) {
+    String m = w; int n = m.length(), how = random(4), i = random(n);
+    if (how == 0 && n > 2) { int j = random(n - 1); char c = m[j]; m[j] = m[j + 1]; m[j + 1] = c; }
+    else if (how == 1) { std::vector<int> vs; for (int k = 0; k < n; k++) if (strchr(vow, m[k])) vs.push_back(k); if (vs.size()) { int k = vs[random(vs.size())]; char c; do c = vow[random(5)]; while (c == m[k]); m[k] = c; } }
+    else if (how == 2 && n > 3) m.remove(i, 1);
+    else { if (!strchr(vow, m[i])) m = m.substring(0, i + 1) + m.substring(i); }
+    if (m != w) return m;
+  }
+  return w + "e";
+}
+char confusable(char c) {
+  const char *pairs[] = { "bdp", "dbp", "pbq", "mnw", "nmu", "aeo", "eai", "iey", "oau", "uoa", "cks", "kcg", "scz", "gjq", "jgy", "vfw", "fvt", "wvu", "yie", "rwl", "lri", "tdf", "hnk", "qpg", "xzs", "zsx" };
+  for (auto p : pairs) if (p[0] == c) return p[1 + random(2)];
+  return 'a' + random(26);
+}
+void makeLetters() {   // the next letter of a spelling-level-3 word
+  char c = L.word[L.letterPos]; L.letterOpt[0] = c; int k = 1, tries = 0;
+  while (k < 3 && tries++ < 40) { char o = k == 1 ? confusable(c) : (random(2) ? confusable(c) : 'a' + random(26)); bool dup = o == c; for (int i = 0; i < k; i++) if (L.letterOpt[i] == o) dup = true; if (!dup) L.letterOpt[k++] = o; }
+  L.letterAns = 0; for (int i = 2; i > 0; i--) { int j = random(i + 1); std::swap(L.letterOpt[i], L.letterOpt[j]); if (L.letterAns == i) L.letterAns = j; else if (L.letterAns == j) L.letterAns = i; }
+}
+void makeItemQuestion(JsonObject d) {
+  int idx = pickItem(d); L.srIdx = idx; L.lastIdx = idx; if (idx < 0) { makeMath(); return; }
+  int lv = L.level, st = L.step, n4 = st >= 3 ? 4 : 3;
+  switch (L.subj) {
+    case SU_SPELL:
+      if (lv == 1) {
+        String w = SP1[idx].w; L.pic = SP1[idx].pic; int pos = random(w.length()); char c = w[pos];
+        String shown = ""; for (int i = 0; i < (int)w.length(); i++) { if (i) shown += " "; shown += i == pos ? "_" : String(w[i]); }
+        L.big = shown; L.prompt = "Which letter is missing?";
+        L.nOpt = 3; L.opt[0] = String(c); L.ans = 0; int k = 1, tries = 0;
+        while (k < 3 && tries++ < 50) { char o = strchr("aeiou", c) ? "aeiou"[random(5)] : confusable(c); if (st >= 2 && random(2)) o = confusable(c); String s = String(o); bool dup = false; for (int i = 0; i < k; i++) if (L.opt[i] == s) dup = true; if (!dup) L.opt[k++] = s; }
+        L.nOpt = k; shuffleOpts(k);
+      } else if (lv == 2) {
+        String w = SP2[idx].w; L.pic = SP2[idx].pic; L.prompt = "Which spelling is right?";
+        L.nOpt = 3; L.opt[0] = w; L.ans = 0; int k = 1, tries = 0;
+        while (k < 3 && tries++ < 50) { String m = misspell(w); bool dup = false; for (int i = 0; i < k; i++) if (L.opt[i] == m) dup = true; if (!dup) L.opt[k++] = m; }
+        L.nOpt = k; shuffleOpts(k);
+      } else {
+        L.kind = K_LETTERS; L.word = SP3[idx].w; L.sub = SP3[idx].def; L.letterPos = 0; L.letterMiss = false; makeLetters();
+        L.phase = 1; L.phaseT = millis();             // show the word first, then hide it
+      }
+      break;
+    case SU_WORDS:
+      if (lv <= 2) { const PWord *P = lv == 1 ? VO1 : VO2; int N = lv == 1 ? N_VO1 : N_VO2; L.pic = P[idx].pic; L.prompt = "What is this called?"; wordOptions(P[idx].w, n4, N, [&](int i) { return String(P[i].w); }); }
+      else { L.prompt = "Which word means:"; L.big = String(VO3[idx].def); wordOptions(VO3[idx].w, n4, N_VO3, [](int i) { return String(VO3[i].w); }); }
+      break;
+    case SU_SPAN:
+      if (lv == 1) { L.pic = ES1[idx].pic; L.prompt = "What is this in Spanish?"; wordOptions(ES1[idx].es, n4, N_ES1, [](int i) { return String(ES1[i].es); }); }
+      else if (lv == 2) { int box = srBox(d, SU_SPAN, 2, idx); L.pic = box >= 3 ? -1 : ES1[idx].pic; L.picStyle = box >= 2 ? 1 : 2; L.big = String(ES1[idx].en); L.prompt = "How do you say this in Spanish?"; wordOptions(ES1[idx].es, n4, N_ES1, [](int i) { return String(ES1[i].es); }); }
+      else { L.prompt = "Which Spanish word means:"; L.big = "\"" + String(ES3[idx].en) + "\""; wordOptions(ES3[idx].es, n4, N_ES3, [](int i) { return String(ES3[i].es); }); }
+      break;
+    case SU_KIND:
+      if (lv == 1) { L.kind = K_THUMBS; L.sceneA = idx; L.prompt = "Is this dragon being kind?"; L.nOpt = 2; L.ans = KS[idx].kind ? 0 : 1; }
+      else if (lv == 2) { L.kind = K_PAIR; int bad = 8 + random(N_KS - 8); bool top = random(2); L.sceneA = top ? idx : bad; L.sceneB = top ? bad : idx; L.ans = top ? 0 : 1; L.nOpt = 2; L.prompt = "Which dragon is being kind?"; }
+      else { L.prompt = KS3[idx].sit; L.nOpt = 3; L.opt[0] = KS3[idx].good; L.opt[1] = KS3[idx].bad1; L.opt[2] = KS3[idx].bad2; L.ans = 0; shuffleOpts(3); L.stack = true; }
+      break;
   }
 }
+void newQuestion() {
+  JsonObject d = activeDragon();
+  L.kind = K_CHOICE; L.prompt = ""; L.big = ""; L.sub = ""; L.pic = -1; L.picStyle = 0; L.dots = L.dots2 = 0; L.dotOp = 0;
+  L.nOpt = 0; L.guess = -1; L.chosen = -1; L.stack = false; L.sceneA = L.sceneB = -1; L.srIdx = -1; L.phase = 0;
+  if (L.subj == SU_MATH) makeMath(); else makeItemQuestion(d);
+  if (L.kind == K_CHOICE && !L.stack) { lcd.setFont(&fonts::FreeSerifBold9pt7b); for (int i = 0; i < L.nOpt; i++) if (lcd.textWidth(L.opt[i]) > (L.nOpt >= 3 ? 90 : 130)) L.stack = L.nOpt <= 3; }
+  // now and then the dragon has a guess, and it's wrong: the kid sets it straight
+  if (L.kind == K_CHOICE && L.qn > 0 && L.nOpt >= 2 && random(3) == 0) { do L.guess = random(L.nOpt); while (L.guess == L.ans); }
+}
+void startLesson(int subj) {
+  JsonObject p = curPlayer(); JsonObject d = activeDragon(); if (d.isNull()) return;
+  L = Lesson(); L.subj = subj; L.level = constrain(subjLevel(p, subj), 1, 3); L.step = subjStep(p, subj); L.title = SUBJ_NAMES[subj];
+  long today = dayNum(); L.bonus = (long)(d["tb"] | 0) != today;   // first lesson of the day: a come-back bonus
+  newQuestion(); screen = S_LESSON;
+}
+/* ---------- drawing ---------- */
+void drawDots(int n, int x0, int y0, int w) {   // dots in rows of five, easy to count
+  int r = 8, gap = 22, perRow = 5, rows = (n + perRow - 1) / perRow;
+  for (int i = 0; i < n; i++) { int row = i / perRow, col = i % perRow, inRow = min(perRow, n - row * perRow); int x = x0 + (w - (inRow - 1) * gap) / 2 + col * gap; int y = y0 + row * gap; lcd.fillCircle(x, y, r, RUBRIC); }
+  (void)rows;
+}
+void drawScene(int s, int x, int y, bool boxed, uint16_t edge) {   // dragon, what it does, who to, how they feel
+  if (boxed) { lcd.fillRoundRect(x, y, 296, 58, 6, PAPER); lcd.drawRoundRect(x, y, 296, 58, 6, edge); }
+  drawPic(P_dragon, x + 8, y + 5, 0.75f); drawPic(KS[s].act, x + 76, y + 5, 0.75f); drawPic(KS[s].who, x + 144, y + 5, 0.75f);
+  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(MUTED); lcd.drawString("=", x + 200, y + 18);
+  drawPic(KS[s].face, x + 230, y + 5, 0.75f);
+}
+void optBox(int i, int &x, int &y, int &w, int &h) {
+  if (L.stack) { x = 12; w = W - 24; h = L.nOpt >= 3 ? 26 : 30; y = H - 8 - (L.nOpt - i) * (h + 4); return; }
+  if (L.nOpt == 4) { w = 145; h = 34; x = 12 + (i % 2) * 151; y = 160 + (i / 2) * 38; return; }
+  w = L.nOpt == 2 ? 140 : 94; h = 44; x = L.nOpt == 2 ? 14 + i * 152 : 12 + i * 101; y = 182;
+}
+void drawLesson() {
+  JsonObject d = activeDragon(); String nm = d["n"].as<String>();
+  lcd.fillScreen(PAPER); lcd.drawRect(2, 2, W - 4, H - 4, INK);
+  // top: subject, progress, quit
+  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(L.title, 10, 8);
+  for (int i = 0; i < QPER; i++) { int x = 168 + i * 18; if (i < L.qn) lcd.fillCircle(x, 15, 6, L.res[i] ? GOOD : RUBRIC); else lcd.drawCircle(x, 15, 6, i == L.qn ? INK : MUTED); }
+  button(W - 36, 5, 30, 22, "X", MUTED);
+  bool fb = L.phase == 2;
+  int y = 32;
+  if (L.kind == K_LETTERS) {
+    lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); int yy = 34; for (auto &l : wrap("A word that means: " + L.sub, W - 24)) { lcd.drawString(l, 12, yy); yy += 17; }
+    lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK);
+    String shown = "";
+    for (int i = 0; i < (int)L.word.length(); i++) { if (i) shown += " "; shown += (L.phase == 1 || fb || i < L.letterPos) ? String(L.word[i]) : String("_"); }
+    centerText(shown, W / 2, 96);
+    lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
+    if (L.phase == 1) centerText("Look closely! Then the word hides.", W / 2, 140);
+    else if (!fb) { centerText(fit("Teach " + nm + " the next letter:", W - 16), W / 2, 140); for (int i = 0; i < 3; i++) button(30 + i * 92, 170, 76, 50, String(L.letterOpt[i]).c_str(), INK); }
+  } else if (L.kind == K_THUMBS) {
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); centerText(L.prompt, W / 2, 34);
+    drawScene(L.sceneA, 12, 56, true, INK);
+    lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); centerText(KS[L.sceneA].cap, W / 2, 120);
+    for (int i = 0; i < 2; i++) {
+      int bx = 40 + i * 140; uint16_t edge = INK;
+      if (fb) edge = i == L.ans ? GOOD : (i == L.chosen ? RUBRIC : MUTED);
+      lcd.fillRoundRect(bx, 146, 100, 76, 8, PAPER); lcd.drawRoundRect(bx, 146, 100, 76, 8, edge);
+      if (fb && (i == L.ans || i == L.chosen)) for (int k = 1; k < 4; k++) lcd.drawRoundRect(bx - k, 146 - k, 100 + 2 * k, 76 + 2 * k, 8 + k, edge);
+      drawPic(i == 0 ? P_p1 : P_m1, bx + 18, 152);
+    }
+  } else if (L.kind == K_PAIR) {
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); centerText(L.prompt, W / 2, 34);
+    for (int i = 0; i < 2; i++) {
+      int s = i == 0 ? L.sceneA : L.sceneB, by = 58 + i * 86;
+      uint16_t edge = fb ? (i == L.ans ? GOOD : (i == L.chosen ? RUBRIC : MUTED)) : INK;
+      drawScene(s, 12, by, true, edge); if (fb) { lcd.drawRoundRect(11, by - 1, 298, 60, 7, edge); lcd.drawRoundRect(10, by - 2, 300, 62, 8, edge); }
+      lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); centerText(KS[s].cap, W / 2, by + 62);
+    }
+  } else {
+    // the question
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
+    if (L.subj == SU_KIND) { int yy = 36; for (auto &l : wrap(L.prompt, W - 24)) { lcd.drawString(l, 12, yy); yy += 18; } lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("What should " + nm + " do?", 12, yy + 2); }
+    else {
+      centerText(L.prompt, W / 2, y + 2);
+      int cy = 56;
+      if (L.dots) {
+        if (L.dots2) { drawDots(L.dots, 10, 74, 130); drawDots(L.dots2, 180, 74, 130); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK); centerText(String(L.dotOp), W / 2, 64); }
+        else drawDots(L.dots, 10, 66, W - 20);
+      } else if (L.pic >= 0 && L.big.length()) {   // a picture beside a word (Spanish level 2, spelling level 1)
+        float sc = L.picStyle == 2 ? 0.8f : 1.0f; int px = 36;
+        drawPic(L.pic, px, cy, sc); if (L.picStyle == 1) { fadeBox(px, cy, 64, 64); fadeBox(px, cy, 64, 64); }
+        lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK); centerText(L.big, 200, cy + 20);
+      } else if (L.pic >= 0) drawPic(L.pic, W / 2 - 40, cy - 4, 1.25f);
+      else if (L.big.length()) {
+        lcd.setFont(L.big.length() > 22 ? &fonts::FreeSerifBold9pt7b : &fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK);
+        int yy = cy + 10; for (auto &l : wrap(L.big, W - 30)) { centerText(l, W / 2, yy); yy += 24; }
+      }
+    }
+    // the dragon's guess
+    if (L.guess >= 0 && !fb) {
+      lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(QUEST);
+      String g = nm + " guesses \"" + L.opt[L.guess] + "\". Is that right?"; if (lcd.textWidth(g) > W - 16) g = "It guesses \"" + L.opt[L.guess] + "\". Is that right?";
+      centerText(fit(g, W - 16), W / 2, L.stack ? 118 : 140);
+    }
+    for (int i = 0; i < L.nOpt; i++) {
+      int bx, by, bw, bh; optBox(i, bx, by, bw, bh);
+      uint16_t col = INK; bool fill = false;
+      if (fb && i == L.ans) { col = GOOD; fill = true; } else if (fb && i == L.chosen) { col = RUBRIC; fill = true; } else if (fb) col = MUTED;
+      if (fill) lcd.fillRoundRect(bx, by, bw, bh, 4, col); else { lcd.fillRoundRect(bx, by, bw, bh, 4, PAPER2); lcd.drawRoundRect(bx, by, bw, bh, 4, col); }
+      if (!fb && i == L.guess) { lcd.drawRoundRect(bx - 2, by - 2, bw + 4, bh + 4, 6, QUEST); lcd.drawRoundRect(bx - 3, by - 3, bw + 6, bh + 6, 7, QUEST); }
+      lcd.setFont(L.stack || L.nOpt == 4 ? &fonts::FreeSerif9pt7b : &fonts::FreeSerifBold12pt7b);
+      if (lcd.textWidth(L.opt[i]) > bw - 8) lcd.setFont(&fonts::FreeSerif9pt7b);
+      lcd.setTextColor(fill ? PAPER : col); lcd.setTextDatum(middle_center); lcd.drawString(fit(L.opt[i], bw - 8), bx + bw / 2, by + bh / 2 + 1); lcd.setTextDatum(top_left);
+    }
+  }
+  if (fb) {   // how it went
+    int fy = L.kind == K_THUMBS ? 120 : L.kind == K_PAIR ? 36 : L.kind == K_LETTERS ? 150 : (L.stack ? 120 : 150);
+    if (L.kind == K_THUMBS || L.kind == K_PAIR) { lcd.fillRect(8, fy - 2, W - 16, 20, PAPER); }
+    if (L.kind == K_CHOICE && L.subj != SU_KIND && !L.stack) lcd.fillRect(8, fy - 2, W - 16, 22, PAPER);
+    lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(L.lastRight ? GOOD : RUBRIC);
+    auto pick = [&](const String &a, const String &b) { return lcd.textWidth(a) <= W - 20 ? a : b; };
+    String m = L.lastRight ? (L.guess >= 0 ? pick("Yes! You set " + nm + " straight.", "Yes! You set it straight.") : pick("Yes! " + nm + " learned it.", "Yes! It learned that.")) : pick("Not quite. " + nm + " will remember the green one.", "Not quite. The green one is right.");
+    if (L.kind == K_LETTERS) m = L.lastRight ? pick("Yes! " + nm + " spelled it!", "Yes! Spelled it!") : pick(nm + " will practice that word again.", "It will practice that word again.");
+    centerText(fit(m, W - 20), W / 2, fy);
+  }
+}
+void drawResult() {
+  JsonObject d = activeDragon(); String nm = d["n"].as<String>();
+  frame();
+  drawPic(L.right == QPER ? P_trophy : P_star2, W / 2 - 32, 14);
+  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC);
+  String t = nm + " learned " + String(L.right) + " of " + String(QPER) + "!"; if (lcd.textWidth(t) > W - 30) t = "Learned " + String(L.right) + " of " + String(QPER) + "!";
+  centerText(t, W / 2, 84);
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
+  int y = 112;
+  std::vector<String> lines; lines.push_back("+" + String(L.xp) + " bond points");
+  for (auto &m : careMsg) lines.push_back(m);
+  for (auto &l : lines) for (auto &w : wrap(l, W - 40)) { if (y > 170) break; centerText(w, W / 2, y); y += 16; }
+  button(30, 190, 120, 34, "Again", RUBRIC, true); button(170, 190, 120, 34, "Done", INK);
+}
+void finishLesson() {
+  JsonObject d = activeDragon(), p = curPlayer(); careMsg.clear();
+  int xp = L.right * 5 + 5 + (L.bonus ? 10 : 0);                // teaching is the best way to build a bond
+  L.xp = xp; gainXp(d, xp);                                     // (level-ups and new powers are said first)
+  if (L.bonus) { say("Includes +10 for teaching today. Welcome back!"); d["tb"] = dayNum(); }
+  else say("Come back tomorrow for a bonus!");
+  if (L.subj == SU_MATH) d["mq"] = (int)(d["mq"] | 0) + L.right;
+  d["e"] = (int)d["e"] - 10; d["f"] = (int)d["f"] - 5; d["hp"] = (int)d["hp"] + 10; clampStats(d);
+  // keep it about 5 out of 6
+  if (L.right == QPER) setSubjStep(p, L.subj, L.step + 1); else if (L.right <= 3) setSubjStep(p, L.subj, L.step - 1);
+  lairDirty = true; screen = S_RESULT;
+}
+void answer(int i) {
+  if (L.phase != 0) return;
+  JsonObject d = activeDragon();
+  if (L.kind == K_LETTERS) {
+    bool ok = i == L.letterAns; if (!ok) L.letterMiss = true;
+    L.letterPos++;
+    if (L.letterPos < (int)L.word.length()) {
+      if (!ok) { lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); centerText("It's \"" + String(L.word[L.letterPos - 1]) + "\"", W / 2, 120); delay(900); }
+      makeLetters(); needRedraw = true; return;
+    }
+    L.lastRight = !L.letterMiss;
+  } else { L.chosen = i; L.lastRight = i == L.ans; }
+  L.res[L.qn] = L.lastRight; if (L.lastRight) L.right++;
+  if (L.srIdx >= 0) { srGrade(d, L.subj, L.level, L.srIdx, L.lastRight); if (!L.lastRight) L.missed.push_back(L.srIdx); }
+  L.phase = 2; L.phaseT = millis(); needRedraw = true;
+}
+void nextQuestion() { L.qn++; if (L.qn >= QPER) finishLesson(); else newQuestion(); needRedraw = true; }
+void lessonTap(int x, int y) {
+  if (inBox(x, y, W - 40, 0, 40, 32)) { screen = S_BASE; careMsg.clear(); return; }
+  if (L.phase == 2) { nextQuestion(); return; }
+  if (L.phase == 1) { L.phase = 0; return; }
+  if (L.kind == K_LETTERS) { for (int i = 0; i < 3; i++) if (inBox(x, y, 30 + i * 92, 170, 76, 50)) { answer(i); return; } return; }
+  if (L.kind == K_THUMBS) { for (int i = 0; i < 2; i++) if (inBox(x, y, 40 + i * 140, 146, 100, 76)) { answer(i); return; } return; }
+  if (L.kind == K_PAIR) { for (int i = 0; i < 2; i++) if (inBox(x, y, 12, 58 + i * 86, 296, 74)) { answer(i); return; } return; }
+  for (int i = 0; i < L.nOpt; i++) { int bx, by, bw, bh; optBox(i, bx, by, bw, bh); if (inBox(x, y, bx - 2, by - 2, bw + 4, bh + 4)) { answer(i); return; } }
+}
+void lessonTick() {   // called from loop: move on after showing how it went, and hide the spelling word
+  if (screen != S_LESSON) return;
+  if (L.phase == 1 && millis() - L.phaseT > 2600) { L.phase = 0; needRedraw = true; }
+  if (L.phase == 2 && millis() - L.phaseT > (L.lastRight ? 1800UL : 3200UL)) nextQuestion();
+}
+
+/* ============================================================ games
+   Bounce and Fly draw into an off-screen picture each frame (no flicker); both run until
+   the game ends, and keep answering the web page meanwhile. Gates and Garden are normal screens. */
+String who(JsonObject d) { String nm = d["n"].as<String>(); lcd.setFont(&fonts::FreeSerif9pt7b); return lcd.textWidth(nm) <= 100 ? nm : String("It"); }   // short name for messages
+bool quitTap(int x, int y) { return inBox(x, y, W - 44, 0, 44, 30); }
+void gameOver(JsonObject d, const String &what, int want, int energy) {
+  careMsg.clear(); say(what);
+  int got = gameXp(d, want);
+  d["e"] = (int)d["e"] - energy; d["hp"] = (int)d["hp"] + 10; clampStats(d); lairDirty = true;
+  if (got) say("+" + String(got) + " bond points.");
+  else if (want > 0) say("It had fun! Games have given all their bond points for today. Teaching gives the most.");
+  else say("It had fun! Play again to earn bond points.");
+  screen = S_BASE; needRedraw = true; waitRelease();
+}
+void runBounce() {
+  JsonObject d = activeDragon(); String nm = d["n"].as<String>();
+  LGFX_Sprite sp(&lcd); sp.setColorDepth(8);
+  if (!sp.createSprite(W, H)) { careMsg.clear(); say("Not enough memory for this game right now."); screen = S_BASE; return; }
+  float bx = W / 2, by = 60, vx = 2.2, vy = 2.4; int px = W / 2 - 30, hits = 0, lives = 3; const int PW = 64, PY = 220;
+  bool started = false; unsigned long last = millis();
+  while (true) {
+    server.handleClient();
+    int x, y; bool down = touchPoint(x, y);
+    if (down && quitTap(x, y)) break;
+    if (down && y > 90) { px = constrain(x - PW / 2, 4, W - PW - 4); started = true; }   // drag anywhere along the bottom
+    if (started) {
+      bx += vx; by += vy;
+      if (bx < 10 || bx > W - 10) { vx = -vx; bx = constrain(bx, 10.0f, (float)W - 10); }
+      if (by < 36) { vy = fabsf(vy); }
+      if (vy > 0 && by >= PY - 6 && by <= PY + 4 && bx >= px - 4 && bx <= px + PW + 4) {
+        vy = -fabsf(vy) - 0.12f; vx += (bx - (px + PW / 2)) / 18.0f; vx = constrain(vx, -5.0f, 5.0f); hits++;
+      }
+      if (by > H + 10) { lives--; if (!lives) break; bx = W / 2; by = 60; vx = random(2) ? 2.2 : -2.2; vy = 2.4; started = false; }
+    }
+    sp.fillScreen(PAPER); sp.drawRect(2, 2, W - 4, H - 4, INK); sp.drawFastHLine(2, 30, W - 4, INK);
+    sp.setFont(&fonts::FreeSerifBold9pt7b); sp.setTextColor(INK); sp.drawString("Bounces: " + String(hits), 10, 8);
+    for (int i = 0; i < lives; i++) sp.fillCircle(150 + i * 16, 15, 5, RUBRIC);
+    sp.drawRoundRect(W - 36, 5, 30, 22, 4, MUTED); sp.setTextColor(MUTED); sp.drawString("X", W - 26, 8);
+    sp.fillCircle(bx, by, 7, RUBRIC); sp.fillRoundRect(px, PY, PW, 9, 4, QUEST);
+    if (!started) { sp.setFont(&fonts::FreeSerifItalic9pt7b); sp.setTextColor(MUTED); sp.setTextDatum(top_center); sp.drawString("Touch near the bottom and slide to move", W / 2, 130); sp.setTextDatum(top_left); }
+    sp.pushSprite(0, 0);
+    while (millis() - last < 22) delay(1); last = millis();
+  }
+  sp.deleteSprite();
+  gameOver(d, who(d) + " bounced the ball " + String(hits) + (hits == 1 ? " time!" : " times!"), hits / 2, 8);
+}
+void runFly() {
+  JsonObject d = activeDragon(); String nm = d["n"].as<String>();
+  LGFX_Sprite sp(&lcd); sp.setColorDepth(8);
+  if (!sp.createSprite(W, H)) { careMsg.clear(); say("Not enough memory for this game right now."); screen = S_BASE; return; }
+  LGFX_Sprite dr(&sp); dr.setColorDepth(8); dr.createSprite(32, 32); dr.fillScreen(PAPER); dr.drawPng(PICS[P_dragon].d, PICS[P_dragon].n, 0, 0, 0, 0, 0, 0, 0.5f, 0.5f);
+  float dy = 110, vy = 0; const int DX = 60; float cx[3]; int gapY[3]; const int GAP = 92, CW = 34; int score = 0; bool started = false, wasDown = false;
+  for (int i = 0; i < 3; i++) { cx[i] = W + i * 120; gapY[i] = random(50, H - 50 - GAP); }
+  unsigned long last = millis();
+  while (true) {
+    server.handleClient();
+    int x, y; bool down = touchPoint(x, y);
+    if (down && quitTap(x, y)) break;
+    if (down && !wasDown) { vy = -4.2f; started = true; }   // each tap: a flap
+    wasDown = down;
+    if (started) {
+      vy += 0.28f; dy += vy;
+      for (int i = 0; i < 3; i++) {
+        float before = cx[i]; cx[i] -= 2.4f;
+        if (before + CW >= DX && cx[i] + CW < DX) score++;
+        if (cx[i] < -CW) { cx[i] += 360; gapY[i] = random(50, H - 50 - GAP); }
+      }
+      bool hit = dy < 30 || dy > H - 30;
+      for (int i = 0; i < 3; i++) if (DX + 26 > cx[i] && DX + 6 < cx[i] + CW && (dy + 6 < gapY[i] || dy + 26 > gapY[i] + GAP)) hit = true;
+      if (hit) break;
+    }
+    sp.fillScreen(sp.color888(170, 210, 250));   // sky
+    uint32_t rock = sp.color888(146, 109, 73);
+    for (int i = 0; i < 3; i++) { sp.fillRect(cx[i], 30, CW, gapY[i] - 30, rock); sp.fillRect(cx[i], gapY[i] + GAP, CW, H - gapY[i] - GAP, rock); sp.drawRect(cx[i], 30, CW, gapY[i] - 30, INK); sp.drawRect(cx[i], gapY[i] + GAP, CW, H - gapY[i] - GAP, INK); }
+    dr.pushSprite(DX, (int)dy, PAPER);
+    sp.fillRect(0, 0, W, 30, PAPER); sp.drawFastHLine(0, 30, W, INK); sp.drawRect(0, 0, W, H, INK);
+    sp.setFont(&fonts::FreeSerifBold9pt7b); sp.setTextColor(INK); sp.drawString("Cliffs passed: " + String(score), 10, 8);
+    sp.drawRoundRect(W - 36, 5, 30, 22, 4, MUTED); sp.setTextColor(MUTED); sp.drawString("X", W - 26, 8);
+    if (!started) { sp.setFont(&fonts::FreeSerifItalic9pt7b); sp.setTextColor(INK); sp.setTextDatum(top_center); sp.drawString("Tap to flap!", W / 2, 150); sp.setTextDatum(top_left); }
+    sp.pushSprite(0, 0);
+    while (millis() - last < 25) delay(1); last = millis();
+  }
+  dr.deleteSprite(); sp.deleteSprite();
+  gameOver(d, who(d) + " flew past " + String(score) + (score == 1 ? " cliff!" : " cliffs!"), score, 8);
+}
+/* ---------- number gates: pick a gate in each row, finish above the goal ---------- */
+struct Gates { int start, goal, cur, row, rows; char op[6][2]; int val[6][2]; bool done; String note; } G;
+long applyOp(long v, char op, int k) { return op == '+' ? v + k : op == '-' ? v - k : op == 'x' ? v * k : v / k; }
+void newGates() {
+  int lv = constrain(subjLevel(curPlayer(), SU_MATH), 1, 3); if (!lv) lv = 1;
+  G.rows = 5; G.row = 0; G.done = false; G.note = "";
+  G.start = lv == 1 ? random(1, 6) : lv == 2 ? random(2, 12) : random(5, 25); G.cur = G.start;
+  std::vector<long> reach = { G.start };
+  for (int r = 0; r < G.rows; r++) {
+    long mn = reach[0]; bool allEven = true, all3 = true; for (long v : reach) { mn = min(mn, v); if (v % 2) allEven = false; if (v % 3) all3 = false; }
+    for (int s = 0; s < 2; s++) {
+      char op; int k;
+      for (int tries = 0; ; tries++) {
+        int pick = random(lv == 1 ? 3 : 5);
+        if (pick == 0) { op = '+'; k = random(1, lv == 1 ? 6 : 13); }
+        else if (pick == 1) { op = 'x'; k = lv == 1 ? 2 : random(2, 4); }
+        else if (pick == 2) { op = '-'; k = random(1, lv == 1 ? 4 : 9); if (mn - k < 0) continue; }
+        else if (pick == 3) { op = '/'; k = allEven ? 2 : (all3 ? 3 : 0); if (!k) continue; }   // only when it divides evenly
+        else { op = '+'; k = random(5, 20); }
+        if (s == 1 && op == G.op[r][0] && k == G.val[r][0] && tries < 20) continue;
+        break;
+      }
+      G.op[r][s] = op; G.val[r][s] = k;
+    }
+    std::vector<long> nx; for (long v : reach) for (int s = 0; s < 2; s++) nx.push_back(min(9999L, applyOp(v, G.op[r][s], G.val[r][s])));
+    reach = nx;
+  }
+  long best = reach[0], worst = reach[0]; for (long v : reach) { best = max(best, v); worst = min(worst, v); }
+  G.goal = worst + (best - worst) * 2 / 3; if (G.goal >= best) G.goal = best - 1;   // always winnable, but you have to think
+}
+void drawGates() {
+  JsonObject d = activeDragon(); String nm = d["n"].as<String>();
+  frame();
+  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(QUEST); lcd.drawString("Number gates", 14, 12);
+  button(W - 40, 10, 30, 22, "X", MUTED);
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString("Finish with more than " + String(G.goal) + "!", 14, 36);
+  drawPic(P_dragon, 18, 62, 0.75f);
+  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(String(G.cur), 74, 78);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
+  if (!G.done) {
+    lcd.drawString(fit(nm, 150) + "   gate " + String(G.row + 1) + " of " + String(G.rows), 74, 104);
+    for (int s = 0; s < 2; s++) {
+      int bx = 30 + s * 140; char lab[12]; char o = G.op[G.row][s]; snprintf(lab, sizeof lab, "%c %d", o == '/' ? '/' : o, G.val[G.row][s]);
+      lcd.fillRoundRect(bx, 128, 120, 80, 10, PAPER2); lcd.drawRoundRect(bx, 128, 120, 80, 10, INK); lcd.drawRoundRect(bx + 3, 131, 114, 74, 8, INK);
+      lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK); lcd.setTextDatum(middle_center); lcd.drawString(lab, bx + 60, 168); lcd.setTextDatum(top_left);
+    }
+    // the rows still to come, small
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(MUTED);
+    String next = ""; for (int r = G.row + 1; r < G.rows; r++) { next += String(G.op[r][0]) + String(G.val[r][0]) + " or " + String(G.op[r][1]) + String(G.val[r][1]); if (r < G.rows - 1) next += ",  "; }
+    if (next.length()) lcd.drawString(fit("Then: " + next, W - 28), 14, 214);
+  } else {
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(G.cur > G.goal ? GOOD : RUBRIC);
+    int y = 112; for (auto &l : wrap(G.note, W - 30)) { lcd.drawString(l, 14, y); y += 18; }
+    button(30, 188, 120, 34, "Again", QUEST, true); button(170, 188, 120, 34, "Done", INK);
+  }
+}
+void gatesTap(int x, int y) {
+  JsonObject d = activeDragon(); String nm = d["n"].as<String>();
+  if (inBox(x, y, W - 44, 4, 44, 34)) { screen = S_BASE; careMsg.clear(); return; }
+  if (G.done) {
+    if (inBox(x, y, 30, 188, 120, 34)) { careMsg.clear(); if (tooTired(d, "play")) { screen = S_BASE; return; } newGates(); }
+    else if (inBox(x, y, 170, 188, 120, 34)) { screen = S_BASE; }
+    return;
+  }
+  for (int s = 0; s < 2; s++) if (inBox(x, y, 30 + s * 140, 128, 120, 80)) {
+    G.cur = min(9999L, applyOp(G.cur, G.op[G.row][s], G.val[G.row][s])); G.row++;
+    if (G.row >= G.rows) {
+      G.done = true; bool win = G.cur > G.goal; careMsg.clear();
+      int got = win ? 12 : 4; gainXp(d, got);                     // a thinking game: more than the other games
+      d["e"] = (int)d["e"] - 6; d["hp"] = (int)d["hp"] + 8; clampStats(d); lairDirty = true;
+      nm = who(d); G.note = (win ? nm + " finished with " + String(G.cur) + ", more than " + String(G.goal) + ". You did it!" : nm + " finished with " + String(G.cur) + ". So close! Try a different path.") + "  +" + String(got) + " bond points.";
+      for (auto &m : careMsg) G.note += "  " + m;
+    }
+    return;
+  }
+}
+/* ---------- garden: plant, water, wait, pick, and the dragon eats it ---------- */
+const int CROP[] = { P_carrot, P_tomato, P_corn };
+const char *CROP_NAME[] = { "carrots", "tomatoes", "corn" };
+JsonArray gardenPlots() {
+  JsonObject p = curPlayer(); JsonArray g = p["g"].as<JsonArray>();
+  if (g.isNull() || g.size() != 3) { g = p["g"].to<JsonArray>(); for (int i = 0; i < 3; i++) { JsonArray a = g.add<JsonArray>(); a.add(0); a.add(0); a.add(false); } lairDirty = true; }
+  return g;
+}
+void growGarden() {   // a watered plant grows one step every 3 hours, then needs water again
+  JsonArray g = gardenPlots(); long now = nowSec();
+  for (JsonArray a : g) { int st = a[0]; if (st >= 1 && st < 3 && (bool)a[2] && now - (long)a[1] >= 3 * 3600) { a[0] = st + 1; a[1] = now; a[2] = false; lairDirty = true; } }
+}
+String gardenNote;
+void drawGarden() {
+  growGarden(); JsonArray g = gardenPlots();
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(GOOD); lcd.drawString("The garden", 14, 12);
+  for (int i = 0; i < 3; i++) {
+    JsonArray a = g[i]; int st = a[0]; bool wet = a[2]; int x = 14 + i * 100;
+    lcd.fillRoundRect(x, 36, 92, 132, 6, PAPER2); lcd.drawRoundRect(x, 36, 92, 132, 6, INK);
+    lcd.fillRect(x + 6, 110, 80, 16, wet ? lcd.color565(92, 64, 40) : lcd.color565(150, 110, 70));
+    int pic = st == 0 ? -1 : st == 1 ? P_chestnut : st == 2 ? P_seedling : CROP[i];
+    if (pic >= 0) drawPic(pic, x + 14, 44);
+    lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
+    const char *lab = st == 0 ? "Tap to plant" : st == 3 ? "Ready! Tap to pick" : wet ? "Growing..." : "Tap to water";
+    std::vector<String> ls = wrap(lab, 84); int yy = 130; for (auto &l : ls) { centerText(l, x + 46, yy); yy += 15; }
+    if (st >= 1 && st < 3 && !wet) drawPic(P_droplet, x + 66, 40, 0.35f);
+  }
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
+  int y = 178; for (auto &l : wrap(gardenNote.length() ? gardenNote : String("Plant seeds, water them, and come back in a few hours."), W - 110)) { lcd.drawString(l, 14, y); y += 16; }
+  button(W - 86, H - 36, 72, 26, "Back", INK);
+}
+void gardenTap(int x, int y) {
+  if (inBox(x, y, W - 90, H - 40, 80, 36)) { screen = S_BASE; careMsg.clear(); return; }
+  JsonObject d = activeDragon(); String nm = d["n"].as<String>(); JsonArray g = gardenPlots();
+  for (int i = 0; i < 3; i++) if (inBox(x, y, 14 + i * 100, 36, 92, 132)) {
+    JsonArray a = g[i]; int st = a[0];
+    if (st == 0) { a[0] = 1; a[1] = (long)nowSec(); a[2] = false; gardenNote = "You planted " + String(CROP_NAME[i]) + " seeds. Now give them water!"; }
+    else if (st == 3) {
+      a[0] = 0; a[2] = false; careMsg.clear();
+      d["f"] = (int)d["f"] + 25; d["hp"] = (int)d["hp"] + 5; clampStats(d);
+      int got = gameXp(d, 6);
+      gardenNote = nm + " munches the fresh " + String(CROP_NAME[i]) + ". Yum!" + (got ? " +" + String(got) + " bond points." : String(""));
+    } else if (!(bool)a[2]) { a[2] = true; a[1] = (long)nowSec(); gardenNote = "Splash! Come back in about 3 hours to see them grow."; }
+    else gardenNote = "These are watered and growing. Check back later!";
+    lairDirty = true; return;
+  }
+}
+
+/* ============================================================ drawing and taps */
 void redraw() {
-  switch (screen) { case S_HOME: drawHome(); break; case S_GALLERY: drawGallery(); break; case S_INFO: drawInfo(); break;
-    case S_CARE: drawCare(); break; case S_SETTINGS: drawSettings(); break; case S_PIN: drawPin(); break; case S_PINOFFER: drawPinOffer(); break; default: break; }
+  switch (screen) {
+    case S_HOME: drawHome(); break; case S_BASE: drawBase(); break; case S_GALLERY: drawGallery(); break; case S_INFO: drawInfo(); break;
+    case S_SETTINGS: drawSettings(); break; case S_PIN: drawPin(); break; case S_PINOFFER: drawPinOffer(); break;
+    case S_TEACH: drawTeachMenu(); break; case S_LESSON: drawLesson(); break; case S_RESULT: drawResult(); break;
+    case S_GAMES: drawGamesMenu(); break; case S_GATES: drawGates(); break; case S_GARDEN: drawGarden(); break;
+    case S_PARENT: drawParent(); break; case S_PARENTKID: drawParentKid(); break; default: break;
+  }
   if (lairDirty) saveLair();
   needRedraw = false;
 }
@@ -592,45 +1330,88 @@ void handleTap(int x, int y) {
       for (int i = 0; i < 6; i++) {
         int k = homePage * 6 + i; if (k >= n) break;
         int bx = 16 + (i % 2) * 146, by = 52 + (i / 2) * 50;
-        if (inBox(x, y, bx, by, 140, 44) && ps[k]["d"].as<JsonArray>().size()) { curP = k; curD = 0; careMsg.clear(); screen = S_GALLERY; }
+        if (inBox(x, y, bx, by, 140, 44) && ps[k]["d"].as<JsonArray>().size()) { curP = k; careMsg.clear(); curD = activeIdx(); screen = S_BASE; }
       }
       break;
     }
+    case S_BASE: {
+      JsonObject d = activeDragon(); if (d.isNull()) { screen = S_HOME; break; }
+      if (inBox(x, y, 6, 6, 164, 124)) { curD = activeIdx(); infoScroll = 0; infoFrom = S_BASE; screen = S_INFO; break; }
+      for (int i = 0; i < 4; i++) if (inBox(x, y, 6 + i * 78, 182, 74, 28)) { if (guard(S_BASE)) doAction(i); break; }
+      if (inBox(x, y, 6, 210, 74, 30)) { screen = S_HOME; unlockedP = -1; }
+      else if (inBox(x, y, 84, 210, 74, 30)) { curD = activeIdx(); screen = S_GALLERY; }
+      else if (inBox(x, y, 162, 210, 74, 30)) { if (guard(S_TEACH)) { careMsg.clear(); if (tooTired(d, "learn")) break; screen = S_TEACH; } }
+      else if (inBox(x, y, 240, 210, 74, 30)) { if (guard(S_GAMES)) screen = S_GAMES; }
+      break;
+    }
     case S_GALLERY: {
-      int n = ps[curP]["d"].as<JsonArray>().size();
-      if (inBox(x, y, 0, 0, 70, 34)) { screen = S_HOME; unlockedP = -1; }
-      else if (inBox(x, y, 0, H - 40, 50, 40)) { curD = (curD + n - 1) % n; careMsg.clear(); }
-      else if (inBox(x, y, W - 50, H - 40, 50, 40)) { curD = (curD + 1) % n; careMsg.clear(); }
-      else if (inBox(x, y, W - 110, H - 40, 62, 40)) openCare();
-      else if (y > H - 40) { infoScroll = 0; screen = S_INFO; }
-      else return;                                               // tapping the picture does nothing
+      int n = kidDragons().size(); if (!n) { screen = S_HOME; break; }
+      if (inBox(x, y, 0, 0, 70, 34)) { screen = S_BASE; careMsg.clear(); }
+      else if (inBox(x, y, 0, H - 40, 50, 40)) curD = (curD + n - 1) % n;
+      else if (inBox(x, y, W - 50, H - 40, 50, 40)) curD = (curD + 1) % n;
+      else if (inBox(x, y, W - 116, H - 40, 70, 40)) { if (curD != activeIdx() && guard(S_GALLERY)) { setActive(curD); screen = S_BASE; } }
+      else if (y > H - 40) { infoScroll = 0; infoFrom = S_GALLERY; screen = S_INFO; }
+      else return;
       break;
     }
     case S_INFO:
       if (inBox(x, y, W - 54, 36, 48, 48)) infoScroll = max(0, infoScroll - 4);
       else if (inBox(x, y, W - 54, 126, 48, 48)) infoScroll = min(max(0, (int)infoLines.size() - 9), infoScroll + 4);
-      else if (inBox(x, y, W - 70, H - 40, 64, 36)) screen = S_GALLERY;
+      else if (inBox(x, y, W - 70, H - 40, 64, 36)) screen = infoFrom;
+      else if (inBox(x, y, 8, H - 40, 128, 36)) { if (guard(S_INFO)) { careMsg.clear(); say("Hold the Reset button for 2 seconds to reset this dragon."); infoScroll = 0; } }
       else return;
       break;
-    case S_CARE:
-      for (int i = 0; i < 6; i++) if (inBox(x, y, 12 + (i % 3) * 100, 156 + (i / 3) * 30, 96, 26)) { doAction(i); break; }
-      if (inBox(x, y, 0, H - 30, 80, 30)) screen = S_GALLERY;
+    case S_TEACH: {
+      if (inBox(x, y, 0, H - 30, 90, 30)) { screen = S_BASE; break; }
+      for (int r = 0; r < 5; r++) if (inBox(x, y, 12, 32 + r * 36, W - 24, 32)) { int s = teachRowSubject(r); if (s >= 0) startLesson(s); break; }
       break;
+    }
+    case S_LESSON: lessonTap(x, y); break;
+    case S_RESULT:
+      if (inBox(x, y, 30, 190, 120, 34)) { JsonObject d = activeDragon(); careMsg.clear(); if (tooTired(d, "learn more")) screen = S_BASE; else startLesson(L.subj); }
+      else if (inBox(x, y, 170, 190, 120, 34)) screen = S_BASE;
+      break;
+    case S_GAMES: {
+      if (inBox(x, y, 0, H - 30, 90, 30)) { screen = S_BASE; break; }
+      JsonObject d = activeDragon();
+      for (int i = 0; i < 4; i++) if (inBox(x, y, 12, 34 + i * 44, W - 24, 40)) {
+        careMsg.clear();
+        if (i == 3) { gardenNote = ""; screen = S_GARDEN; break; }
+        if (tooTired(d, "play")) { screen = S_BASE; break; }
+        waitRelease();
+        if (i == 0) runBounce(); else if (i == 1) { newGates(); screen = S_GATES; } else runFly();
+        break;
+      }
+      break;
+    }
+    case S_GATES: gatesTap(x, y); break;
+    case S_GARDEN: gardenTap(x, y); break;
     case S_PINOFFER:
       if (inBox(x, y, 14, 160, 140, 34)) { pinStep = 1; pinEntry = ""; pinNote = ""; screen = S_PIN; }
-      else if (inBox(x, y, 166, 160, 140, 34)) { players()[curP]["nopin"] = true; lairDirty = true; screen = S_CARE; }
+      else if (inBox(x, y, 166, 160, 140, 34)) { curPlayer()["nopin"] = true; lairDirty = true; screen = afterPin; }
       break;
     case S_PIN: {
       const char *keys[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Clr", "0", "<" };
       for (int i = 0; i < 12; i++) if (inBox(x, y, 148 + (i % 3) * 56, 14 + (i / 3) * 50, 52, 44)) { pinKey(keys[i]); break; }
-      if (inBox(x, y, 0, H - 44, 110, 40)) screen = S_GALLERY;
+      if (inBox(x, y, 0, H - 44, 110, 40)) screen = pinFor ? S_SETTINGS : S_BASE;
       break;
     }
     case S_SETTINGS:
-      if (inBox(x, y, 14, 150, 140, 30)) { startWifiPortal(true); }
-      else if (inBox(x, y, 166, 150, 140, 30)) { runCalibration(); }
-      else if (inBox(x, y, 0, H - 44, 90, 40)) screen = S_HOME;
+      if (inBox(x, y, 14, 124, 140, 30)) { startWifiPortal(true); }
+      else if (inBox(x, y, 166, 124, 140, 30)) { runCalibration(); }
+      else if (inBox(x, y, 14, 160, 292, 30)) { if (parentOK) screen = S_PARENT; else openParent(); }
+      else if (inBox(x, y, 0, H - 44, 90, 40)) { screen = S_HOME; parentOK = false; }
       break;
+    case S_PARENT:
+      if (inBox(x, y, 0, H - 44, 90, 40)) { screen = S_SETTINGS; break; }
+      for (int i = 0; i < 6 && i < (int)ps.size(); i++) if (inBox(x, y, 14 + (i % 2) * 150, 66 + (i / 2) * 40, 142, 34)) { parentP = i; screen = S_PARENTKID; }
+      break;
+    case S_PARENTKID: {
+      if (inBox(x, y, 0, H - 30, 90, 30)) { screen = S_PARENT; break; }
+      JsonObject p = ps[parentP];
+      for (int s = 0; s < NSUBJ; s++) for (int v = 0; v < 4; v++) if (inBox(x, y, 112 + v * 50, 50 + s * 34, 46, 28)) { if (subjLevel(p, s) != v) { setSubjLevel(p, s, v); setSubjStep(p, s, 0); } }
+      break;
+    }
     default: break;
   }
   needRedraw = true;
@@ -767,6 +1548,7 @@ void setupWeb() {
       for (JsonObject d : p["d"].as<JsonArray>()) h += "<li>" + d["n"].as<String>() + " <small>care level " + String((int)d["l"]) + ((int)(d["lv"] | 0) ? String(", enticed at level ") + String((int)d["lv"]) : String("")) + "</small> <a href='/del?id=" + String((int)d["id"]) + "' onclick=\"return confirm('Remove this dragon from the lair?')\">remove</a></li>";
       h += "</ul>";
     }
+    h += "<p><small>Forgot the grown-up code? <a href='/clearparent' onclick=\"return confirm('Clear the grown-up code?')\">Clear it</a></small></p>";
     h += "<p><small>Lair address: http://" + WiFi.localIP().toString() + " or http://dragonlair.local</small></p></div></body></html>";
     server.send(200, "text/html", h);
   });
@@ -791,9 +1573,10 @@ void setupWeb() {
   });
   server.on("/clearpin", []() {
     JsonObject p = findPlayer(argOr("p"), false);
-    if (!p.isNull()) { p.remove("pin"); p.remove("nopin"); saveLair(); unlockedP = -1; if (screen == S_PIN || screen == S_CARE) screen = S_HOME; needRedraw = true; }
+    if (!p.isNull()) { p.remove("pin"); p.remove("nopin"); saveLair(); unlockedP = -1; if (screen != S_HOME && screen != S_SETTINGS) screen = S_HOME; needRedraw = true; }
     server.sendHeader("Location", "/"); server.send(302, "text/plain", "");
   });
+  server.on("/clearparent", []() { prefs.remove("ppin"); parentOK = false; server.sendHeader("Location", "/"); server.send(302, "text/plain", ""); });
   server.on("/del", []() {
     int id = argOr("id", "0").toInt();
     JsonArray ps = players();
@@ -805,6 +1588,7 @@ void setupWeb() {
       }
       if (ds.size() == 0) { ps.remove(i); break; }
     }
+    for (JsonObject p : players()) { JsonArray ds = p["d"].as<JsonArray>(); bool found = false; for (JsonObject d : ds) if ((int)d["id"] == (int)(p["act"] | 0)) found = true; if (!found) p.remove("act"); }
     saveLair(); curP = 0; curD = 0; unlockedP = -1; screen = S_HOME; needRedraw = true;
     server.sendHeader("Location", "/"); server.send(302, "text/plain", "");
   });
@@ -848,7 +1632,7 @@ void setup() {
   pinMode(T_CLK, OUTPUT); pinMode(T_MOSI, OUTPUT); pinMode(T_CS, OUTPUT); pinMode(T_MISO, INPUT); pinMode(T_IRQ, INPUT);
   digitalWrite(T_CS, HIGH); digitalWrite(T_CLK, LOW); pinMode(0, INPUT_PULLUP);
   prefs.begin("lair", false);
-  scrOpt = constrain(prefs.getInt("scr3", 0), 0, NSCR - 1);
+  scrOpt = constrain(prefs.getInt("scr3", 1), 0, NSCR - 1);   // choice 2 is right for this board
   lcd.setup(SCR[scrOpt]); lcd.init(); lcd.setRotation(SCR[scrOpt].rot); lcd.setBrightness(200);
   PAPER = lcd.color565(239, 227, 196); PAPER2 = lcd.color565(246, 238, 219); INK = lcd.color565(43, 33, 24); RUBRIC = lcd.color565(142, 43, 28);
   QUEST = lcd.color565(91, 58, 122); MUTED = lcd.color565(94, 78, 59); GOOD = lcd.color565(61, 107, 58); GOLD = lcd.color565(154, 116, 23);
@@ -884,21 +1668,25 @@ void loop() {
   bool down = touchPoint(x, y);
   if (down) { tx = x; ty = y; }
   if (down && !touching) { touching = true; pressStart = millis(); }
-  bool onReset = screen == S_CARE && inBox(tx, ty, W - 140, H - 30, 140, 30);
+  JsonObject pl = curPlayer();
+  bool mayReset = screen == S_INFO && !pl.isNull() && (unlockedP == curP || (!String(pl["pin"] | "").length() && (pl["nopin"] | false)));
+  bool onReset = mayReset && inBox(tx, ty, 8, H - 40, 128, 36);
   if (down && touching && onReset) {
     // press and hold for 2 seconds to reset this dragon
     unsigned long held = millis() - pressStart;
-    lcd.fillRect(W - 130, H - 9, 116 * min(held, 2000UL) / 2000, 3, RUBRIC);
-    if (held >= 2000) { JsonObject d = curDragon(); if (!d.isNull()) resetDragon(d); touching = false; waitRelease(); needRedraw = true; }
+    lcd.fillRect(16, H - 11, 112 * min(held, 2000UL) / 2000, 3, RUBRIC);
+    if (held >= 2000) { JsonArray ds = kidDragons(); if (curD < (int)ds.size()) resetDragon(ds[curD]); touching = false; waitRelease(); screen = infoFrom == S_BASE ? S_BASE : S_GALLERY; needRedraw = true; }
   }
   if (!down && touching) {
     touching = false;
     unsigned long held = millis() - pressStart;
     if (held < 1500 && millis() - lastTouch > 180 && !onReset) { lastTouch = millis(); handleTap(tx, ty); }
   }
-  if (unlockedP >= 0 && millis() - lastTouch > 180000 && !touching) { unlockedP = -1; if (screen == S_CARE) { screen = S_GALLERY; needRedraw = true; } }
+  lessonTick();
+  if (unlockedP >= 0 && millis() - lastTouch > 180000 && !touching && screen != S_LESSON) { unlockedP = -1; }
+  if (parentOK && millis() - lastTouch > 120000) { parentOK = false; if (screen == S_PARENT || screen == S_PARENTKID) { screen = S_HOME; needRedraw = true; } }
   static unsigned long lastTick = 0;
-  if (millis() - lastTick > 60000) { lastTick = millis(); if (screen == S_CARE) needRedraw = true; if (lairDirty) saveLair(); }
+  if (millis() - lastTick > 60000) { lastTick = millis(); if (screen == S_BASE || screen == S_GARDEN) needRedraw = true; if (lairDirty) saveLair(); }
   if (needRedraw) redraw();
   delay(10);
 }
