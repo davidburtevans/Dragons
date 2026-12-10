@@ -2350,7 +2350,9 @@ function sendToLair(i) {
   var addr = lairAddress();
   var d = Dragons.fromCode(x.code, x.dn); if (!d) return;
   var site = location.origin + location.pathname.replace(/[^\/]*$/, '');
-  var q = 'p=' + encodeURIComponent(x.player || 'Tracker') + '&d=' + encodeURIComponent(d.code) + '&n=' + encodeURIComponent(d.name) +
+  // send the picture's file name when there is one, so the lair gets the real art (even if this phone saved the dragon without it)
+  var code = d.file || (d.img ? d.img.split('/').pop() : d.code);
+  var q = 'p=' + encodeURIComponent(x.player || 'Tracker') + '&d=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(d.name) +
     '&h=' + encodeURIComponent(x.hunt || '') + '&a=' + encodeURIComponent(d.about || '') + '&by=' + encodeURIComponent(d.by || '') + '&lv=' + (x.lv || 0) + '&t=' + Math.round((x.t || Date.now()) / 1000) + '&s=' + encodeURIComponent(site);
   location.href = 'http://' + addr + '/add?' + q;
 }
@@ -5464,7 +5466,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 38, APP_DATE = 'Dec 8, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 39, APP_DATE = 'Dec 10, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
