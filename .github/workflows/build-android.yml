@@ -111,3 +111,19 @@ jobs:
             dragons.apk
             web.zip
           make_latest: true
+      - name: Tell the installed apps the update file's fingerprint
+        # the app's updater only installs web.zip if it knows its SHA-256, so save it as update.json in the repository
+        run: |
+          SHA=$(sha256sum web.zip | cut -d' ' -f1)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            printf '{"version": %s, "sha256": "%s"}\n' "$APPV" "$SHA" > update.json
+            git add update.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "update.json for app version $APPV"
+            git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          echo '::error::Could not save update.json'; exit 1
