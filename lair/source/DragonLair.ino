@@ -41,7 +41,7 @@ const ScrOpt SCR[] = {
   {0,1,false,false}, {0,3,false,false}, {0,5,false,false}, {0,7,false,false},
   {2,1,true,false},  {2,3,true,false} };
 const int NSCR = sizeof(SCR) / sizeof(SCR[0]);
-#define LAIR_VERSION "2.1"
+#define LAIR_VERSION "2.3"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _p41; lgfx::Panel_ILI9342 _p42; lgfx::Panel_ST7789 _p89; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
 public:
@@ -126,6 +126,7 @@ String pinEntry = "", pinFirst = "", pinNote = "";
 int pinFor = 0;                      // 0 = a kid's code, 1 = the grown-up code
 Screen afterPin = S_BASE, infoFrom = S_BASE;
 bool parentOK = false; int parentP = 0;
+int portraitId = -1; bool portraitEgg = false;   // the main screen's picture stays put between updates (no flicker)
 int lvlUpTo = 0; String lvlUpName, lvlUpNews; Screen lvlReturn = S_BASE;   // a level-up to celebrate
 
 /* ---------------- forward declarations ---------------- */
@@ -178,6 +179,16 @@ void button(int x, int y, int w, int h, const char *label, uint16_t col, bool fi
   if (filled) lcd.fillRoundRect(x, y, w, h, 4, col); else { lcd.fillRoundRect(x, y, w, h, 4, PAPER2); lcd.drawRoundRect(x, y, w, h, 4, col); }
   lcd.setTextColor(filled ? PAPER : col); lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextDatum(middle_center);
   lcd.drawString(label, x + w / 2, y + h / 2 + 1); lcd.setTextDatum(top_left);
+}
+/* the biggest clear font that fits a box: for answers, letters and numbers */
+const lgfx::IFont *bestFont(const String &t, int maxW, int maxH) {
+  static const lgfx::IFont *F[] = { &fonts::FreeSansBold24pt7b, &fonts::FreeSansBold18pt7b, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b };
+  static const int CAP[] = { 34, 26, 18, 13 };
+  for (int i = 0; i < 4; i++) { lcd.setFont(F[i]); if (lcd.textWidth(t) <= maxW && CAP[i] <= maxH) return F[i]; }
+  return F[3];
+}
+void bigText(const String &t, int cx, int cy, int maxW, int maxH, uint16_t col) {   // centered on (cx, cy)
+  lcd.setFont(bestFont(t, maxW, maxH)); lcd.setTextColor(col); lcd.setTextDatum(middle_center); lcd.drawString(t, cx, cy); lcd.setTextDatum(top_left);
 }
 bool inBox(int x, int y, int bx, int by, int bw, int bh) { return x >= bx && x < bx + bw && y >= by && y < by + bh; }
 void ledSet(bool r, bool g, bool b) { digitalWrite(4, r ? LOW : HIGH); digitalWrite(16, g ? LOW : HIGH); digitalWrite(17, b ? LOW : HIGH); }
@@ -305,6 +316,14 @@ long dayNum() {   // days, counted by the local calendar
   long off = (long)(mktime(&lt) - mktime(&gt)); return (long)((t + off) / 86400);
 }
 
+String clockStr(bool withDay = false) {
+  if (!clockValid()) return "";
+  time_t t = nowSec(); struct tm lt; localtime_r(&t, &lt); char b[24];
+  int h = lt.tm_hour % 12; if (!h) h = 12;
+  if (withDay) { char d[8]; strftime(d, sizeof d, "%a", &lt); snprintf(b, sizeof b, "%s %d:%02d %s", d, h, lt.tm_min, lt.tm_hour < 12 ? "am" : "pm"); }
+  else snprintf(b, sizeof b, "%d:%02d %s", h, lt.tm_min, lt.tm_hour < 12 ? "am" : "pm");
+  return b;
+}
 /* ============================================================ pictures */
 void drawPic(int i, int x, int y, float sc = 1.0f) { if (i >= 0 && i < N_PICS) lcd.drawPng(PICS[i].d, PICS[i].n, x, y, 0, 0, 0, 0, sc, sc); }
 void fadeBox(int x, int y, int w, int h) {   // a light screen of paper over something, so it looks faded
@@ -494,6 +513,10 @@ void pinKey(const String &k) {
 }
 
 /* ============================================================ screens */
+void drawHomeClock() {
+  lcd.fillRect(90, 198, 132, 30, PAPER);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); centerText(clockStr(true), 156, 205);
+}
 void drawHome() {
   ledOff(); frame();
   lcd.setTextColor(INK); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextDatum(top_center);
@@ -522,8 +545,7 @@ void drawHome() {
     if (pages > 1) button(16, 198, 64, 30, "More", INK);
   }
   button(W - 90, 198, 74, 30, "Setup", MUTED);
-  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
-  if (wifiOK) lcd.drawString(WiFi.localIP().toString(), 90, 206);
+  drawHomeClock();
 }
 /* the dragon's picture, made to fit a box */
 void drawPortrait(JsonObject d, int x, int y, int w, int h) {
@@ -572,15 +594,19 @@ void eggBadge(JsonObject d, int x, int y) {   // the egg, and how long until it 
 void drawBase() {
   JsonObject d = activeDragon(); if (d.isNull()) { screen = S_HOME; drawHome(); return; }
   updatePet(d); checkEggs(d, kidDragons());
-  lcd.fillScreen(PAPER); lcd.drawRect(2, 2, W - 4, H - 4, INK);
-  drawPortrait(d, 8, 8, 160, 112);
+  bool egg = (long)(d["egg"] | 0) != 0;
+  if (portraitId != (int)d["id"] || portraitEgg != egg) {          // only repaint the picture when it changes
+    lcd.fillScreen(PAPER); lcd.drawRect(2, 2, W - 4, H - 4, INK);
+    drawPortrait(d, 8, 8, 160, 112); portraitId = d["id"]; portraitEgg = egg;
+  } else { lcd.fillRect(170, 4, W - 174, 120, PAPER); lcd.fillRect(4, 123, W - 8, H - 127, PAPER); }
   eggBadge(d, 98, 86);
   int x = 176;
   lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit(d["n"].as<String>(), W - x - 8), x, 8);
   lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("is " + moodOf(d), x, 26);
   bar(x, 47, "Full", d["f"], GOOD); bar(x, 63, "Happy", d["hp"], RUBRIC); bar(x, 79, "Energy", d["e"], QUEST);
   int l = d["l"], xp = d["x"];
-  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(GOLD); lcd.drawString("Bond level " + String(l), x, 93);
+  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(GOLD); lcd.drawString("Bond " + String(l), x, 93);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.setTextDatum(top_right); lcd.drawString(clockStr(), W - 10, 93); lcd.setTextDatum(top_left);
   lcd.drawRect(x, 112, 136, 9, INK); lcd.fillRect(x + 2, 114, 132 * xp / xpForNext(l), 5, GOLD);
   const char *row1[] = { "Feed", "Pet", "Rest", "Explore" };
   for (int i = 0; i < 4; i++) button(8 + i * 77, 128, 73, 26, row1[i], INK);
@@ -979,13 +1005,15 @@ void drawLesson() {
   int y = 32;
   if (L.kind == K_LETTERS) {
     lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); int yy = 34; for (auto &l : wrap("A word that means: " + L.sub, W - 24)) { lcd.drawString(l, 12, yy); yy += 17; }
-    lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK);
     String shown = "";
     for (int i = 0; i < (int)L.word.length(); i++) { if (i) shown += " "; shown += (L.phase == 1 || fb || i < L.letterPos) ? String(L.word[i]) : String("_"); }
-    centerText(shown, W / 2, 96);
+    bigText(shown, W / 2, 98, W - 24, 34, INK);
     lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
     if (L.phase == 1) centerText("Look closely! Then the word hides.", W / 2, 140);
-    else if (!fb) { centerText(fit("Teach " + nm + " the next letter:", W - 16), W / 2, 130); for (int i = 0; i < 3; i++) button(30 + i * 92, 154, 76, 50, String(L.letterOpt[i]).c_str(), INK); }
+    else if (!fb) {
+      centerText(fit("Teach " + nm + " the next letter:", W - 16), W / 2, 130);
+      for (int i = 0; i < 3; i++) { int bx = 30 + i * 92; lcd.fillRoundRect(bx, 154, 76, 50, 6, PAPER2); lcd.drawRoundRect(bx, 154, 76, 50, 6, INK); bigText(String(L.letterOpt[i]), bx + 38, 179, 66, 40, INK); }
+    }
   } else if (L.kind == K_THUMBS) {
     lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); centerText(L.prompt, W / 2, 34);
     drawScene(L.sceneA, 12, 56, true, INK);
@@ -1018,11 +1046,12 @@ void drawLesson() {
       } else if (L.pic >= 0 && L.big.length()) {   // a picture beside a word (Spanish level 2, spelling level 1)
         float sc = L.picStyle == 2 ? 0.8f : 1.0f; int px = 36;
         drawPic(L.pic, px, cy, sc); if (L.picStyle == 1) { fadeBox(px, cy, 64, 64); fadeBox(px, cy, 64, 64); }
-        lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK); centerText(L.big, 200, cy + 20);
+        bigText(L.big, 200, cy + 32, 190, 34, INK);
       } else if (L.pic >= 0) drawPic(L.pic, W / 2 - 32, cy - 6);
       else if (L.big.length()) {
-        lcd.setFont(L.big.length() > 22 ? &fonts::FreeSerifBold9pt7b : &fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK);
-        int yy = cy + 10; for (auto &l : wrap(L.big, W - 30)) { centerText(l, W / 2, yy); yy += 24; }
+        lcd.setFont(&fonts::FreeSansBold12pt7b);
+        if (lcd.textWidth(L.big) <= W - 30) bigText(L.big, W / 2, cy + 28, W - 30, 34, INK);   // short: as big as it fits
+        else { lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK); int yy = cy + 6; for (auto &l : wrap(L.big, W - 30)) { centerText(l, W / 2, yy); yy += 24; } }
       }
     }
     // the dragon's guess
@@ -1031,15 +1060,19 @@ void drawLesson() {
       String g = nm + " guesses \"" + L.opt[L.guess] + "\". Is that right?"; if (lcd.textWidth(g) > W - 16) g = "It guesses \"" + L.opt[L.guess] + "\". Is that right?";
       centerText(fit(g, W - 16), W / 2, L.stack ? 206 : 122);
     }
+    // one size for all the answers, as big as the longest one allows
+    const lgfx::IFont *optFont = nullptr; int smallest = 99;
+    static const lgfx::IFont *SIZES[] = { &fonts::FreeSansBold24pt7b, &fonts::FreeSansBold18pt7b, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b };
+    for (int i = 0; i < L.nOpt && !L.stack; i++) { int bx, by, bw, bh; optBox(i, bx, by, bw, bh); const lgfx::IFont *f = bestFont(L.opt[i], bw - 10, bh - 10); for (int k = 0; k < 4; k++) if (SIZES[k] == f && k < 99) { if (smallest == 99 || k > smallest) smallest = k; } }
+    if (smallest != 99) optFont = SIZES[smallest];
     for (int i = 0; i < L.nOpt; i++) {
       int bx, by, bw, bh; optBox(i, bx, by, bw, bh);
       uint16_t col = INK; bool fill = false;
       if (fb && i == L.ans) { col = GOOD; fill = true; } else if (fb && i == L.chosen) { col = RUBRIC; fill = true; } else if (fb) col = MUTED;
       if (fill) lcd.fillRoundRect(bx, by, bw, bh, 4, col); else { lcd.fillRoundRect(bx, by, bw, bh, 4, PAPER2); lcd.drawRoundRect(bx, by, bw, bh, 4, col); }
       if (!fb && i == L.guess) { lcd.drawRoundRect(bx - 2, by - 2, bw + 4, bh + 4, 6, QUEST); lcd.drawRoundRect(bx - 3, by - 3, bw + 6, bh + 6, 7, QUEST); }
-      lcd.setFont(L.stack || L.nOpt == 4 ? &fonts::FreeSerif9pt7b : &fonts::FreeSerifBold12pt7b);
-      if (lcd.textWidth(L.opt[i]) > bw - 8) lcd.setFont(&fonts::FreeSerif9pt7b);
-      lcd.setTextColor(fill ? PAPER : col); lcd.setTextDatum(middle_center); lcd.drawString(fit(L.opt[i], bw - 8), bx + bw / 2, by + bh / 2 + 1); lcd.setTextDatum(top_left);
+      if (L.stack) { lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(fill ? PAPER : col); lcd.setTextDatum(middle_center); lcd.drawString(fit(L.opt[i], bw - 8), bx + bw / 2, by + bh / 2 + 1); lcd.setTextDatum(top_left); }
+      else { lcd.setFont(optFont); lcd.setTextColor(fill ? PAPER : col); lcd.setTextDatum(middle_center); lcd.drawString(L.opt[i], bx + bw / 2, by + bh / 2 + 1); lcd.setTextDatum(top_left); }
     }
   }
   if (fb) {   // how it went
@@ -1300,9 +1333,10 @@ JsonArray gardenPlots() {
   if (g.isNull() || g.size() != 3) { g = p["g"].to<JsonArray>(); for (int i = 0; i < 3; i++) { JsonArray a = g.add<JsonArray>(); a.add(0); a.add(0); a.add(false); } lairDirty = true; }
   return g;
 }
-void growGarden() {   // a watered plant grows one step every 3 hours, then needs water again
-  JsonArray g = gardenPlots(); long now = nowSec();
-  for (JsonArray a : g) { int st = a[0]; if (st >= 1 && st < 3 && (bool)a[2] && now - (long)a[1] >= 3 * 3600) { a[0] = st + 1; a[1] = now; a[2] = false; lairDirty = true; } }
+bool growGarden() {   // a watered plant grows one step every 3 hours, then needs water again
+  JsonArray g = gardenPlots(); long now = nowSec(); bool grew = false;
+  for (JsonArray a : g) { int st = a[0]; if (st >= 1 && st < 3 && (bool)a[2] && now - (long)a[1] >= 3 * 3600) { a[0] = st + 1; a[1] = now; a[2] = false; lairDirty = true; grew = true; } }
+  return grew;
 }
 String gardenNote;
 void drawGarden() {
@@ -1356,6 +1390,7 @@ void drawLevelUp() {
 }
 void redraw() {
   if (lvlUpTo && screen != S_LEVELUP && screen != S_LESSON) { lvlReturn = screen; screen = S_LEVELUP; }
+  if (screen != S_BASE) portraitId = -1;
   switch (screen) {
     case S_LEVELUP: drawLevelUp(); break;
     case S_HOME: drawHome(); break; case S_BASE: drawBase(); break; case S_GALLERY: drawGallery(); break; case S_INFO: drawInfo(); break;
@@ -1546,7 +1581,9 @@ const char PAGE_EXPORT[] PROGMEM = R"HTML(<h1>The Dragon Lair</h1><p id="msg">Ga
 })();
 </script>)HTML";
 String argOr(const char *k, const char *def = "") { return server.hasArg(k) ? plain(server.arg(k)) : String(def); }
+void wakeUp();
 bool addFromArgs(bool withImage, String &msgOut) {
+  wakeUp();   // a dragon arriving wakes the screen
   String kid = argOr("p"), code = argOr("d"), name = argOr("n");
   kid.trim(); if (!kid.length()) kid = "Hunter";
   Parsed pc = parseCode(code);
@@ -1712,11 +1749,31 @@ void setup() {
 }
 
 int tx = 0, ty = 0;                 // where the finger was last seen
+/* ---------- resting screen: after 2 minutes untouched, go dark and dim the backlight ----------
+   A black picture alone saves almost nothing on this kind of screen (the backlight shines either way);
+   turning the backlight down is what saves power. A dim line shows it's still on; a tap wakes it. */
+const unsigned long SLEEP_AFTER = 120000;
+bool sleeping = false; unsigned long lastActivity = 0;
+void drawSleep() {
+  lcd.fillScreen(TFT_BLACK);
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(lcd.color565(110, 100, 80)); lcd.setTextDatum(middle_center);
+  int y = 40 + (millis() / 60000) % 6 * 30;   // moves a little each minute
+  String t = clockStr(true); lcd.drawString(String("The Dragon Lair") + (t.length() ? "  -  " + t : String("")), W / 2, y);
+  lcd.drawString("Tap to wake", W / 2, y + 22); lcd.setTextDatum(top_left);
+}
+void goToSleep() { sleeping = true; ledOff(); drawSleep(); lcd.setBrightness(20); }
+void wakeUp() { if (!sleeping) return; sleeping = false; lastActivity = millis(); lcd.setBrightness(200); portraitId = -1; needRedraw = true; }
 void loop() {
   server.handleClient();
   int x, y;
   bool down = touchPoint(x, y);
   if (down) { tx = x; ty = y; }
+  if (down) lastActivity = millis();
+  if (sleeping) {   // any touch just wakes it up; it doesn't press anything
+    if (down) { waitRelease(); touching = false; lastTouch = millis(); wakeUp(); }
+    else { static unsigned long lastSleepDraw = 0; if (millis() - lastSleepDraw > 60000) { lastSleepDraw = millis(); drawSleep(); } delay(20); return; }
+  }
+  if (!sleeping && millis() - lastActivity > SLEEP_AFTER && !touching && screen != S_CAL) { if (lairDirty) saveLair(); goToSleep(); return; }
   if (down && !touching) { touching = true; pressStart = millis(); }
   JsonObject pl = curPlayer();
   bool mayReset = screen == S_INFO && !pl.isNull() && (unlockedP == curP || (!String(pl["pin"] | "").length() && (pl["nopin"] | false)));
@@ -1736,7 +1793,11 @@ void loop() {
   if (unlockedP >= 0 && millis() - lastTouch > 180000 && !touching && screen != S_LESSON) { unlockedP = -1; }
   if (parentOK && millis() - lastTouch > 120000) { parentOK = false; if (screen == S_PARENT || screen == S_PARENTKID) { screen = S_HOME; needRedraw = true; } }
   static unsigned long lastTick = 0;
-  if (millis() - lastTick > 60000) { lastTick = millis(); if (screen == S_BASE || screen == S_GARDEN) needRedraw = true; if (lairDirty) saveLair(); }
+  if (millis() - lastTick > 30000) {   // keep the clock and bars current, without repainting the whole screen
+    lastTick = millis();
+    if (screen == S_BASE) needRedraw = true; else if (screen == S_HOME) drawHomeClock(); else if (screen == S_GARDEN && growGarden()) needRedraw = true;
+    if (lairDirty) saveLair();
+  }
   if (needRedraw) redraw();
   delay(10);
 }
