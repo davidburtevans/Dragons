@@ -41,7 +41,7 @@ const ScrOpt SCR[] = {
   {0,1,false,false}, {0,3,false,false}, {0,5,false,false}, {0,7,false,false},
   {2,1,true,false},  {2,3,true,false} };
 const int NSCR = sizeof(SCR) / sizeof(SCR[0]);
-#define LAIR_VERSION "2.4"
+#define LAIR_VERSION "2.5"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _p41; lgfx::Panel_ILI9342 _p42; lgfx::Panel_ST7789 _p89; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
 public:
@@ -203,12 +203,12 @@ uint16_t xptRead(uint8_t cmd) {
   digitalWrite(T_CS, HIGH);
   return (v >> 3) & 0x0FFF;
 }
-/* The touch layer reads a voltage; light or rolling presses give stray values. So: only trust a firm press,
-   take several readings and use the middle one (the median), which ignores the odd wild one. */
+/* The touch layer reads a voltage; rolling presses give stray values. So: take several readings and use
+   the middle one (the median), which ignores the odd wild one. */
 int median7(int *v) { std::sort(v, v + 7); return v[3]; }
 bool touchRaw(int &rx, int &ry) {
   int z1 = xptRead(0xB1), z2 = xptRead(0xC1), z = z1 + 4095 - z2;
-  if (z < 600 || digitalRead(T_IRQ) == HIGH) return false;
+  if (z < 400 && digitalRead(T_IRQ) == HIGH) return false;   // same test as before 2.4 (this board's pressure reading is weak)
   int xs[7], ys[7];
   for (int i = 0; i < 7; i++) { xs[i] = xptRead(0xD1); ys[i] = xptRead(0x91); }
   rx = median7(xs); ry = median7(ys);
@@ -1820,6 +1820,10 @@ void loop() {
     touching = false;
     unsigned long held = millis() - pressStart;
     if (held < 1500 && millis() - lastTouch > 180 && !onReset) { lastTouch = millis(); handleTap(tx, ty); }
+  }
+  if (digitalRead(0) == LOW) {   // the BOOT button on the back: recalibrate touch (works even if touch is way off)
+    unsigned long t = millis(); while (digitalRead(0) == LOW && millis() - t < 3000) delay(10);
+    wakeUp(); sleeping = false; lcd.setBrightness(200); runCalibration(); portraitId = -1; needRedraw = true; lastActivity = millis();
   }
   lessonTick();
   if (unlockedP >= 0 && millis() - lastTouch > 180000 && !touching && screen != S_LESSON) { unlockedP = -1; }
