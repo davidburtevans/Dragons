@@ -1278,7 +1278,8 @@ var homeMode = null;   // which mode's roles the start screen shows (null = the 
    with its real phase. Both move in 10-minute steps, gliding briefly at each one.
    The jackalope's antlers grow with the number of dragons caught on this phone. */
 var SKY = { img: {}, cur: null, anim: null, night: null, step: -1 };
-function skyLevel() { var n = (load(K.lair) || []).length; return n >= 64 ? 5 : n >= 22 ? 4 : n >= 10 ? 3 : n >= 4 ? 2 : n >= 1 ? 1 : 0; }
+function lairHidden(p) { return (SET.lairHide || []).indexOf(p || 'Tracker') >= 0; }
+function skyLevel() { var n = (load(K.lair) || []).filter(function (x) { return !lairHidden(x.player); }).length; return n >= 64 ? 5 : n >= 22 ? 4 : n >= 10 ? 3 : n >= 4 ? 2 : n >= 1 ? 1 : 0; }
 function skyImg(name) {
   if (!SKY.img[name]) { var im = new Image(); im.onload = function () { skyDraw(); }; im.src = 'art/backgrounds/' + name + '.png'; SKY.img[name] = im; }
   return SKY.img[name];
@@ -2428,21 +2429,23 @@ $('pLast').addEventListener('click', function () { if ((load(K.adv) || []).lengt
 /* The phone's dragon lair, grouped by kid, with "Send to lair" for the ESP32 Dragon Lair */
 var LAIR_ADDR = 'ddd.lairAddr';
 function lairHtml() {
-  var lair = load(K.lair) || [], groups = {}, order = [];
-  lair.forEach(function (x, i) { var p = x.player || 'Tracker'; if (!groups[p]) { groups[p] = []; order.push(p); } groups[p].push(i); });
+  var lair = load(K.lair) || [], groups = {}, order = [], hidden = [];
+  lair.forEach(function (x, i) { var p = x.player || 'Tracker'; if (lairHidden(p)) { if (hidden.indexOf(p) < 0) hidden.push(p); return; } if (!groups[p]) { groups[p] = []; order.push(p); } groups[p].push(i); });
   var addr = load(LAIR_ADDR) || 'dragonlair.local';
   var h = '<h2>My dragon lair</h2>';
-  if (!lair.length) h += '<p>No dragons on this phone yet. Go find one, or load them from another phone or the Dragon Lair below.</p>';
+  if (!order.length) h += '<p>No dragons on this phone yet. Go find one, or load them from another phone or the Dragon Lair below.</p>';
   order.forEach(function (p) {
     h += '<h2 style="font-size:22px;color:var(--ink);margin-top:18px">' + esc(p) + '\u2019s dragons</h2>' +
       '<button class="small" data-ov="movephone" data-p="' + esc(p) + '" style="min-width:0;margin:0 0 10px">Move to another phone</button><div class="lair">';
     groups[p].slice().reverse().forEach(function (i) {
       var x = lair[i], d = x.code ? Dragons.fromCode(x.code, x.dn) : null;
       h += '<div>' + (d ? Dragons.portrait(d) : '') + '<b>' + esc(x.name) + '</b><br>' + esc(new Date(x.t).toLocaleDateString()) + (x.lv ? '<br>Enticed at level ' + x.lv : '') + (d && d.by ? '<br><i>Discovered by ' + esc(d.by) + '</i>' : '') +
-        (d ? '<br><button class="small" data-ov="sendlair" data-i="' + i + '" style="min-width:0;margin-top:6px">Send to lair</button>' : '') + '</div>';
+        (d ? '<br><button class="small" data-ov="sendlair" data-i="' + i + '" style="min-width:0;margin-top:6px">Send to lair</button>' : '') +
+        '<br><button class="small danger" data-ov="lairdel" data-i="' + i + '" style="min-width:0;margin-top:6px">Remove from this phone</button></div>';
     });
     h += '</div>';
   });
+  if (hidden.length) h += '<p class="hint">Not shown on this phone: ' + esc(hidden.join(', ')) + '’s dragons. Change it in Settings → Dragons on this phone.</p>';
   h += '<div class="card" style="max-width:440px;text-align:left;margin-top:18px"><label for="lairAddr">Dragon Lair address (shown on the lair\u2019s Setup screen)</label>' +
     '<input id="lairAddr" value="' + esc(addr) + '" placeholder="dragonlair.local or 192.168.1.50">' +
     '<p class="hint">Send while this phone is on the same home Wi-Fi as the lair. If dragonlair.local doesn\u2019t work, type the number shown on the lair instead.</p>' +
@@ -3085,6 +3088,11 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'qr') { showRouteQr(load(K.last)); return; }
   if (a === 'lairview') { overlay(lairHtml()); return; }
   if (a === 'sendlair') { sendToLair(+e.target.getAttribute('data-i')); return; }
+  if (a === 'lairdel') {
+    if (!e.target.getAttribute('data-sure')) { e.target.setAttribute('data-sure', '1'); e.target.textContent = 'Tap again to remove'; return; }
+    var ll = load(K.lair) || [], li = +e.target.getAttribute('data-i'); if (ll[li]) { ll.splice(li, 1); save(K.lair, ll); }
+    var sy = window.scrollY, ovs = $('ov').scrollTop; overlay(lairHtml()); $('ov').scrollTop = ovs; return;
+  }
   if (a === 'movephone') { moveToPhone(e.target.getAttribute('data-p')); return; }
   if (a === 'movenext') { showMovePage(e.target.getAttribute('data-p'), showMovePage.pages, +e.target.getAttribute('data-n')); return; }
   if (a === 'loadlair') {
@@ -5668,6 +5676,13 @@ function showSettings(msg) {
       '<p class="hint">How often your position goes to the others in a group. You can still change it in each group’s Messages.</p>' +
       setSel('loc.quest', SETSEL.loc, 'When I’m a tracker in Dragons, Dragons, Dragons') + setSel('loc.scav', SETSEL.loc, 'When I’m a hunter in On the Hunt') +
       setSel('loc.hike', SETSEL.lochike, 'When I hike with others') + setSel('loc.lead', SETSEL.loc, 'When I’m the Quest Leader or organizer')) +
+    (function () {
+      var names = []; (load(K.lair) || []).forEach(function (x) { var p = x.player || 'Tracker'; if (names.indexOf(p) < 0) names.push(p); });
+      (SET.lairHide || []).forEach(function (p) { if (names.indexOf(p) < 0) names.push(p); });
+      return sec('drg', 'Dragons on this phone', names.length ? '<p class="hint">Whose dragons show in the lair and grow the jackalope\u2019s antlers. Unticked dragons stay on the phone, just hidden. New trackers show until you untick them.</p>' +
+        names.map(function (p) { return '<label class="setchk"><input type="checkbox" data-lairp="' + esc(p) + '"' + (lairHidden(p) ? '' : ' checked') + '><span>' + esc(p) + '\u2019s dragons</span></label>'; }).join('')
+        : '<p class="hint">No dragons on this phone yet.</p>');
+    })() +
     sec('snd', '<svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Notifications &amp; sounds',
       setSel('notif', SETSEL.notif, 'Notifications for messages') +
       '<p class="hint">Only for messages, never for location updates. They show when the app is in the background' + (NATIVE ? '' : ' (while the browser keeps it running)') + '.</p>' +
@@ -5691,6 +5706,10 @@ function showSettings(msg) {
     '</div><button data-ov="setdone">Done</button>');
 }
 document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('setsec') && e.target.open) setOpen = e.target.getAttribute('data-sec'); }, true);
+document.addEventListener('change', function (e) {
+  var lp = e.target.getAttribute && e.target.getAttribute('data-lairp');
+  if (lp != null) { var hd = (SET.lairHide || []).filter(function (x) { return x !== lp; }); if (!e.target.checked) hd.push(lp); SET.lairHide = hd; setSave(); return; }
+}, true);
 document.addEventListener('change', function (e) {
   var el = e.target, path = el.getAttribute && el.getAttribute('data-set'); if (!path) return;
   var v = el.type === 'checkbox' ? el.checked : el.value;
@@ -5937,7 +5956,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 43, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 44, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
