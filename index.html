@@ -316,7 +316,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .pgi.sel{outline:4px solid #1d6fe0;outline-offset:-4px}.pgi .pgck{position:absolute;top:4px;right:4px;background:#1d6fe0;color:#fff;border-radius:50%;width:22px;height:22px;font:bold 14px/22px sans-serif}.pgi{position:relative}
 .chatbtn{position:relative;font-size:18px;padding:4px 10px}.js-chat{position:relative}
 .js-chat .badge{position:absolute;top:-6px;right:-6px;background:#b3261e;color:#fff;border-radius:10px;font:bold 12px/18px sans-serif;min-width:18px;padding:0 4px}
-.chat{width:100%;max-width:520px;display:flex;flex-direction:column;height:calc(100dvh - 64px);text-align:left}
+.chat{width:100%;max-width:520px;display:flex;flex-direction:column;height:calc(100dvh - 64px - var(--kb, 0px));text-align:left}
 .overlay .chat button{width:auto;max-width:none;margin:0;min-width:0}.chatrow button{flex:1}.chatrow .ember{flex:0 0 auto;min-width:84px}.chatmeta button{flex:none}.chatmeta .hint{flex:1;min-width:120px}
 .chathead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:19px}.chatmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:14px}
 .chatlist{flex:1;overflow-y:auto;border:1px solid rgba(43,33,24,.25);border-radius:8px;padding:8px;background:rgba(255,255,255,.35)}
@@ -444,6 +444,25 @@ body.m-scav .locbtn{background:#163a63!important;color:#fff!important}
 /* rounded corners everywhere */
 button,.card,.setsec,input,select,textarea,.qr,.mapmsg,.replaybar,.msgtxt{border-radius:10px}
 .role{border-radius:14px}.mode{border-radius:16px}
+/* mode menus: own backgrounds and tiles (not in battery-saver dark) */
+body.mm-quest:not(.bs-dark){--bgimg:url(art/backgrounds/B_DDD.png);--tex:none;--paper:#b5ac94}
+body.mm-scav:not(.bs-dark){--bgimg:url(art/backgrounds/B_H.png);--tex:none;--paper:#0064ab}
+body.mm-hike:not(.bs-dark){--bgimg:url(art/backgrounds/B_N.png);--tex:none;--paper:#49993f}
+body.mm-quest:not(.bs-dark) #hmQuest .role,body.mm-quest:not(.bs-dark) #home .hmback,body.mm-quest:not(.bs-dark) #setBtn,body.mm-quest:not(.bs-dark) #installBtn{background:transparent;border:2px solid #4a4234;border-radius:12px;color:#3b3428;box-shadow:none}
+body.mm-quest:not(.bs-dark) #hmQuest .role b{color:#3b3428}body.mm-quest:not(.bs-dark) #hmQuest .role span{color:#4a4234}
+body.mm-quest:not(.bs-dark) #hmQuest .role.pressed,body.mm-quest:not(.bs-dark) #hmQuest .role:active{background:#4a4234;border-color:#4a4234}
+body.mm-quest:not(.bs-dark) #hmQuest .role.pressed b,body.mm-quest:not(.bs-dark) #hmQuest .role.pressed span,body.mm-quest:not(.bs-dark) #hmQuest .role:active b,body.mm-quest:not(.bs-dark) #hmQuest .role:active span{color:#f6efdc}
+body.mm-quest:not(.bs-dark) .modehead.mh-quest,body.mm-quest:not(.bs-dark) .homehint{color:#4a4234}
+body.mm-scav:not(.bs-dark) #hmScav .role,body.mm-scav:not(.bs-dark) #home .hmback,body.mm-scav:not(.bs-dark) #setBtn,body.mm-scav:not(.bs-dark) #installBtn{background:#003f6e!important;border:2px solid #fff!important;border-radius:10px;color:#fff;box-shadow:none}
+body.mm-scav:not(.bs-dark) #hmScav .role b{color:#fff}body.mm-scav:not(.bs-dark) #hmScav .role span{color:#d3e6f6}
+body.mm-scav:not(.bs-dark) #hmScav .role.pressed,body.mm-scav:not(.bs-dark) #hmScav .role:active{background:#fff!important}
+body.mm-scav:not(.bs-dark) #hmScav .role.pressed b,body.mm-scav:not(.bs-dark) #hmScav .role.pressed span,body.mm-scav:not(.bs-dark) #hmScav .role:active b,body.mm-scav:not(.bs-dark) #hmScav .role:active span{color:#003f6e}
+body.mm-scav:not(.bs-dark) .modehead.mh-scav{color:#fff!important}body.mm-scav:not(.bs-dark) .homehint{color:#d3e6f6}
+body.mm-hike:not(.bs-dark) #hikehome .role,body.mm-hike:not(.bs-dark) #hikehome .hmback,body.mm-hike:not(.bs-dark) #hikehome .card{background:#fff;border:0;border-radius:16px;box-shadow:0 3px 10px rgba(20,60,15,.3);color:#3d4a38}
+body.mm-hike:not(.bs-dark) #hikehome .role b,body.mm-hike:not(.bs-dark) #hikehome .hmback{color:#2f7a28}body.mm-hike:not(.bs-dark) #hikehome .role span{color:#3d4a38}
+body.mm-hike:not(.bs-dark) #hikehome .role.pressed,body.mm-hike:not(.bs-dark) #hikehome .role:active{background:#2f7a28}
+body.mm-hike:not(.bs-dark) #hikehome .role.pressed b,body.mm-hike:not(.bs-dark) #hikehome .role.pressed span,body.mm-hike:not(.bs-dark) #hikehome .role:active b,body.mm-hike:not(.bs-dark) #hikehome .role:active span{color:#fff}
+body.mm-hike:not(.bs-dark) .modehead.mh-hike{color:#fff}
 body.bs-dark{--bgimg:none!important;--tint:#111;--paper:#000;--card:rgba(255,255,255,.06);--ink:#f0f0f0;--muted:#b5b5b5;--line:rgba(255,255,255,.28);--tex:none;--rubric:#ff8a65;--quest:#c9a6ff;--sign:#8fc3ff;--gold:#e8c35a}
 body.bs-dark,body.bs-dark .overlay,body.bs-dark #scavp,body.bs-dark #hDark{background:#000!important;color:#f0f0f0}
 body.bs-dark button{background:#111;color:#f0f0f0;border-color:#888}body.bs-dark button.primary,body.bs-dark button.on{background:#f0f0f0;color:#000;border-color:#f0f0f0}body.bs-dark button.ember{background:#b3402a;color:#fff;border-color:#b3402a}
@@ -509,15 +528,15 @@ button .ico:only-child{vertical-align:-.22em}
       <button class="mode mh" data-role="hike"><b>Navigate</b><span>Topo map with no signal: load or draw a trail, flag spots, measure distances, record your track, and hike with others.</span></button>
       <button class="mode ms" data-mode="scav"><b>On the Hunt</b><span>An organizer lists things to find inside a boundary; players photograph them against the clock.</span></button>
     </div>
-    <div id="hmQuest" class="hmroles hidden">
+    <div id="hmQuest" class="hmroles mmenu hidden">
       <button class="small hmback" data-mode="">&#8592; All modes</button>
       <h2 class="modehead mh-quest">Dragons, Dragons, Dragons: who are you?</h2>
       <div class="roles">
-        <button class="role primary" data-role="leader"><b>Quest Leader</b><span>Set the dragon signs on a map, share the quest, and review everyone's routes.</span></button>
+        <button class="role" data-role="leader"><b>Quest Leader</b><span>Set the dragon signs on a map, share the quest, and review everyone's routes.</span></button>
         <button class="role" data-role="player"><b>Dragon Tracker</b><span>Load a quest from the Quest Leader and track down the dragon.</span></button>
       </div>
     </div>
-    <div id="hmScav" class="hmroles hidden">
+    <div id="hmScav" class="hmroles mmenu hidden">
       <button class="small hmback" data-mode="">&#8592; All modes</button>
       <h2 class="modehead mh-scav">On the Hunt: who are you?</h2>
       <div class="roles">
@@ -731,7 +750,7 @@ button .ico:only-child{vertical-align:-.22em}
   </div>
 </div>
 
-<div id="hikehome" class="hidden"><main>
+<div id="hikehome" class="mmenu hidden"><main>
   <button class="small hmback js-switch">&#8592; All modes</button>
   <h2 class="modehead mh-hike">Navigate</h2>
   <div id="hhResume"></div>
@@ -872,7 +891,8 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function show(id) { ['home', 'leader', 'player', 'play', 'hike', 'hikehome', 'scav', 'scavp'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
-  if (id !== 'home') document.body.classList.remove('skyhome', 'sky-night');
+  if (id !== 'home') document.body.classList.remove('skyhome', 'sky-night', 'mm-quest', 'mm-scav');
+  document.body.classList.toggle('mm-hike', id === 'hikehome');
   var md = { home: 'home', leader: 'quest', player: 'quest', play: 'quest', hike: 'hike', hikehome: 'hike', scav: 'scav', scavp: 'scav' }[id] || 'home';
   ['home', 'quest', 'hike', 'scav'].forEach(function (k) { document.body.classList.toggle('m-' + k, k === md); });
   var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { home: '#efe3c4', quest: '#efe3c4', hike: '#6aa84f', scav: '#163a63' }[md]); if (typeof chatBtns === 'function') setTimeout(chatBtns, 0); if (typeof gpsUpdate === 'function') gpsUpdate(); }
@@ -896,7 +916,7 @@ var SITE = '';   // the GitHub Pages address, filled in when the Android app is 
 var APK = '';    // where the newest Android app download lives, filled in when the Android app is built
 function nplug(n) { return NATIVE ? capacitorExports.registerPlugin(n) : null; }
 var NUpd = nplug('CapacitorUpdater');
-var APP_NATIVE = 38;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
+var APP_NATIVE = 39;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
 if (NUpd) try { NUpd.notifyAppReady().catch(function () {}); } catch (e) {}
 var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share');
 var BASE = NATIVE && SITE ? SITE : location.origin + location.pathname;   // QR codes and links always point at the real website
@@ -1168,7 +1188,7 @@ var gpsOff = false, gpsNeededOnce = false;   // gpsOff: turned off by tapping th
 function gpsNeeded() {
   if (gpsOff) return false;
   var vis = function (id) { return !$(id).classList.contains('hidden'); };
-  return gpsNeededOnce || vis('play') || vis('hike') || !!(hk && hk.rec) || vis('scavp') || (vis('scav') && vis('svArea')) || (vis('leader') && vis('mapPanel'));
+  return gpsNeededOnce || vis('play') || vis('hike') || !!(hk && hk.rec) || (vis('scavp') && typeof svState === 'function' && ['join', 'none'].indexOf(svState()) < 0) || (vis('scav') && vis('svArea')) || (vis('leader') && vis('mapPanel'));
 }
 function gpsUpdate() {
   if ((document.visibilityState === 'hidden' && !(hk && hk.rec && NATIVE)) || !gpsNeeded()) { if (watchId != null || gpsPoll) stopGps(); paintGps('GPS off', gpsOff ? 'bad manual' : 'bad'); return; }
@@ -1203,10 +1223,10 @@ function gpsBusy() {   // something that depends on GPS is running
   return (game && game.active && !$('play').classList.contains('hidden')) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done && typeof svState === 'function' && svState() === 'play') || !!(hk && hk.rec);
 }
 function gpsToggle() {
-  if (gpsOff) { gpsOff = false; gpsUpdate(); msgToastLocal('GPS on.'); return; }
-  if (watchId == null && !gpsPoll) { gpsOff = false; gpsNeededOnce = true; gpsUpdate(); msgToastLocal('GPS on. Tap GPS again to turn it off.'); return; }
+  if (gpsOff) { gpsOff = false; gpsUpdate(); msgToastLocal('GPS on', 1000); return; }
+  if (watchId == null && !gpsPoll) { gpsOff = false; gpsNeededOnce = true; gpsUpdate(); msgToastLocal('GPS on', 1000); return; }
   if (gpsBusy()) { overlay('<h2>Turn GPS off?</h2><p>' + (hk && hk.rec ? 'Your track stops recording where you are' : 'Signs, hidden spots and the boundary won\u2019t work') + ' until you turn it back on.</p><button class="ember" data-ov="gpsoffyes">Turn GPS off</button><button data-ov="close">Keep it on</button><button class="small" data-ov="gpshelp">GPS help</button>'); return; }
-  gpsOff = true; gpsNeededOnce = false; gpsUpdate(); msgToastLocal('GPS off to save battery. Tap GPS to turn it back on.');
+  gpsOff = true; gpsNeededOnce = false; gpsUpdate(); msgToastLocal('GPS off', 1000);
 }
 document.addEventListener('click', function (e) {
   if (!e.target.closest('.js-gps')) return;
@@ -1346,10 +1366,17 @@ function homeShow() {
   $('hmModes').classList.toggle('hidden', !!homeMode); $('hmQuest').classList.toggle('hidden', homeMode !== 'quest'); $('hmScav').classList.toggle('hidden', homeMode !== 'scav');
   $('home').querySelector('.hero').classList.toggle('hidden', !!homeMode);
   ['home', 'quest', 'scav'].forEach(function (k) { document.body.classList.toggle('m-' + k, k === (homeMode || 'home')); });
+  document.body.classList.toggle('mm-quest', homeMode === 'quest'); document.body.classList.toggle('mm-scav', homeMode === 'scav');
   var sky = !homeMode && !document.body.classList.contains('bs-dark');
   document.body.classList.toggle('skyhome', sky); if (!sky) document.body.classList.remove('sky-night'); else skyTick(true);
   window.scrollTo(0, 0);
 }
+/* a tapped menu tile turns dark for a moment before the next screen opens */
+document.addEventListener('click', function (e) {
+  var r = e.target.closest && e.target.closest('.mmenu .role'); if (!r || r._go) return;
+  e.stopImmediatePropagation(); e.preventDefault(); r.classList.add('pressed');
+  setTimeout(function () { r._go = 1; r.click(); r._go = 0; r.classList.remove('pressed'); }, 170);
+}, true);
 document.addEventListener('click', function (e) { var mb = e.target.closest && e.target.closest('[data-mode]'); if (!mb) return; homeMode = mb.getAttribute('data-mode') || null; homeShow(); });
 document.addEventListener('click', function (e) {
   var rb = e.target.closest('[data-role]'); if (rb) setRole(rb.getAttribute('data-role'));
@@ -3042,7 +3069,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'hjpaste') { var hv = ($('hjCode').value || '').trim(); if (hv) useScanned(hv.indexOf('#') >= 0 ? hv : '#hike=' + hv); return; }
   if (a === 'hlren') { var ht = hk.tracks.filter(function (x) { return x.id === e.target.getAttribute('data-id'); })[0]; if (ht) { ht.name = ($('hlName').value || '').trim() || ht.name; hSave(); } hikeLog(); return; }
   if (a === 'svtoorg') { $('ov').classList.add('hidden'); role = 'scavorg'; save(K.role, role); openScavOrg(); svTabSel('svResults'); return; }
-  if (a === 'gpsoffyes') { $('ov').classList.add('hidden'); gpsOff = true; gpsNeededOnce = false; gpsUpdate(); msgToastLocal('GPS off. Tap GPS to turn it back on.'); return; }
+  if (a === 'gpsoffyes') { $('ov').classList.add('hidden'); gpsOff = true; gpsNeededOnce = false; gpsUpdate(); msgToastLocal('GPS off', 1000); return; }
   if (a === 'gpshelp') { gpsHelp(); return; }
   if (a === 'gpsretry' || a === 'gpsclose') {
     $('ov').classList.add('hidden');
@@ -4629,7 +4656,7 @@ setInterval(function () {
 }, 1000);
 $('svpJoinBtn').addEventListener('click', function () {
   var t = ($('svpTeam').value || '').trim().slice(0, 30); if (!t) { $('svpTeam').focus(); return; }
-  SP.team = t; SP.joined = true; spSave(); save(K.name, t); svLastSt = null; svpRender(); if (svState() === 'play') svWake(true);
+  SP.team = t; SP.joined = true; spSave(); save(K.name, t); svLastSt = null; svpRender(); gpsUpdate(); if (svState() === 'play') svWake(true);
 });
 $('svpList').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
@@ -5225,7 +5252,20 @@ function svHidCheck() {   // on each GPS fix: reveal nearby spots, update the fi
   if (changed) { spSave(); svHidPlayer(); svpRender(); }
   svFinder();
 }
-function msgToastLocal(html) { var el = $('msgToast'); el.innerHTML = html; el.removeAttribute('data-gid'); el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.add('hidden'); }, 7000); }
+/* the on-screen keyboard: measure how much of the screen it covers (--kb) so the chat box sits above it */
+(function () {
+  function setKb(h) {
+    h = Math.max(0, Math.round(h || 0)); if (h < 60) h = 0;
+    document.documentElement.style.setProperty('--kb', h + 'px');
+    if (h) { var ov = $('ov'); if (ov && document.querySelector('.chat')) ov.scrollTop = 0; var cl = $('chatList'); if (cl) cl.scrollTop = cl.scrollHeight; }
+  }
+  // the Android app shrinks the page itself (Keyboard add-on); this covers phones and browsers where the page stays full height
+  if (window.visualViewport) {
+    var vv = window.visualViewport, f = function () { setKb(window.innerHeight - vv.height - vv.offsetTop); };
+    vv.addEventListener('resize', f); vv.addEventListener('scroll', f);
+  }
+})();
+function msgToastLocal(html, ms) { var el = $('msgToast'); el.innerHTML = html; el.removeAttribute('data-gid'); el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.add('hidden'); }, ms || 7000); }
 function svHidLine(it) {   // the hint under a hidden spot in the player's list
   var h = svHid(it); if (!h) return '';
   if (h.v === 'near' && !(SP.rev && SP.rev[it[0]])) return '<span class="svhint"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Hidden: appears on your map within ' + fmtDist(h.d) + '</span>';
@@ -5594,7 +5634,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 40, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 41, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {

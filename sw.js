@@ -1,11 +1,11 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v40';
+var APP = 'ddd-app-v41';
 var TILES = 'ddd-tiles-v2';   // v2: map pieces saved with their real size (v1 is deleted on update)
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
   './lib/leaflet.js', './lib/leaflet.css', './lib/qrcode.js', './lib/dragons.js', './lib/wmm.js', './lib/jsqr.js', './lib/pako.js', './lib/capacitor.js', './lib/meshcore.js',
   './lib/fonts/uncial.woff2', './lib/icons/bog.png', './lib/icons/web.png', './lib/icons/mist.png', './lib/icons/spider.png', './lib/icons/wight.png', './lib/icons/cactus.png', './lib/icons/bog-map.png', './lib/icons/web-map.png', './lib/icons/mist-map.png', './lib/icons/spider-map.png', './lib/icons/wight-map.png', './lib/icons/cactus-map.png', './lib/fonts/fell.woff2', './lib/fonts/fell-italic.woff2',
-  './art/backgrounds/B_D_0.png', './art/backgrounds/B_D_1.png', './art/backgrounds/B_D_2.png', './art/backgrounds/B_D_3.png', './art/backgrounds/B_D_4.png', './art/backgrounds/B_D_5.png', './art/backgrounds/B_N_0.png', './art/backgrounds/B_N_1.png', './art/backgrounds/B_N_2.png', './art/backgrounds/B_N_3.png', './art/backgrounds/B_N_4.png', './art/backgrounds/B_N_5.png', './art/backgrounds/B_N_S.png'];
+  './art/backgrounds/B_D_0.png', './art/backgrounds/B_D_1.png', './art/backgrounds/B_D_2.png', './art/backgrounds/B_D_3.png', './art/backgrounds/B_D_4.png', './art/backgrounds/B_D_5.png', './art/backgrounds/B_N_0.png', './art/backgrounds/B_N_1.png', './art/backgrounds/B_N_2.png', './art/backgrounds/B_N_3.png', './art/backgrounds/B_N_4.png', './art/backgrounds/B_N_5.png', './art/backgrounds/B_N_S.png', './art/backgrounds/B_DDD.png', './art/backgrounds/B_H.png', './art/backgrounds/B_N.png'];
 var TILE_HOSTS = ['basemap.nationalmap.gov', 'elevation.nationalmap.gov'];
 
 self.addEventListener('install', function (e) {
