@@ -5937,7 +5937,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 42, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 43, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
@@ -5978,13 +5978,19 @@ function liveUpdate(ver, byHand) {
   if (liveBusy) return; liveBusy = true;
   var url = APK.replace('latest/download/dragons.apk', 'download/app-v' + ver + '/web.zip');
   if (byHand) showVersion('downloading version ' + ver + '\u2026');
-  NUpd.download({ url: url, version: String(ver) }).then(function (b) {
+  // the updater only takes a file whose fingerprint (SHA-256) it knows: GitHub writes it to update.json after each build
+  var raw = APK.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace(/releases\/latest\/download\/dragons\.apk$/, 'main/update.json');
+  fetch(raw + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }).then(function (u) {
+    if (!u || +u.version !== +ver || !u.sha256) { var e = new Error('not ready'); e.notReady = true; throw e; }
+    return NUpd.download({ url: url, version: String(ver), checksum: String(u.sha256).toLowerCase() });
+  }).then(function (b) {
     var busy = (game && game.active) || (hk && hk.rec) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done);
     if (busy && !byHand) { showVersion('version ' + ver + ' is ready: it starts next time you open the app'); return NUpd.next({ id: b.id }); }
     showVersion('updating\u2026'); return NUpd.set({ id: b.id });
-  }).catch(function () {
+  }).catch(function (e) {
     liveBusy = false;
-    if (byHand) showVersion('version ' + ver + ' isn\u2019t ready to download yet (it takes about 10 minutes after an update). Try again soon.');
+    if (byHand) showVersion(e && e.notReady ? 'version ' + ver + ' isn\u2019t ready to download yet (it takes about 10 minutes after an update). Try again soon.'
+      : 'version ' + ver + ' didn\u2019t install (' + String(e && (e.message || e) || 'unknown').slice(0, 80) + '). Try again, or install the newest app file from the download link.');
   });
 }
 function startUpdate(ver) {
