@@ -41,7 +41,7 @@ const ScrOpt SCR[] = {
   {0,1,false,false}, {0,3,false,false}, {0,5,false,false}, {0,7,false,false},
   {2,1,true,false},  {2,3,true,false} };
 const int NSCR = sizeof(SCR) / sizeof(SCR[0]);
-#define LAIR_VERSION "2.3"
+#define LAIR_VERSION "2.4"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _p41; lgfx::Panel_ILI9342 _p42; lgfx::Panel_ST7789 _p89; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
 public:
@@ -203,12 +203,15 @@ uint16_t xptRead(uint8_t cmd) {
   digitalWrite(T_CS, HIGH);
   return (v >> 3) & 0x0FFF;
 }
+/* The touch layer reads a voltage; light or rolling presses give stray values. So: only trust a firm press,
+   take several readings and use the middle one (the median), which ignores the odd wild one. */
+int median7(int *v) { std::sort(v, v + 7); return v[3]; }
 bool touchRaw(int &rx, int &ry) {
   int z1 = xptRead(0xB1), z2 = xptRead(0xC1), z = z1 + 4095 - z2;
-  if (z < 400 && digitalRead(T_IRQ) == HIGH) return false;
-  long sx = 0, sy = 0;
-  for (int i = 0; i < 6; i++) { sx += xptRead(0xD1); sy += xptRead(0x91); }
-  rx = sx / 6; ry = sy / 6;
+  if (z < 600 || digitalRead(T_IRQ) == HIGH) return false;
+  int xs[7], ys[7];
+  for (int i = 0; i < 7; i++) { xs[i] = xptRead(0xD1); ys[i] = xptRead(0x91); }
+  rx = median7(xs); ry = median7(ys);
   return rx > 50 && ry > 50 && rx < 4050 && ry < 4050;
 }
 bool touchPoint(int &x, int &y) {
@@ -225,7 +228,17 @@ bool calTarget(int tx, int ty, int &rx, int &ry, const char *msg) {
   lcd.drawCircle(tx, ty, 10, RUBRIC); lcd.drawLine(tx - 14, ty, tx + 14, ty, RUBRIC); lcd.drawLine(tx, ty - 14, tx, ty + 14, RUBRIC);
   waitRelease();
   unsigned long t = millis();
-  while (millis() - t < 30000) { if (touchRaw(rx, ry)) { long sx = 0, sy = 0; for (int i = 0; i < 8; i++) { int a, b; touchRaw(a, b); sx += a; sy += b; delay(5); } rx = sx / 8; ry = sy / 8; waitRelease(); return true; } delay(10); }
+  while (millis() - t < 30000) {
+    if (touchRaw(rx, ry)) {
+      delay(120);                                     // let the press settle
+      std::vector<int> xs, ys;
+      for (int i = 0; i < 25; i++) { int a, b; if (touchRaw(a, b)) { xs.push_back(a); ys.push_back(b); } delay(6); }
+      if (xs.size() < 8) { waitRelease(); continue; }  // too light or too short: ask again
+      std::sort(xs.begin(), xs.end()); std::sort(ys.begin(), ys.end());
+      rx = xs[xs.size() / 2]; ry = ys[ys.size() / 2]; waitRelease(); return true;
+    }
+    delay(10);
+  }
   return false;
 }
 void runCalibration() {
@@ -359,6 +372,15 @@ void setMoodLed(JsonObject d) {
 }
 int xpForNext(int lvl) { return 60 + lvl * 40; }
 void say(const String &s) { careMsg.push_back(s); }
+/* Feeding, petting and resting fill the bars any time, but only give bond points once in a while,
+   so tapping Pet over and over isn't a shortcut. Teaching is where bond points come from. */
+bool careXpReady(JsonObject d, int action, int minutes) {
+  JsonArray t = d["ct"].as<JsonArray>();
+  if (t.isNull() || t.size() < 3) { t = d["ct"].to<JsonArray>(); t.add(0); t.add(0); t.add(0); }
+  long last = t[action], now = nowSec();
+  if (now - last < minutes * 60L) return false;
+  t[action] = now; return true;
+}
 void gainXp(JsonObject d, int amount) {
   int x = (int)d["x"] + amount, l = d["l"];
   Parsed p = parseCode(d["c"].as<String>());
@@ -406,18 +428,22 @@ void doAction(int a) {
   switch (a) {
     case 0:
       if (f >= 95) { say(nm + " sniffs the food and turns away. It is completely full!"); break; }
-      d["f"] = f + 30; d["hp"] = hp + 5; gainXp(d, 3);
+      d["f"] = f + 30; d["hp"] = hp + 5;
       say(nm + " gobbles up " + T.food + ".");
+      if (careXpReady(d, 0, 60)) gainXp(d, 3);
       break;
     case 1:
-      d["hp"] = hp + 10; gainXp(d, hp < 100 ? 2 : 1);
+      d["hp"] = hp + 10;
+      if (careXpReady(d, 1, 30)) gainXp(d, 2);
+      else if (hp >= 95) { say(nm + " is as happy as can be. Try teaching it something!"); break; }
       if (p.pers == 0) say(nm + " leans against you and rumbles softly.");
       else if (p.pers == 1) say(nm + " rolls over for a belly scratch.");
       else if (p.pers == 2) say(nm + " grumbles... then lets you scratch behind its horns.");
       else say(nm + " sniffs your hands curiously, then nuzzles you.");
       break;
     case 2:
-      d["e"] = e + 35; d["hp"] = hp + (calm ? 10 : 0); gainXp(d, 2);
+      if (e >= 95) { say(nm + " isn't sleepy. It's full of energy!"); break; }
+      d["e"] = e + 35; d["hp"] = hp + (calm ? 10 : 0); if (careXpReady(d, 2, 60)) gainXp(d, 2);
       say(nm + " " + T.home + " and takes a long nap." + (calm ? " It looks wonderfully peaceful." : ""));
       break;
     case 3: {
@@ -1767,7 +1793,8 @@ void loop() {
   server.handleClient();
   int x, y;
   bool down = touchPoint(x, y);
-  if (down) { tx = x; ty = y; }
+  static std::vector<int16_t> pxs, pys;               // where the finger has been during this press
+  if (down) { tx = x; ty = y; if (!touching) { pxs.clear(); pys.clear(); } if (pxs.size() < 60) { pxs.push_back(x); pys.push_back(y); } }
   if (down) lastActivity = millis();
   if (sleeping) {   // any touch just wakes it up; it doesn't press anything
     if (down) { waitRelease(); touching = false; lastTouch = millis(); wakeUp(); }
@@ -1783,6 +1810,11 @@ void loop() {
     unsigned long held = millis() - pressStart;
     lcd.fillRect(16, H - 17, 112 * min(held, 2000UL) / 2000, 3, RUBRIC);
     if (held >= 2000) { JsonArray ds = kidDragons(); if (curD < (int)ds.size()) resetDragon(ds[curD]); touching = false; waitRelease(); screen = infoFrom == S_BASE ? S_BASE : S_GALLERY; needRedraw = true; }
+  }
+  if (!down && touching && pxs.size() >= 3) {
+    // the last readings, as the finger lifts, are the least reliable: drop them, and take the middle of the rest
+    std::vector<int16_t> a(pxs.begin(), pxs.end() - (pxs.size() > 4 ? 2 : 1)), b(pys.begin(), pys.end() - (pys.size() > 4 ? 2 : 1));
+    std::sort(a.begin(), a.end()); std::sort(b.begin(), b.end()); tx = a[a.size() / 2]; ty = b[b.size() / 2];
   }
   if (!down && touching) {
     touching = false;
