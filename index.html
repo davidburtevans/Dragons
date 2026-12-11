@@ -342,6 +342,29 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .dsbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:1600;background:#2b2118;color:#f6eedb;border-radius:8px;padding:6px 10px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dsbar button{min-height:32px;font-size:14px;color:#f6eedb;border-color:#f6eedb;background:transparent}
 /* each mode has its own color, and its own background picture if one is in art/backgrounds/ */
 body.m-home{--bgimg:url(art/backgrounds/home.jpg)}
+/* home screen with the living sky: drawn on a canvas behind everything (see "sky" in the script) */
+#skyCv{display:none}
+body.skyhome{--bgimg:none;background:#efe3c4}
+body.skyhome.sky-night{background:#333}
+body.skyhome #skyCv{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+body.skyhome #home{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body.skyhome #home .hero,body.skyhome #home main{position:relative;z-index:1}
+body.skyhome #home .hero{padding-top:calc(env(safe-area-inset-top,0px) + 4vh)}
+body.skyhome #home .hero h1{color:var(--skytop);transition:color 1.5s}
+body.skyhome #home .hero p,body.skyhome #heroRose,body.skyhome #hmModes .modehead,body.skyhome #setBtn,body.skyhome .homehint{display:none}
+body.skyhome #home main{flex:1;display:flex;flex-direction:column;justify-content:flex-end;width:100%;box-sizing:border-box;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+body.skyhome #hmModes{margin-bottom:2vh}
+body.skyhome .mode{display:block;width:min(82vw,340px);margin:10px auto;padding:8px 10px;text-align:center;border:3px solid #fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+body.skyhome .mode>span{display:none}body.skyhome .mode b{margin:0;font-size:clamp(16px,5vw,24px);white-space:nowrap}
+body.skyhome .mode.mq{background:#b48a4f}body.skyhome .mode.mh{background:#4c9a3f}body.skyhome .mode.ms{background:#1563a8}
+#homeBar{display:none}
+body.skyhome #installBtn{width:auto!important;margin:0 auto 4px!important;display:block;min-height:34px;font-size:14px;padding:4px 14px;background:transparent;color:var(--skybot);border-color:var(--skybot)}body.skyhome #installBtn.hidden{display:none}
+body.skyhome #homeBar{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--skybot);transition:color 1.5s}
+body.skyhome #homeBar .ver{margin:0;color:var(--skybot);opacity:.85;flex:1}
+body.skyhome #homeBar .ver .verbtn{color:var(--skybot);border-color:var(--skybot);background:transparent;margin-top:4px}
+.hbico{background:transparent;border:0;box-shadow:none;color:inherit;min-height:48px;min-width:48px;padding:8px}.hbico .ico{width:28px;height:28px}
+body.skyhome{--skytop:#333333;--skybot:#efe3c4}
+body.skyhome.sky-night{--skytop:#efe3c4;--skybot:#333333}
 body.m-quest{--paper:#efe3c4;--tint:#f3e9d0;--bgimg:url(art/backgrounds/quest.jpg)}
 body.m-hike{--paper:#f3f5ee;--tint:#ffffff;--card:#ffffff;--ink:#2c3626;--muted:#5f6b58;--line:rgba(44,54,38,.16);--rubric:#5f9e42;--tex:none;--bgimg:url(art/backgrounds/hiking.jpg)}
 body.m-scav{--paper:#163a63;--tint:#163a63;--card:transparent;--ink:#ffffff;--muted:#c3d4e8;--line:rgba(255,255,255,.3);--rubric:#ffffff;--tex:none;--bgimg:url(art/backgrounds/scavenger.jpg)}
@@ -473,6 +496,7 @@ button .ico:only-child{vertical-align:-.22em}
 
 <!-- ============ HOME ============ -->
 <div id="home" class="hidden">
+  <canvas id="skyCv" aria-hidden="true"></canvas>
   <div class="hero">
     <h1><span class="cap">J</span>ackrabbit</h1>
     <p>Get outside: dragon quests, trail navigation and photo hunts.</p>
@@ -503,8 +527,12 @@ button .ico:only-child{vertical-align:-.22em}
     </div>
     <button id="setBtn" style="width:100%;margin-top:14px"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Settings</button>
     <button id="installBtn" class="hidden" style="width:100%;margin-top:14px">Install this app on this phone</button>
-    <p class="hint" style="margin-top:14px">Works with no cell service once installed. Check the GPS badge at the top right of the next screen before you play.</p>
-    <p class="ver"></p>
+    <p class="hint homehint" style="margin-top:14px">Works with no cell service once installed. Check the GPS badge at the top right of the next screen before you play.</p>
+    <div id="homeBar">
+      <button id="hbSet" class="hbico" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
+      <p class="ver"></p>
+      <button id="hbMsg" class="hbico" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button>
+    </div>
   </main>
 </div>
 
@@ -844,6 +872,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function show(id) { ['home', 'leader', 'player', 'play', 'hike', 'hikehome', 'scav', 'scavp'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
+  if (id !== 'home') document.body.classList.remove('skyhome', 'sky-night');
   var md = { home: 'home', leader: 'quest', player: 'quest', play: 'quest', hike: 'hike', hikehome: 'hike', scav: 'scav', scavp: 'scav' }[id] || 'home';
   ['home', 'quest', 'hike', 'scav'].forEach(function (k) { document.body.classList.toggle('m-' + k, k === md); });
   var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', { home: '#efe3c4', quest: '#efe3c4', hike: '#6aa84f', scav: '#163a63' }[md]); if (typeof chatBtns === 'function') setTimeout(chatBtns, 0); if (typeof gpsUpdate === 'function') gpsUpdate(); }
@@ -1099,6 +1128,7 @@ function saveTilesHere(urls, report) {   // the Android app: same job as the ser
 function gpsClass(a) { return a <= 10 ? 'good' : a <= 25 ? 'ok' : 'bad'; }
 function paintGps(txt, cls) { var els = document.querySelectorAll('.js-gps'); for (var i = 0; i < els.length; i++) { els[i].textContent = txt; els[i].className = 'gps js-gps ' + cls; } }
 function onFix(p) {
+  if (p && p.coords && !(onFix._sv > Date.now() - 36e5)) { onFix._sv = Date.now(); save('jr.skyloc', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }); }   // for the home sky
   fix = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, t: Date.now() };
   paintGps('GPS ±' + fmtDist(fix.acc) + (gpsResting ? ' \u00b7 resting' : ''), gpsClass(fix.acc));
   gpsMoved();
@@ -1215,11 +1245,109 @@ refreshInstall();
 /* ================= roles ================= */
 function setRole(r) { role = r; save(K.role, r); if (r === 'leader') openLeader(); else if (r === 'player') openPlayer(); else if (r === 'hike') openHike(); else if (r === 'scavorg') openScavOrg(); else if (r === 'scavplay') openScavPlay(); else openHome(); }
 var homeMode = null;   // which mode's roles the start screen shows (null = the list of modes)
+/* ================= the living sky on the home screen =================
+   Layers, back to front: sky color, stars (night), sun and moon, then the artwork (mountains, jackalope, dragon),
+   so the sun and moon pass behind the silhouettes. The sun rises on the left, is in the middle at solar noon and
+   sets on the right, at the real times for where the phone is. The moon rises and sets when the real moon does,
+   with its real phase. Both move in 10-minute steps, gliding briefly at each one.
+   The jackalope's antlers grow with the number of dragons caught on this phone. */
+var SKY = { img: {}, cur: null, anim: null, night: null, step: -1 };
+function skyLevel() { var n = (load(K.lair) || []).length; return n >= 64 ? 5 : n >= 22 ? 4 : n >= 10 ? 3 : n >= 4 ? 2 : n >= 1 ? 1 : 0; }
+function skyImg(name) {
+  if (!SKY.img[name]) { var im = new Image(); im.onload = function () { skyDraw(); }; im.src = 'art/backgrounds/' + name + '.png'; SKY.img[name] = im; }
+  return SKY.img[name];
+}
+/* sun and moon positions (low-precision astronomy, after the SunCalc formulas: plenty for a picture) */
+var ASTRO = (function () {
+  var rad = Math.PI / 180, e = rad * 23.4397;
+  function days(t) { return t / 864e5 - 10957.5; }
+  function ra(l, b) { return Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l)); }
+  function dec(l, b) { return Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l)); }
+  function alt(H, phi, d) { return Math.asin(Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(H)); }
+  function sid(d, lw) { return rad * (280.16 + 360.9856235 * d) - lw; }
+  function sun(d) { var M = rad * (357.5291 + 0.98560028 * d), C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)), L = M + C + rad * 102.9372 + Math.PI; return { ra: ra(L, 0), dec: dec(L, 0) }; }
+  function moon(d) { var L = rad * (218.316 + 13.176396 * d), M = rad * (134.963 + 13.064993 * d), F = rad * (93.272 + 13.22935 * d), l = L + rad * 6.289 * Math.sin(M), b = rad * 5.128 * Math.sin(F); return { ra: ra(l, b), dec: dec(l, b), dist: 385001 - 20905 * Math.cos(M) }; }
+  function altOf(body, t, lat, lon) { var d = days(t), c = body === 'sun' ? sun(d) : moon(d); return alt(sid(d, rad * -lon) - c.ra, rad * lat, c.dec) / rad; }
+  function phase(t) {   // 0 new, .25 first quarter, .5 full, .75 last quarter
+    var d = days(t), s = sun(d), m = moon(d), sd = 149598000;
+    var phi = Math.acos(Math.sin(s.dec) * Math.sin(m.dec) + Math.cos(s.dec) * Math.cos(m.dec) * Math.cos(s.ra - m.ra));
+    var inc = Math.atan2(sd * Math.sin(phi), m.dist - sd * Math.cos(phi));
+    var ang = Math.atan2(Math.cos(s.dec) * Math.sin(s.ra - m.ra), Math.sin(s.dec) * Math.cos(m.dec) - Math.cos(s.dec) * Math.sin(m.dec) * Math.cos(s.ra - m.ra));
+    return 0.5 + 0.5 * inc * (ang < 0 ? -1 : 1) / Math.PI;
+  }
+  /* where along its trip across the sky a body is: 0 at rising, 1 at setting, or null when it's down */
+  function across(body, t, lat, lon) {
+    var h0 = body === 'sun' ? -0.833 : 0.133, step = 6e5;
+    if (altOf(body, t, lat, lon) < h0) return null;
+    var a = t, b = t;
+    for (var i = 0; i < 300 && altOf(body, a - step, lat, lon) >= h0; i++) a -= step;
+    for (i = 0; i < 300 && altOf(body, b + step, lat, lon) >= h0; i++) b += step;
+    return b > a ? (t - a) / (b - a) : 0.5;
+  }
+  return { across: across, phase: phase };
+})();
+function skyLoc() {
+  if (typeof fix !== 'undefined' && fix && fix.lat) return { lat: fix.lat, lon: fix.lon };
+  return load('jr.skyloc') || { lat: 40.8, lon: -105.25 };   // until the phone has a position: northern Colorado
+}
+function skyState(t) {
+  var L = skyLoc(), s = ASTRO.across('sun', t, L.lat, L.lon), m = ASTRO.across('moon', t, L.lat, L.lon);
+  return { night: s == null, sun: s, moon: m, phase: ASTRO.phase(t) };
+}
+/* the 1080 x 2400 artwork's own coordinates: the arc rises from behind the mountains at the sides */
+function skyArc(f) { return { x: -60 + 1200 * f, y: 1010 - 680 * Math.sin(Math.PI * f) }; }
+function drawMoon(c, x, y, r, ph, night) {
+  var k = Math.cos(2 * Math.PI * ph), waxing = ph < 0.5, rx = Math.abs(k) * r;
+  if (night) { c.fillStyle = '#3d3d3d'; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); }   // the dark part hides the stars
+  if (Math.abs(ph - 0.5) < 0.02) { c.fillStyle = night ? '#ffffff' : 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); return; }
+  if (ph < 0.02 || ph > 0.98) return;   // new moon: nothing lit
+  c.fillStyle = night ? '#ffffff' : 'rgba(255,255,255,.85)'; c.beginPath();
+  if (waxing) { c.arc(x, y, r, -Math.PI / 2, Math.PI / 2, false); c.ellipse(x, y, rx, r, 0, Math.PI / 2, -Math.PI / 2, k > 0); }
+  else { c.arc(x, y, r, -Math.PI / 2, Math.PI / 2, true); c.ellipse(x, y, rx, r, 0, Math.PI / 2, 3 * Math.PI / 2, k < 0); }
+  c.closePath(); c.fill();
+}
+function skyDraw() {
+  var cv = $('skyCv'); if (!cv || !document.body.classList.contains('skyhome') || !SKY.cur) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  var c = cv.getContext('2d'), st = SKY.cur, night = st.night, lvl = skyLevel();
+  var sc = Math.max(W / 1080, H / 2400), ox = (W - 1080 * sc) / 2;   // cover the screen, pinned to the top
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = night ? '#333333' : '#efe3c4'; c.fillRect(0, 0, W, H);
+  c.setTransform(sc, 0, 0, sc, ox, 0);
+  if (night) { var stars = skyImg('B_N_S'); if (stars.complete && stars.naturalWidth) c.drawImage(stars, 0, 0, 1080, 2400); }
+  if (st.sun != null && !night) { var p = skyArc(st.sun); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(p.x, p.y, 80, 0, 2 * Math.PI); c.fill(); }
+  if (st.moon != null) { var q = skyArc(st.moon); drawMoon(c, q.x, q.y, 66, st.phase, night); }
+  var fg = skyImg((night ? 'B_N_' : 'B_D_') + lvl); if (fg.complete && fg.naturalWidth) c.drawImage(fg, 0, 0, 1080, 2400);
+}
+/* every half minute: if a new 10-minute step has begun, glide the sun and moon to their new places */
+function skyTick(instant) {
+  if (!document.body.classList.contains('skyhome')) return;
+  var step = Math.floor(Date.now() / 6e5); if (step === SKY.step && !instant) return;
+  SKY.step = step;
+  var to = skyState(step * 6e5), from = SKY.cur;
+  document.body.classList.toggle('sky-night', to.night);
+  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', to.night ? '#333333' : '#efe3c4');
+  if (instant || !from || from.night !== to.night || (from.sun == null) !== (to.sun == null) || (from.moon == null) !== (to.moon == null)) { SKY.cur = to; skyDraw(); return; }
+  var t0 = performance.now(); cancelAnimationFrame(SKY.anim);
+  (function frame(now) {
+    var u = Math.min(1, (now - t0) / 1500), ease = u * u * (3 - 2 * u);
+    SKY.cur = { night: to.night, phase: to.phase, sun: to.sun == null ? null : from.sun + (to.sun - from.sun) * ease, moon: to.moon == null ? null : from.moon + (to.moon - from.moon) * ease };
+    skyDraw(); if (u < 1) SKY.anim = requestAnimationFrame(frame);
+  })(t0);
+}
+setInterval(function () { if (!document.hidden) skyTick(false); }, 30000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) skyTick(false); });
+window.addEventListener('resize', function () { skyDraw(); });
+$('hbSet').addEventListener('click', function () { $('setBtn').click(); });
+$('hbMsg').addEventListener('click', function () { msgToastLocal('Messages are coming soon: your own contacts, with encrypted messages over the internet or your radio.'); });
+
 function openHome() { show('home'); if (!$('heroRose').innerHTML) $('heroRose').innerHTML = '<img class="heroicon" src="icon-512.png" alt="Jackrabbit">'; homeShow(); }
 function homeShow() {
   $('hmModes').classList.toggle('hidden', !!homeMode); $('hmQuest').classList.toggle('hidden', homeMode !== 'quest'); $('hmScav').classList.toggle('hidden', homeMode !== 'scav');
   $('home').querySelector('.hero').classList.toggle('hidden', !!homeMode);
   ['home', 'quest', 'scav'].forEach(function (k) { document.body.classList.toggle('m-' + k, k === (homeMode || 'home')); });
+  var sky = !homeMode && !document.body.classList.contains('bs-dark');
+  document.body.classList.toggle('skyhome', sky); if (!sky) document.body.classList.remove('sky-night'); else skyTick(true);
   window.scrollTo(0, 0);
 }
 document.addEventListener('click', function (e) { var mb = e.target.closest && e.target.closest('[data-mode]'); if (!mb) return; homeMode = mb.getAttribute('data-mode') || null; homeShow(); });
@@ -5466,7 +5594,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 39, APP_DATE = 'Dec 10, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 40, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
