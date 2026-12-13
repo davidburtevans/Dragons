@@ -3163,7 +3163,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'setsound') { SET.name = ($('setName').value || '').trim(); SET.sound = !SET.sound; setSave(); showSettings(); return; }
   if (a === 'setdone') { var nm = $('setName'); if (nm) { SET.name = nm.value.trim(); setSave(); } $('ov').classList.add('hidden'); return; }
   if (a === 'meshon') { SET.name = ($('setName').value || '').trim(); setSave(); meshConnect(); return; }
-  if (a === 'meshoff') { if (MC) MC.close(); MC = null; MCH = {}; showSettings(); return; }
+  if (a === 'meshoff') { meshWant = false; save('jr.lastradio', null); if (MC) MC.close(); MC = null; MCH = {}; showSettings(); return; }
   if (a === 'hkinvite' && SET.loc.hike && SET.loc.hike !== 'ask') { hikeInvite(SET.loc.hike); return; }
   if (a === 'hkinvite') { overlay('<h2>Invite others to your hike</h2><p>First: share your location with them?</p>' + LOCORDER.map(function (k) { return '<button data-ov="hkinvloc" data-k="' + k + '">' + LOCS[k] + '</button>'; }).join('') + '<p class="hint">You can change it later in Messages.</p><button data-ov="close">Cancel</button>'); return; }
   if (a === 'hkinvloc') { hikeInvite(e.target.closest('[data-k]').getAttribute('data-k')); return; }
@@ -5031,13 +5031,33 @@ function meshConnect(after) {
   if (!window.MeshCore) { back('The radio part of the app didn’t load.'); return; }
   if (!NATIVE && !navigator.bluetooth) { back('This browser can’t use Bluetooth. Use the Android app, or Chrome on Android.'); return; }
   overlay('<h2>Connecting…</h2><p>Pick your MeshCore radio from the list.</p>');
-  MeshCore.BleConnection.open().then(function (c) {
-    MC = c;
-    c.on('disconnected', function () { MC = null; MCH = {}; chatBtns(); var el = $('chatList'); if (el && dmOpenId) dmRefresh(); else if (el) chatShow(chatOpen); else dmRefresh(); });
-    c.on(MeshCore.Constants.PushCodes.MsgWaiting, meshDrain);
-    return c.getSelfInfo(8000).catch(function () {}).then(function (info) { if (info && info.name) c.name = info.name; return meshChannels(); }).then(function () { return dmRadioSetup(); }).then(function () { meshDrain(); back(); });
-  }).catch(function (e) { MC = null; back('Couldn’t connect to the radio' + (e && e.message ? ' (' + e.message + ')' : '') + '. Make sure it’s on, nearby, and not connected to another app.'); });
+  meshWant = true;
+  MeshCore.BleConnection.open().then(function (c) { return meshSetup(c); }).then(function () { back(); })
+    .catch(function (e) { MC = null; back('Couldn’t connect to the radio' + (e && e.message ? ' (' + e.message + ')' : '') + '. Make sure it’s on, nearby, and not connected to another app.'); });
 }
+/* after any connection: listen to the radio, set up channels and Messages, and remember it for next time */
+var meshWant = !!load('jr.lastradio'), meshTries = 0;
+function meshSetup(c) {
+  MC = c; meshTries = 0;
+  save('jr.lastradio', { id: c.deviceId, name: c.name });
+  c.on('disconnected', function () {
+    MC = null; MCH = {}; chatBtns(); var el = $('chatList'); if (el && dmOpenId) dmRefresh(); else if (el) chatShow(chatOpen); else dmRefresh();
+    setTimeout(meshAuto, 4000);   // dropped (out of range, radio restarted): try to get it back
+  });
+  c.on(MeshCore.Constants.PushCodes.MsgWaiting, meshDrain);
+  c.on(MeshCore.Constants.PushCodes.SendConfirmed, dmAcked);
+  return c.getSelfInfo(8000).catch(function () {}).then(function (info) { if (info && info.name) c.name = info.name; return meshChannels(); })
+    .then(function () { return dmRadioSetup(); }).then(function () { meshDrain(); chatBtns(); dmRefresh(); });
+}
+/* the app reconnects by itself to the last radio (Android app only; a browser needs a tap each time) */
+function meshAuto() {
+  var last = load('jr.lastradio');
+  if (MC || !meshWant || !last || !last.id || !NATIVE || !window.MeshCore || !MeshCore.BleConnection.reopen) return;
+  if (meshTries++ > 20) return;
+  MeshCore.BleConnection.reopen(last.id, last.name).then(meshSetup).catch(function () { MC = null; setTimeout(meshAuto, Math.min(60000, 5000 * meshTries)); });
+}
+setTimeout(meshAuto, 2500);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !MC) { meshTries = 0; meshAuto(); } });
 function meshKey(gid) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('#ddd' + gid.slice(0, 10))).then(function (h) { return new Uint8Array(h).slice(0, 16); }); }
 function meshChannels() {   // put each active group on a free channel slot of the radio (slots 1-7; slot 0 is Public)
   if (!MC) return Promise.resolve();
@@ -5091,7 +5111,8 @@ function meshDrain() {
    By internet: through the ntfy.sh relay, to an inbox only the two phones know about (the relay sees only scrambled text).
    By radio: a MeshCore direct message from your radio to theirs (MeshCore locks those itself). */
 K.dmid = 'jr.id'; K.cts = 'jr.contacts'; K.myradio = 'jr.myradio'; K.dmlast = 'jr.dmlast';
-var CTS = load(K.cts) || {}, ME = null, DMKEYS = {}, dmOpenId = null, DMES = null, DMQ = [];
+var CTS = load(K.cts) || {}, ME = null, DMKEYS = {}, dmOpenId = null, DMES = null, DMQ = load('jr.dmq') || [];
+function dmqSave() { save('jr.dmq', DMQ.slice(-200)); }
 var MYRADIO = load(K.myradio) || null;   // { mc: radio key (hex), adv: its contact card (base64), name }
 var DMVIA = { auto: 'Automatic', net: 'Internet', radio: 'Radio' };
 function ctsSave() { save(K.cts, CTS); dmBadge(); }
@@ -5159,6 +5180,9 @@ function dmRadioGot(cm) {   // a MeshCore direct message arrived at my radio
   Object.keys(CTS).forEach(function (id) { if (CTS[id].mc && CTS[id].mc.indexOf(pre) === 0) c = CTS[id]; });
   var go = function (c) {
     var body = String(cm.text || ''), m = { i: 'r' + pre + cm.senderTimestamp, t: (cm.senderTimestamp || 0) * 1000 || Date.now(), via: 'radio' };
+    var ctl = body.match(/^#([ed]) ([a-z0-9]{4})(?: ([\s\S]*))?$/);
+    if (ctl) { dmApplyCtl(c, ctl[1], null, ctl[2], ctl[3]); return; }
+    var tg = body.match(/ ~([a-z0-9]{4})$/); if (tg) { m.i = 'rt' + tg[1]; m.rt = tg[1]; body = body.slice(0, -6); }
     var pos = body.match(/#pos (-?\d+\.\d+),(-?\d+\.\d+)/); if (pos) { m.la = +pos[1]; m.lo = +pos[2]; body = body.replace(pos[0], '').trim(); }
     m.x = body; dmStore(c, m);
   };
@@ -5169,11 +5193,41 @@ function dmRadioGot(cm) {   // a MeshCore direct message arrived at my radio
     go(c);
   });
 }
-function dmRadioSend(c, m) {
-  if (!MC || !c.mc) return Promise.reject(new Error('no radio'));
-  var txt = (m.x || '') + (m.la != null ? ' #pos ' + m.la + ',' + m.lo : '');
-  return MC.sendTextMessage(hexu8(c.mc), txt.trim().slice(0, 140));
+var RADIO_ERR = { 1: 'your radio didn\u2019t understand the request', 2: 'their radio isn\u2019t in your radio\u2019s contacts', 3: 'your radio\u2019s contact list is full', 4: 'your radio is busy', 5: 'your radio couldn\u2019t save it', 6: 'not allowed by your radio' };
+var DMACK = {};   // ack code from the radio -> [contact id, message id]
+function dmRadioOnce(c, txt) {   // one send; rejects with the radio's own reason
+  var code = null, h = function (e) { code = e && e.errCode; };
+  MC.on(MeshCore.Constants.ResponseCodes.Err, h);
+  var done = function () { try { MC.off(MeshCore.Constants.ResponseCodes.Err, h); } catch (x) {} };
+  var to = new Promise(function (_, no) { setTimeout(function () { no({ code: 'timeout' }); }, 12000); });
+  return Promise.race([MC.sendTextMessage(hexu8(c.mc), txt), to]).then(function (r) { done(); return r; }, function (e) { done(); throw { code: e && e.code === 'timeout' ? 'timeout' : code }; });
 }
+function dmApplyCtl(c, k, i, rt, x) {   // they edited (e) or deleted (d) one of their own messages
+  var l = dmMsgs(c.id), hit = false;
+  l = l.filter(function (m) {
+    if (m.me || !((i && m.i === i) || (rt && (m.rt === rt || m.i === 'rt' + rt)))) return true;
+    hit = true; if (k === 'd') return false; m.x = String(x || ''); m.ed = 1; return true;
+  });
+  if (hit) { dmMsgsSave(c.id, l); var last = l[l.length - 1]; c.lx = last ? (last.x || 'Location').slice(0, 60) : ''; ctsSave(); dmRefresh(); }
+}
+function dmRadioSend(c, m) {
+  if (!MC || !c.mc) return Promise.reject({ code: 'none' });
+  var txt = ((m.x || '') + (m.la != null ? ' #pos ' + m.la + ',' + m.lo : '')).trim().slice(0, m.rt ? 133 : 140) + (m.rt ? ' ~' + m.rt : '');
+  return dmRadioOnce(c, txt).catch(function (e) {
+    // their radio wasn't in my radio's contacts: add it from their card, then try once more
+    if (e && e.code === 2 && c.adv) return MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; ctsSave(); return dmRadioOnce(c, txt); });
+    throw e;
+  }).then(function (r) {
+    if (r && r.expectedAckCrc != null) {
+      DMACK[r.expectedAckCrc] = [c.id, m.i];
+      var wait = Math.max(15000, (r.estTimeout || 0) + 15000);
+      setTimeout(function () { if (DMACK[r.expectedAckCrc]) { delete DMACK[r.expectedAckCrc]; dmMark(c.id, m.i, function (y) { if (y.st === 'sent') y.st = 'noreply'; }); } }, wait);
+    }
+    return r;
+  });
+}
+function dmMark(cid, mi, f) { var l = dmMsgs(cid), hit = false; l.forEach(function (y) { if (y.i === mi) { f(y); hit = true; } }); if (hit) { dmMsgsSave(cid, l); dmRefresh(); } }
+function dmAcked(e) { var k = e && e.ackCode, t = DMACK[k]; if (!t) return; delete DMACK[k]; dmMark(t[0], t[1], function (y) { y.st = 'delivered'; }); }
 
 /* ---- the internet side ---- */
 function dmNetSend(c, obj) {
@@ -5207,11 +5261,10 @@ function dmNetGot(env) {
     if (p.mc && p.mc !== c.mc) { c.mc = p.mc; c.inRadio = null; }
     if (p.adv) c.adv = p.adv;
     if (c.adv && MC && c.inRadio !== (MYRADIO && MYRADIO.mc)) MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; ctsSave(); }, function () {});
-    if (p.k === 'm') dmStore(c, { i: p.i, t: p.t || Date.now(), x: p.x || '', la: p.la, lo: p.lo, via: 'net' });
+    if (p.k === 'm') dmStore(c, { i: p.i, rt: p.rt, t: p.t || Date.now(), x: p.x || '', la: p.la, lo: p.lo, via: 'net' });
     else if (p.k === 'e' || p.k === 'd') {   // they edited or deleted one of their own messages
       var l = dmMsgs(c.id), hit = false;
-      l = l.filter(function (m) { if (m.i !== p.i || m.me) return true; hit = true; if (p.k === 'd') return false; m.x = String(p.x || ''); m.ed = 1; return true; });
-      if (hit) { dmMsgsSave(c.id, l); dmRefresh(); }
+      dmApplyCtl(c, p.k, p.i, p.rt, p.x);
     }
     else { ctsSave(); if (p.k === 'h' && c.req) dmToast(c, 'wants to message you'); dmRefresh(); }
   }).catch(function () {});   // not for me, or damaged: ignore
@@ -5239,25 +5292,31 @@ function dmHow(c) {   // which way a message to c goes right now
   return radio ? 'radio' : net ? 'net' : 'none';
 }
 function dmSend(c, x, withLoc) {
-  var m = { i: rid() + rid(), t: Date.now(), x: x || '', me: 1, st: 'sending' };
+  var m = { i: rid() + rid(), rt: Math.random().toString(36).slice(2, 6).padEnd(4, '0'), t: Date.now(), x: x || '', me: 1, st: 'sending' };
   if (withLoc && fix && Date.now() - fix.t < 120000) { m.la = +fix.lat.toFixed(5); m.lo = +fix.lon.toFixed(5); }
   var how = dmHow(c); m.via = how === 'radio' ? 'radio' : 'net';
   var l = dmMsgs(c.id); l.push(m); dmMsgsSave(c.id, l); c.last = m.t; c.lx = (m.x || 'Location').slice(0, 60); ctsSave(); dmRefresh();
   var mark = function (st, via) { var l2 = dmMsgs(c.id); l2.forEach(function (y) { if (y.i === m.i) { y.st = st; if (via) y.via = via; } }); dmMsgsSave(c.id, l2); dmRefresh(); };
-  var body = { k: 'm', i: m.i, t: m.t, x: m.x, la: m.la, lo: m.lo, n: myName(), mc: MYRADIO && MYRADIO.mc };
+  var body = { k: 'm', i: m.i, rt: m.rt, t: m.t, x: m.x, la: m.la, lo: m.lo, n: myName(), mc: MYRADIO && MYRADIO.mc };
   var byNet = function () { return dmNetSend(c, body).then(function () { mark('sent', 'net'); }); };
-  var byRadio = function () { return dmRadioSend(c, m).then(function () { mark('sent', 'radio'); }); };
+  var byRadio = function () { return dmRadioSend(c, m).then(function () { mark('sent', 'radio'); }, function (e) {
+    var why = e && e.code === 'timeout' ? 'your radio didn\u2019t answer' : e && e.code === 'none' ? 'your radio isn\u2019t connected' : RADIO_ERR[e && e.code] || ('radio error ' + (e && e.code));
+    var l2 = dmMsgs(c.id); l2.forEach(function (y) { if (y.i === m.i) y.why = why; }); dmMsgsSave(c.id, l2); throw e; }); };
   var p = how === 'radio' ? byRadio().catch(function () { return c.pk && !c.radioOnly && navigator.onLine && (c.via || 'auto') === 'auto' ? byNet() : Promise.reject(); })
-    : how === 'net' ? byNet().catch(function () { if (MC && c.mc && (c.via || 'auto') === 'auto') return byRadio(); DMQ.push({ id: c.id, body: body }); return Promise.reject(); })
+    : how === 'net' ? byNet().catch(function () { if (MC && c.mc && (c.via || 'auto') === 'auto') return byRadio(); DMQ.push({ id: c.id, body: body }); dmqSave(); return Promise.reject(); })
     : Promise.reject();
   p.catch(function () { mark(DMQ.some(function (q) { return q.body.i === m.i; }) ? 'waiting' : 'failed'); });
 }
 setInterval(function () {   // messages that waited for a signal
-  if (!DMQ.length || !navigator.onLine) return;
+  if (!DMQ.length) return;
   DMQ.splice(0, DMQ.length).forEach(function (q) {
     var c = CTS[q.id]; if (!c) return;
-    dmNetSend(c, q.body).then(function () { var l = dmMsgs(c.id); l.forEach(function (y) { if (y.i === q.body.i) { y.st = 'sent'; y.via = 'net'; } }); dmMsgsSave(c.id, l); dmRefresh(); }, function () { DMQ.push(q); });
+    var b = q.body, ctl = b.k === 'e' || b.k === 'd';
+    var viaRadio = ctl && MC && c.mc && b.rt && (c.via || 'auto') !== 'net';
+    var p = viaRadio ? dmRadioOnce(c, '#' + b.k + ' ' + b.rt + (b.k === 'e' ? ' ' + String(b.x || '').slice(0, 130) : '')) : navigator.onLine ? dmNetSend(c, b) : Promise.reject();
+    p.then(function () { if (!ctl) { var l = dmMsgs(c.id); l.forEach(function (y) { if (y.i === b.i) { y.st = 'sent'; y.via = 'net'; } }); dmMsgsSave(c.id, l); dmRefresh(); } }, function () { DMQ.push(q); dmqSave(); });
   });
+  dmqSave();
 }, 20000);
 function dmBadge() {
   var n = 0; Object.keys(CTS).forEach(function (id) { n += CTS[id].unread || (CTS[id].req ? 1 : 0); });
@@ -5268,12 +5327,12 @@ function dmBadge() {
 function dmFind(c, i) { var l = dmMsgs(c.id); for (var k = 0; k < l.length; k++) if (l[k].i === i) return l[k]; return null; }
 function dmMsgMenu(c, i) {
   var m = dmFind(c, i); if (!m) return;
-  var net = !c.radioOnly && !!c.pk, preview = esc(String(m.x || (m.la != null ? 'Location' : '')).slice(0, 120));
+  var net = (!c.radioOnly && !!c.pk) || (!!c.mc && !!m.rt), preview = esc(String(m.x || (m.la != null ? 'Location' : '')).slice(0, 120));
   overlay('<h2>' + (m.me ? 'Your message' : esc(c.n) + '’s message') + '</h2><p class="card" style="text-align:left">' + preview + '</p>' +
     (m.me && m.x ? '<button class="primary" data-ov="dmedit" data-mi="' + esc(i) + '">Edit</button>' : '') +
     (m.me && net ? '<button class="danger" data-ov="dmdelall" data-mi="' + esc(i) + '">Delete for everyone</button>' : '') +
     '<button' + (m.me && net ? '' : ' class="danger"') + ' data-ov="dmdelme" data-mi="' + esc(i) + '">Delete on this phone</button>' +
-    (m.me && m.via === 'radio' ? '<p class="hint">This one went by radio. An edit or “delete for everyone” reaches their phone by internet, the next time it has a signal.</p>' : '') +
+    (m.me ? '<p class="hint">Edits and \u201cdelete for everyone\u201d go by radio or internet, like messages. If neither works right now, they wait and go later.</p>' : '') +
     '<button data-ov="dmback">Back</button>');
 }
 function dmEdit(c, i) {
@@ -5284,22 +5343,48 @@ function dmEdit(c, i) {
 function dmEditSave(c, i) {
   var x = ($('dmEditIn').value || '').trim(); if (!x) return;
   var l = dmMsgs(c.id); l.forEach(function (m) { if (m.i === i && m.me) { m.x = x; m.ed = 1; } }); dmMsgsSave(c.id, l);
-  var body = { k: 'e', i: i, x: x, n: myName() };
-  if (c.pk && !c.radioOnly) dmNetSend(c, body).catch(function () { DMQ.push({ id: c.id, body: body }); });
+  var mm = dmFind(c, i); dmSendCtl(c, { k: 'e', i: i, rt: mm && mm.rt, x: x, n: myName() });
   dmOpen(c.id);
 }
 function dmDelMsg(c, i, all) {
-  var l = dmMsgs(c.id).filter(function (m) { return m.i !== i; }); dmMsgsSave(c.id, l);
-  var body = { k: 'd', i: i, n: myName() };
-  if (all && c.pk && !c.radioOnly) dmNetSend(c, body).catch(function () { DMQ.push({ id: c.id, body: body }); });
+  var mm = dmFind(c, i), l = dmMsgs(c.id).filter(function (m) { return m.i !== i; }); dmMsgsSave(c.id, l);
+  if (all) dmSendCtl(c, { k: 'd', i: i, rt: mm && mm.rt, n: myName() });
   var last = l[l.length - 1]; c.lx = last ? (last.x || 'Location').slice(0, 60) : ''; ctsSave();
   dmOpen(c.id);
+}
+/* an edit or delete goes the way messages go now: radio if it can, else internet, else it waits (and survives a restart) */
+function dmSendCtl(c, b) {
+  var how = dmHow(c), q = { id: c.id, body: b };
+  var byRadio = function () { return dmRadioOnce(c, '#' + b.k + ' ' + b.rt + (b.k === 'e' ? ' ' + String(b.x || '').slice(0, 130) : '')); };
+  var byNet = function () { return navigator.onLine && c.pk && !c.radioOnly ? dmNetSend(c, b) : Promise.reject(); };
+  var p = how === 'radio' && b.rt ? byRadio().catch(byNet) : byNet().catch(function () { return MC && c.mc && b.rt ? byRadio() : Promise.reject(); });
+  p.catch(function () { DMQ.push(q); dmqSave(); });
 }
 /* when my radio is connected (or changes), tell my contacts over the internet, so they can message it without rescanning codes */
 function dmShareRadio() {
   if (!MYRADIO || !MYRADIO.mc || !navigator.onLine) return;
   var hello = { k: 'h', n: myName(), mc: MYRADIO.mc, adv: MYRADIO.adv };
   Object.keys(CTS).forEach(function (id) { var c = CTS[id]; if (c.pk && !c.radioOnly && c.toldRadio !== MYRADIO.mc) dmNetSend(c, hello).then(function () { c.toldRadio = MYRADIO.mc; ctsSave(); }, function () {}); });
+}
+
+/* ---- radio check: is everything in place for radio messages with this contact? ---- */
+function dmRadioCheck(c) {
+  var box = $('dmRCheck'); if (!box) return;
+  var row = function (ok, txt) { return '<div style="text-align:left;margin:4px 0">' + (ok ? '✅ ' : '❌ ') + txt + '</div>'; };
+  if (!MC) { box.innerHTML = '<div class="card">' + row(false, 'Your radio isn’t connected. Connect it from the Messages list.') + '</div>'; return; }
+  box.innerHTML = '<p class="hint">Asking your radio…</p>';
+  var pre = String(c.mc || '').slice(0, 12);
+  MC.getContacts().then(function (list) {
+    var hit = (list || []).filter(function (x) { return x.publicKey && u8hex(x.publicKey).indexOf(pre) === 0; })[0];
+    box.innerHTML = '<div class="card">' +
+      row(true, 'Your radio is connected (' + esc(MC.name || 'MeshCore') + ').') +
+      row(!!c.mc, 'You know ' + esc(c.n) + '’s radio.') +
+      row(!!hit, hit ? 'Their radio is in your radio’s contacts' + (hit.advName ? ' as “' + esc(hit.advName) + '”' : '') + '.' : 'Their radio isn’t in your radio’s contacts, so your radio can’t message it.') +
+      (!hit && c.adv ? '<button class="small primary" data-ov="dmrfix">Add their radio to mine</button>' : '') +
+      (!hit && !c.adv ? '<p class="hint">Their phone hasn’t sent its radio card yet. On their phone, connect the radio in Messages with the internet on.</p>' : '') +
+      '<p class="hint" style="margin-top:8px">Their radio also needs yours in its contacts. Run this check on their phone too. Sending an advert lets nearby radios add yours.</p>' +
+      '<button class="small" data-ov="dmradv">Send an advert from my radio</button></div>';
+  }, function () { box.innerHTML = '<p class="hint">Your radio didn’t answer. Try again in a moment.</p>'; });
 }
 /* ---- adding contacts ---- */
 function dmAdd(card) {
@@ -5325,7 +5410,9 @@ function dmAdd(card) {
 
 /* ---- screens ---- */
 function dmRadioLine(after) {
-  return '<div class="card dmradio"><b>Radio:</b> ' + (MC ? esc(MC.name || 'MeshCore') + ' connected' : 'not connected') +
+  var last = load('jr.lastradio'), trying = !MC && meshWant && last && NATIVE;
+  if (trying) { meshTries = 0; meshAuto(); }
+  return '<div class="card dmradio"><b>Radio:</b> ' + (MC ? esc(MC.name || 'MeshCore') + ' connected' : trying ? 'reconnecting to ' + esc(last.name || 'your radio') + '\u2026' : 'not connected') +
     '<div class="row" style="margin-top:6px">' + (MC ? '<button class="small" data-ov="dmradiooff">Disconnect</button>' : '<button class="small" data-ov="dmradioon">Connect my MeshCore radio</button>') + '</div></div>';
 }
 function dmHome() {
@@ -5377,7 +5464,8 @@ function dmRefresh() {
   if (inp) inp.maxLength = how === 'radio' ? 140 : 500;
   var l = dmMsgs(c.id);
   el.innerHTML = l.length ? l.map(function (m) {
-    var st = m.st === 'failed' ? ' · <span style="color:#b3261e">not sent</span>' : m.st === 'sending' ? ' · sending…' : m.st === 'waiting' ? ' · waiting for signal' : '';
+    var st = m.st === 'failed' ? ' · <span style="color:#b3261e">not sent' + (m.why ? ': ' + esc(m.why) : '') + '</span>' : m.st === 'sending' ? ' · sending…' : m.st === 'waiting' ? ' · waiting for signal' :
+      m.st === 'delivered' ? ' · delivered \u2713' : m.st === 'noreply' ? ' · <span style="color:#b3261e">their radio didn\u2019t answer</span>' : m.me && m.via === 'radio' && m.st === 'sent' ? ' · sent, waiting for their radio' : '';
     return '<div class="msg dmmsg' + (m.me ? ' mine' : '') + '" data-ov="dmmsg" data-mi="' + esc(m.i) + '"><div class="msgwho">' + (m.me ? 'Me' : esc(c.n)) + ' · ' + esc(new Date(m.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (m.via === 'radio' ? 'radio' : 'internet') + (m.ed ? ' · edited' : '') + st + '</div>' +
       '<div class="msgtxt">' + esc(m.x || '') + (m.la != null ? (m.x ? '<br>' : '') + '<a href="geo:' + m.la + ',' + m.lo + '" class="dmloc"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> ' + m.la + ', ' + m.lo + '</a>' : '') + '</div></div>';
   }).join('') : '<p class="hint">No messages yet.</p>';
@@ -5391,12 +5479,16 @@ function dmSettings(id) {
   var c = CTS[id];
   overlay('<h2>' + esc(c.n) + '</h2><label>Name on this phone<input id="dmName" value="' + esc(c.n) + '" maxlength="40"></label>' +
     '<p class="hint">' + (c.tn && c.tn !== c.n ? 'They call themselves “' + esc(c.tn) + '”. ' : '') + (c.pk && !c.radioOnly ? 'Internet: yes. ' : 'Internet: no (scan their code to add it). ') + (c.mc ? 'Radio: yes.' : 'Radio: no (scan their code after they connect their radio).') + '</p>' +
-    '<button class="primary" data-ov="dmrename">Save</button><button class="danger" data-ov="dmdel">Delete contact and messages</button><button data-ov="dmback">Back</button>');
+    '<button class="primary" data-ov="dmrename">Save</button>' + (c.mc ? '<button data-ov="dmrcheck">Radio check</button>' : '') + '<div id="dmRCheck"></div>' +
+    '<button class="danger" data-ov="dmdel">Delete contact and messages</button><button data-ov="dmback">Back</button>');
 }
 $('ov').addEventListener('click', function (e) {
   var a = e.target.getAttribute('data-ov'); if (!a || a.indexOf('dm') !== 0) return;
   var c = dmOpenId && CTS[dmOpenId];
   if (a === 'dmhome') dmHome();
+  else if (a === 'dmrcheck' && c) dmRadioCheck(c);
+  else if (a === 'dmrfix' && c) { var rb = $('dmRCheck'); if (rb) rb.innerHTML = '<p class="hint">Fixing\u2026</p>'; MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; ctsSave(); dmRadioCheck(c); }, function () { if (rb) rb.innerHTML = '<p class="hint">Your radio didn\u2019t accept their card. Have them connect their radio in Messages with the internet on, then try again.</p>'; }); }
+  else if (a === 'dmradv') { if (MC) MC.sendFloodAdvert().then(function () { e.target.textContent = 'Advert sent \u2713'; }, function () { e.target.textContent = 'Couldn\u2019t send advert'; }); }
   else if (a === 'dmclose') { dmOpenId = null; $('ov').classList.add('hidden'); }
   else if (a === 'dmmsg' && c) dmMsgMenu(c, e.target.getAttribute('data-mi'));
   else if (a === 'dmedit' && c) dmEdit(c, e.target.getAttribute('data-mi'));
@@ -5414,7 +5506,7 @@ $('ov').addEventListener('click', function (e) {
   else if (a === 'dmrename' && c) { c.n = ($('dmName').value || '').trim() || c.n; ctsSave(); dmOpen(c.id); }
   else if (a === 'dmdel' && c) { if (e.target.getAttribute('data-sure')) { delete CTS[c.id]; try { localStorage.removeItem('jr.dm.' + c.id); } catch (x) {} ctsSave(); dmHome(); } else { e.target.setAttribute('data-sure', '1'); e.target.textContent = 'Tap again to delete'; } }
   else if (a === 'dmradioon') meshConnect(function (msg) { if (msg) overlay('<h2>Radio</h2><p>' + esc(msg) + '</p><button data-ov="dmhome">OK</button>'); else dmHome(); });
-  else if (a === 'dmradiooff') { if (MC) MC.close(); MC = null; MCH = {}; dmHome(); }
+  else if (a === 'dmradiooff') { meshWant = false; save('jr.lastradio', null); if (MC) MC.close(); MC = null; MCH = {}; dmHome(); }
 });
 $('hbMsg').addEventListener('click', dmHome);
 function openFromNote(g) { if (String(g).indexOf('dm:') === 0) { dmMe().then(function () { dmOpen(String(g).slice(3)); }); } else chatShow(g); }
@@ -6039,7 +6131,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 45, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 46, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
