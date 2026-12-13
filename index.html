@@ -319,7 +319,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .dmrow{display:block;width:100%;text-align:left;padding:10px 14px}.dmrow *{pointer-events:none}
 .dmname{display:block;font-weight:700;font-size:18px}.dmlast{display:block;font-size:15px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dmunread{display:inline-block;background:#b3261e;color:#fff;border-radius:10px;font:bold 12px/18px sans-serif;min-width:18px;padding:0 5px;text-align:center;vertical-align:2px}
-.dmhome{width:100%;max-width:520px}.dmradio{text-align:left;margin:10px 0}.dmreq{text-align:left;margin:6px 0}.dmloc{color:inherit}
+.dmhome{width:100%;max-width:520px}.dmmsg{cursor:pointer}.dmmsg *{pointer-events:none}
+.dmnav{display:flex;align-items:center;gap:8px;margin-bottom:4px}.dmnav b{flex:1;text-align:center;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dmnav button{min-width:0;margin:0;padding:6px 10px}.dmhow{margin:0 0 6px;text-align:left}.dmradio{text-align:left;margin:10px 0}.dmreq{text-align:left;margin:6px 0}.dmloc{color:inherit}
 #hbMsg{position:relative}#hbMsg .badge{position:absolute;top:2px;right:0;background:#b3261e;color:#fff;border:0;border-radius:10px;font:bold 12px/18px sans-serif;min-width:18px;padding:0 4px}
 .js-chat .badge{position:absolute;top:-6px;right:-6px;background:#b3261e;color:#fff;border-radius:10px;font:bold 12px/18px sans-serif;min-width:18px;padding:0 4px}
 .chat{width:100%;max-width:520px;display:flex;flex-direction:column;height:calc(100dvh - 64px - var(--kb, 0px));text-align:left}
@@ -2441,6 +2442,7 @@ function lairHtml() {
       var x = lair[i], d = x.code ? Dragons.fromCode(x.code, x.dn) : null;
       h += '<div>' + (d ? Dragons.portrait(d) : '') + '<b>' + esc(x.name) + '</b><br>' + esc(new Date(x.t).toLocaleDateString()) + (x.lv ? '<br>Enticed at level ' + x.lv : '') + (d && d.by ? '<br><i>Discovered by ' + esc(d.by) + '</i>' : '') +
         (d ? '<br><button class="small" data-ov="sendlair" data-i="' + i + '" style="min-width:0;margin-top:6px">Send to lair</button>' : '') +
+        '<br><button class="small" data-ov="dscopy" data-i="' + i + '" style="min-width:0;margin-top:6px">Give a copy</button>' +
         '<br><button class="small danger" data-ov="lairdel" data-i="' + i + '" style="min-width:0;margin-top:6px">Remove from this phone</button></div>';
     });
     h += '</div>';
@@ -2454,6 +2456,35 @@ function lairHtml() {
     '<datalist id="loadNames">' + (hunt.roster || []).concat(order).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
     '<p class="hint">Copies every dragon the lair has for that name onto this phone, including babies hatched in the lair.</p></div>';
   return h + '<button data-ov="scan">Scan dragons from another phone</button><button data-ov="ok">Close</button>';
+}
+/* ---- sharing a dragon with the other trackers on this phone (kids sharing a phone each get it) ---- */
+function shareNames(owner) {
+  var names = [];
+  (load(K.lair) || []).forEach(function (x) { var p = x.player || 'Tracker'; if (names.indexOf(p) < 0) names.push(p); });
+  (hunt.roster || []).forEach(function (p) { if (p && names.indexOf(p) < 0) names.push(p); });
+  return names.filter(function (p) { return p !== (owner || 'Tracker'); });
+}
+function shareBox(i) {
+  var x = (load(K.lair) || [])[i]; if (!x) return '';
+  var names = shareNames(x.player);
+  return '<div class="card dshare" style="max-width:440px;text-align:left;margin:12px auto"><b>Share this dragon</b><p class="hint" style="margin:4px 0 8px">Everyone who hunted it on this phone can have their own copy, in their own part of the lair.</p>' +
+    names.map(function (p) { return '<label class="setchk"><input type="checkbox" data-sn="' + esc(p) + '"><span>' + esc(p) + '</span></label>'; }).join('') +
+    '<input id="dsNew" maxlength="24" placeholder="' + (names.length ? 'Someone else (type a name)' : 'Their name') + '" style="margin-top:6px">' +
+    '<button class="small primary" data-ov="dsgive" data-i="' + i + '" style="margin-top:8px">Give copies</button><p id="dsMsg" class="hint" style="margin:6px 0 0"></p></div>';
+}
+function shareGive(i) {
+  var lair = load(K.lair) || [], x = lair[i]; if (!x) return;
+  var want = [].map.call(document.querySelectorAll('#ov [data-sn]:checked'), function (el) { return el.getAttribute('data-sn'); });
+  var nn = $('dsNew') && $('dsNew').value.trim(); if (nn && want.indexOf(nn) < 0 && nn !== x.player) want.push(nn);
+  var got = [], had = [];
+  want.forEach(function (p) {
+    if (lair.some(function (y) { return y.code === x.code && (y.dn || '') === (x.dn || '') && (y.player || 'Tracker') === p; })) { had.push(p); return; }
+    lair.push(Object.assign({}, x, { player: p })); got.push(p);
+  });
+  save(K.lair, lair);
+  [].forEach.call(document.querySelectorAll('#ov [data-sn]'), function (el) { el.checked = false; }); if ($('dsNew')) $('dsNew').value = '';
+  var join = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; };
+  var m = $('dsMsg'); if (m) m.textContent = !want.length ? 'Tick a name, or type one.' : (got.length ? join(got) + (got.length > 1 ? ' each got a copy. ' : ' got a copy. ') : '') + (had.length ? join(had) + ' already had it.' : '');
 }
 /* ---- moving dragons between phones ---- */
 function lairAddress() {
@@ -2859,12 +2890,13 @@ function finish(result) {
   logEv({ k: 'end', won: won, e: result });
   var code = routeCode(result, won); save(K.last, code); save(K.game, game);
   if (game.from === 'leader') importCode(code);
-  if (won) { var lair = load(K.lair) || []; lair.push({ code: d.code, dn: game.dn || '', name: d.fullName, player: game.player, t: Date.now(), hunt: hunt.name || '', lv: diffOf(game.level) }); save(K.lair, lair); }
+  var wonIdx = -1;
+  if (won) { var lair = load(K.lair) || []; lair.push({ code: d.code, dn: game.dn || '', name: d.fullName, player: game.player, t: Date.now(), hunt: hunt.name || '', lv: diffOf(game.level) }); save(K.lair, lair); wonIdx = lair.length - 1; }
   var adv = saveAdventure(result, won, code);
   var rows = legRows(game.legs);
   overlay((won ? '<h2>You found the dragon!</h2><p class="dname">' + esc(d.fullName) + '</p>' + Dragons.portrait(d) + statsHtml(d)
       : '<h2>' + esc(result) + '</h2><p>The dragon got away this time...</p>' + Dragons.portrait(d, 'escaped')) +
-    '<p>' + esc((game.team ? game.team + ' · ' : '') + game.player) + ' · ' + game.legs.length + ' of ' + game.order.length + ' signs · time ' + fmtTime(game.gt) + '</p>' + (won ? '<p style="font-size:17px">Enticed at ' + esc(levelLabel(diffOf(game.level))) + '</p>' : '') +
+    '<p>' + esc((game.team ? game.team + ' · ' : '') + game.player) + ' · ' + game.legs.length + ' of ' + game.order.length + ' signs · time ' + fmtTime(game.gt) + '</p>' + (won ? '<p style="font-size:17px">Enticed at ' + esc(levelLabel(diffOf(game.level))) + '</p>' + shareBox(wonIdx) : '') +
     (rows ? '<div style="width:100%;max-width:520px;overflow-x:auto"><table>' + LEG_HEAD + rows + '</table></div>' : '') +
     '<button class="ember" data-ov="advopen" data-id="' + esc(adv.id) + '">Read the quest log &amp; see my map</button>' +
     (game.from === 'leader' ? '<p style="font-size:15px;opacity:.8">Your route is on the Routes tab.</p>' : '<button data-ov="qr">Show my route for the Quest Leader</button>' + '<button data-ov="phsend" data-k="quest">Send my route &amp; photos over Wi-Fi</button>') +
@@ -3071,6 +3103,7 @@ $('ov').addEventListener('click', function (e) {
     return;
   }
   var a = e.target.getAttribute('data-ov'); if (!a) return;
+  if (a.indexOf('dm') === 0) return;   // Messages has its own handler
   if (a === 'plmap') { var pl = PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike' && p.lat != null; }); peekMap('Photo Log map', plural(pl.length, 'photo') + ' with a location', function (m) { photoMarkers(m, pl); return pl.map(function (p) { return [p.lat, p.lon]; }); }, '<button class="small" data-ov="plback">Back to the Photo Log</button>'); return; }
   if (a === 'plback') { photoLog(); return; }
   if (a === 'plpick') { photoGallery(PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike'; }).sort(function (x, y) { return y.t - x.t; }), 'Photo Log'); pgSel = {}; pgRender(); return; }
@@ -3088,6 +3121,8 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'qr') { showRouteQr(load(K.last)); return; }
   if (a === 'lairview') { overlay(lairHtml()); return; }
   if (a === 'sendlair') { sendToLair(+e.target.getAttribute('data-i')); return; }
+  if (a === 'dsgive') { shareGive(+e.target.getAttribute('data-i')); return; }
+  if (a === 'dscopy') { var dx = (load(K.lair) || [])[+e.target.getAttribute('data-i')]; overlay('<h2>' + esc(dx ? dx.name : 'Dragon') + '</h2>' + shareBox(+e.target.getAttribute('data-i')) + '<button data-ov="lairview">Back to the lair</button>'); return; }
   if (a === 'lairdel') {
     if (!e.target.getAttribute('data-sure')) { e.target.setAttribute('data-sure', '1'); e.target.textContent = 'Tap again to remove'; return; }
     var ll = load(K.lair) || [], li = +e.target.getAttribute('data-i'); if (ll[li]) { ll.splice(li, 1); save(K.lair, ll); }
@@ -5116,7 +5151,7 @@ function dmRadioSetup() {   // after the radio connects: learn its key and conta
   }).catch(function () {}).then(function () {
     var chain = Promise.resolve();
     Object.keys(CTS).forEach(function (id) { var c = CTS[id]; if (c.adv && !c.inRadio) chain = chain.then(function () { return MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; }, function () {}); }); });
-    return chain.then(function () { ctsSave(); });
+    return chain.then(function () { ctsSave(); dmShareRadio(); });
   });
 }
 function dmRadioGot(cm) {   // a MeshCore direct message arrived at my radio
@@ -5173,6 +5208,11 @@ function dmNetGot(env) {
     if (p.adv) c.adv = p.adv;
     if (c.adv && MC && c.inRadio !== (MYRADIO && MYRADIO.mc)) MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; ctsSave(); }, function () {});
     if (p.k === 'm') dmStore(c, { i: p.i, t: p.t || Date.now(), x: p.x || '', la: p.la, lo: p.lo, via: 'net' });
+    else if (p.k === 'e' || p.k === 'd') {   // they edited or deleted one of their own messages
+      var l = dmMsgs(c.id), hit = false;
+      l = l.filter(function (m) { if (m.i !== p.i || m.me) return true; hit = true; if (p.k === 'd') return false; m.x = String(p.x || ''); m.ed = 1; return true; });
+      if (hit) { dmMsgsSave(c.id, l); dmRefresh(); }
+    }
     else { ctsSave(); if (p.k === 'h' && c.req) dmToast(c, 'wants to message you'); dmRefresh(); }
   }).catch(function () {});   // not for me, or damaged: ignore
 }
@@ -5224,6 +5264,43 @@ function dmBadge() {
   var b = $('hbMsg'); if (b) b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>' + (n ? '<span class="badge">' + n + '</span>' : '');
 }
 
+/* ---- editing and deleting messages ---- */
+function dmFind(c, i) { var l = dmMsgs(c.id); for (var k = 0; k < l.length; k++) if (l[k].i === i) return l[k]; return null; }
+function dmMsgMenu(c, i) {
+  var m = dmFind(c, i); if (!m) return;
+  var net = !c.radioOnly && !!c.pk, preview = esc(String(m.x || (m.la != null ? 'Location' : '')).slice(0, 120));
+  overlay('<h2>' + (m.me ? 'Your message' : esc(c.n) + '’s message') + '</h2><p class="card" style="text-align:left">' + preview + '</p>' +
+    (m.me && m.x ? '<button class="primary" data-ov="dmedit" data-mi="' + esc(i) + '">Edit</button>' : '') +
+    (m.me && net ? '<button class="danger" data-ov="dmdelall" data-mi="' + esc(i) + '">Delete for everyone</button>' : '') +
+    '<button' + (m.me && net ? '' : ' class="danger"') + ' data-ov="dmdelme" data-mi="' + esc(i) + '">Delete on this phone</button>' +
+    (m.me && m.via === 'radio' ? '<p class="hint">This one went by radio. An edit or “delete for everyone” reaches their phone by internet, the next time it has a signal.</p>' : '') +
+    '<button data-ov="dmback">Back</button>');
+}
+function dmEdit(c, i) {
+  var m = dmFind(c, i); if (!m) return;
+  overlay('<h2>Edit message</h2><textarea id="dmEditIn" rows="4" maxlength="500" style="width:100%">' + esc(m.x || '') + '</textarea>' +
+    '<button class="primary" data-ov="dmeditsave" data-mi="' + esc(i) + '">Save</button><button data-ov="dmback">Cancel</button>');
+}
+function dmEditSave(c, i) {
+  var x = ($('dmEditIn').value || '').trim(); if (!x) return;
+  var l = dmMsgs(c.id); l.forEach(function (m) { if (m.i === i && m.me) { m.x = x; m.ed = 1; } }); dmMsgsSave(c.id, l);
+  var body = { k: 'e', i: i, x: x, n: myName() };
+  if (c.pk && !c.radioOnly) dmNetSend(c, body).catch(function () { DMQ.push({ id: c.id, body: body }); });
+  dmOpen(c.id);
+}
+function dmDelMsg(c, i, all) {
+  var l = dmMsgs(c.id).filter(function (m) { return m.i !== i; }); dmMsgsSave(c.id, l);
+  var body = { k: 'd', i: i, n: myName() };
+  if (all && c.pk && !c.radioOnly) dmNetSend(c, body).catch(function () { DMQ.push({ id: c.id, body: body }); });
+  var last = l[l.length - 1]; c.lx = last ? (last.x || 'Location').slice(0, 60) : ''; ctsSave();
+  dmOpen(c.id);
+}
+/* when my radio is connected (or changes), tell my contacts over the internet, so they can message it without rescanning codes */
+function dmShareRadio() {
+  if (!MYRADIO || !MYRADIO.mc || !navigator.onLine) return;
+  var hello = { k: 'h', n: myName(), mc: MYRADIO.mc, adv: MYRADIO.adv };
+  Object.keys(CTS).forEach(function (id) { var c = CTS[id]; if (c.pk && !c.radioOnly && c.toldRadio !== MYRADIO.mc) dmNetSend(c, hello).then(function () { c.toldRadio = MYRADIO.mc; ctsSave(); }, function () {}); });
+}
 /* ---- adding contacts ---- */
 function dmAdd(card) {
   if (!card || card.k !== 'ct' || !card.pk) { overlay('<h2>Hmm</h2><p>That contact code didn’t load. Try again.</p><button data-ov="close">OK</button>'); return; }
@@ -5264,7 +5341,7 @@ function dmHome() {
       '<div class="row"><button class="primary" data-ov="dmmycode">My code</button><button data-ov="dmscan">Add a contact</button></div>' +
       dmRadioLine() +
       '<p class="hint">Messages are locked on this phone so only your contact’s phone can open them. By internet they go through ntfy.sh, a free relay that sees only scrambled text. By radio they go from your MeshCore radio to theirs.</p>' +
-      '<button data-ov="close">Close</button></div>');
+      '<button data-ov="dmclose">Home</button></div>');
   }).catch(function () { overlay('<h2>Messages</h2><p>This phone can’t lock messages (it needs the app, or a secure https page).</p><button data-ov="close">OK</button>'); });
 }
 function dmMyCode() {
@@ -5280,12 +5357,12 @@ function dmOpen(id) {
   var c = CTS[id]; if (!c) { dmHome(); return; }
   dmOpenId = id; c.unread = 0; ctsSave();
   var radioOk = !!c.mc, netOk = !!c.pk && !c.radioOnly;
-  overlay('<div class="chat"><div class="chathead"><b>' + esc(c.n) + '</b><span class="hint" id="dmHowLine"></span></div>' +
+  overlay('<div class="chat"><div class="dmnav"><button class="small" data-ov="dmhome">\u2039 Messages</button><b>' + esc(c.n) + '</b><button class="small" data-ov="dmclose">Home</button></div><div class="hint dmhow" id="dmHowLine"></div>' +
     (c.req ? '<div class="card dmreq"><b>' + esc(c.n) + '</b> ' + (c.radioOnly ? 'messaged your radio.' : 'added you.') + ' Keep them in your contacts?<div class="row"><button class="small primary" data-ov="dmaccept">Keep</button><button class="small danger" data-ov="dmdel">Delete</button></div></div>' : '') +
     '<div id="chatList" class="chatlist"></div>' +
     '<div class="chatsend"><select id="dmVia" aria-label="Send by">' + Object.keys(DMVIA).filter(function (k) { return k === 'auto' || (k === 'radio' ? radioOk : netOk); }).map(function (k) { return '<option value="' + k + '"' + ((c.via || 'auto') === k ? ' selected' : '') + '>Send by: ' + DMVIA[k] + '</option>'; }).join('') + '</select>' +
     '<div class="chatrow"><input id="chatIn" maxlength="500" placeholder="Message" enterkeyhint="send"><button class="ember" data-ov="dmsend">Send</button></div>' +
-    '<div class="chatrow"><button class="small" data-ov="dmloc">Send my location</button><button class="small" data-ov="dmset">Contact</button><button class="small" data-ov="dmhome">All messages</button></div></div></div>');
+    '<div class="chatrow"><button class="small" data-ov="dmloc">Send my location</button><button class="small" data-ov="dmset">Contact</button></div><p class="hint" style="margin:2px 0 0">Tap a message to edit or delete it.</p></div></div>');
   $('chatIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); dmSendNow(); } });
   $('dmVia').addEventListener('change', function () { c.via = this.value; ctsSave(); dmRefresh(); });
   dmRefresh();
@@ -5295,12 +5372,13 @@ function dmRefresh() {
   if (!dmOpenId) { if (document.querySelector('.dmhome')) dmHome(); return; }
   var el = $('chatList'), c = CTS[dmOpenId]; if (!el || !c) return;
   var how = dmHow(c), hl = $('dmHowLine'), inp = $('chatIn');
-  if (hl) hl.textContent = how === 'radio' ? 'by radio' : how === 'net' ? 'by internet' + (navigator.onLine === false ? ' (no signal: will send later)' : '') : how === 'none-radio' ? 'connect your radio to send' : 'can’t send: connect your radio';
+  if (hl) hl.textContent = (how === 'radio' ? 'Sending by radio' : how === 'net' ? 'Sending by internet' + (navigator.onLine === false ? ' (no signal: will send later)' : '') : how === 'none-radio' ? 'Connect your radio to send' : 'Can\u2019t send: connect your radio') +
+    (how !== 'radio' && !c.mc ? '. Radio isn\u2019t set up with ' + c.n + ' yet: connect both radios here, then scan each other\u2019s codes again.' : how !== 'radio' && !MC ? '. Your radio isn\u2019t connected.' : '');
   if (inp) inp.maxLength = how === 'radio' ? 140 : 500;
   var l = dmMsgs(c.id);
   el.innerHTML = l.length ? l.map(function (m) {
     var st = m.st === 'failed' ? ' · <span style="color:#b3261e">not sent</span>' : m.st === 'sending' ? ' · sending…' : m.st === 'waiting' ? ' · waiting for signal' : '';
-    return '<div class="msg' + (m.me ? ' mine' : '') + '"><div class="msgwho">' + (m.me ? 'Me' : esc(c.n)) + ' · ' + esc(new Date(m.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (m.via === 'radio' ? 'radio' : 'internet') + st + '</div>' +
+    return '<div class="msg dmmsg' + (m.me ? ' mine' : '') + '" data-ov="dmmsg" data-mi="' + esc(m.i) + '"><div class="msgwho">' + (m.me ? 'Me' : esc(c.n)) + ' · ' + esc(new Date(m.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (m.via === 'radio' ? 'radio' : 'internet') + (m.ed ? ' · edited' : '') + st + '</div>' +
       '<div class="msgtxt">' + esc(m.x || '') + (m.la != null ? (m.x ? '<br>' : '') + '<a href="geo:' + m.la + ',' + m.lo + '" class="dmloc"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> ' + m.la + ', ' + m.lo + '</a>' : '') + '</div></div>';
   }).join('') : '<p class="hint">No messages yet.</p>';
   el.scrollTop = el.scrollHeight;
@@ -5319,6 +5397,11 @@ $('ov').addEventListener('click', function (e) {
   var a = e.target.getAttribute('data-ov'); if (!a || a.indexOf('dm') !== 0) return;
   var c = dmOpenId && CTS[dmOpenId];
   if (a === 'dmhome') dmHome();
+  else if (a === 'dmclose') { dmOpenId = null; $('ov').classList.add('hidden'); }
+  else if (a === 'dmmsg' && c) dmMsgMenu(c, e.target.getAttribute('data-mi'));
+  else if (a === 'dmedit' && c) dmEdit(c, e.target.getAttribute('data-mi'));
+  else if (a === 'dmeditsave' && c) dmEditSave(c, e.target.getAttribute('data-mi'));
+  else if ((a === 'dmdelme' || a === 'dmdelall') && c) dmDelMsg(c, e.target.getAttribute('data-mi'), a === 'dmdelall');
   else if (a === 'dmopen') dmOpen(e.target.getAttribute('data-id'));
   else if (a === 'dmmycode') dmMyCode();
   else if (a === 'dmscan') scanQR();
@@ -5337,7 +5420,7 @@ $('hbMsg').addEventListener('click', dmHome);
 function openFromNote(g) { if (String(g).indexOf('dm:') === 0) { dmMe().then(function () { dmOpen(String(g).slice(3)); }); } else chatShow(g); }
 dmMe().then(function () { dmBadge(); dmListen(); }).catch(function () {});
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') dmListen(); });
-window.addEventListener('online', dmListen);
+window.addEventListener('online', function () { dmListen(); dmShareRadio(); });
 
 /* ================= hiking together ================= */
 function hikeGroupMenu() {   // a section for the Trails & flags menu
@@ -5956,7 +6039,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 44, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 45, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
