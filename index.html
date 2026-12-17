@@ -924,9 +924,9 @@ var SITE = '';   // the GitHub Pages address, filled in when the Android app is 
 var APK = '';    // where the newest Android app download lives, filled in when the Android app is built
 function nplug(n) { return NATIVE ? capacitorExports.registerPlugin(n) : null; }
 var NUpd = nplug('CapacitorUpdater');
-var APP_NATIVE = 40;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
+var APP_NATIVE = 41;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
 if (NUpd) try { NUpd.notifyAppReady().catch(function () {}); } catch (e) {}
-var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share'), NCam = nplug('Camera'), NApp = nplug('App');
+var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share'), NCam = nplug('Camera'), NApp = nplug('App'), NFO = nplug('FileOpener');
 var BASE = NATIVE && SITE ? SITE : location.origin + location.pathname;   // QR codes and links always point at the real website
 
 var DEF = { name: '', stops: [], quests: [], decl: 0, units: 'ft', pace: 2.5, teams: 2, finale: false,
@@ -3191,7 +3191,9 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'pgdel') { var dids = Object.keys(pgSel || {}); if (!dids.length) return; if (e.target.textContent.indexOf('Tap again') < 0) { e.target.textContent = 'Tap again to delete ' + plural(dids.length, 'photo'); return; } Promise.all(dids.map(function (id) { return pTx('readwrite', function (st) { return st.delete(id); }); })).then(pLoad).then(function () { pvList = pvList.filter(function (p) { return !pgSel[p.id]; }); pgSel = null; photosChanged(); pgRender(); }); return; }
   if (a === 'rtccancel') { rtcClose(); $('ov').classList.add('hidden'); return; }
   if (a === 'locsettings') { $('ov').classList.add('hidden'); try { BGGeo.openSettings(); } catch (e2) {} return; }
-  if (a === 'getapk') { $('ov').classList.add('hidden'); if (APK) location.href = APK; return; }
+  if (a === 'getapk') { if (apkSelf()) { apkInstall(startUpdate.ver); return; } $('ov').classList.add('hidden'); if (APK) location.href = APK; return; }
+  if (a === 'apkopen') { apkOpen(); return; }
+  if (a === 'apkweb') { $('ov').classList.add('hidden'); if (APK) location.href = APK; return; }
   if (a === 'hfsave' && hEditing) { hEditing.name = ($('hfName').value || '').trim() || hEditing.name; hEditing.note = ($('hfNote').value || '').trim(); hSave(); hEditing = null; $('ov').classList.add('hidden'); hDrawAll(); hikeOnFix(); return; }
   if (a === 'hfcancel' && hEditing) { var gone = hEditing; hk.flags = hk.flags.filter(function (x) { return x !== gone; }); hEditing = null; hSave(); $('ov').classList.add('hidden'); hDrawAll(); return; }
   if (a === 'hdraw') { $('ov').classList.add('hidden'); hStartTool('draw'); return; }
@@ -6283,7 +6285,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 48, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 49, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
@@ -6339,10 +6341,38 @@ function liveUpdate(ver, byHand) {
       : 'version ' + ver + ' didn\u2019t install (' + String(e && (e.message || e) || 'unknown').slice(0, 80) + '). Try again, or install the newest app file from the download link.');
   });
 }
+/* Updates that change the Android app itself: the app downloads the new app file and hands it to Android's installer,
+   so nothing goes through the browser. Android asks once to allow Jackrabbit to install updates, then just "Update?" each time. */
+function apkSelf() { try { return !!(NATIVE && APK && NFs && NFs.downloadFile && NFO && capacitorExports.Capacitor.isPluginAvailable('FileOpener')); } catch (e) { return false; } }
+var apkPath = '', apkProg = null;
+function apkInstall(ver) {
+  var url = ver ? APK.replace('latest/download/', 'download/app-v' + ver + '/') : APK;
+  overlay('<h2>Downloading the update\u2026</h2><p id="apkPct" class="hint">Starting\u2026</p><p class="hint">About 8 MB. Keep the app open.</p>');
+  try { if (apkProg) apkProg.then(function (h) { h.remove(); }); apkProg = NFs.addListener('progress', function (p) { var el = $('apkPct'); if (el && p && p.contentLength > 0) el.textContent = Math.round(100 * p.bytes / p.contentLength) + '%'; }); } catch (e) {}
+  NFs.downloadFile({ url: url, path: 'jackrabbit-update.apk', directory: 'CACHE', progress: true }).then(function (r) {
+    if (!r || !r.path) throw new Error('no file');
+    apkPath = r.path; apkOpen();
+  }).catch(function (e) {
+    overlay('<h2>The download didn\u2019t finish</h2><p>' + esc(String(e && (e.message || e) || '').slice(0, 100)) + '</p><p class="hint">Check the signal and try again.</p>' +
+      '<button class="primary" data-ov="getapk">Try again</button><button data-ov="apkweb">Download in the browser instead</button><button data-ov="close">Later</button>');
+  });
+}
+function apkOpen() {
+  overlay('<h2>Install the update</h2><p>Android asks <b>\u201cDo you want to update this app?\u201d</b>. Tap <b>Update</b>. The app closes and opens again on the new version.</p>' +
+    '<p class="hint">First time only: if Android says it isn\u2019t allowed to install apps from this source, tap <b>Settings</b>, turn on <b>Allow from this source</b> for Jackrabbit, go back, and tap Install. ' +
+    'If Auto Blocker is on (Samsung), it has to be off while it installs.</p>' +
+    '<button class="primary" data-ov="apkopen">Open the installer again</button><button data-ov="close">Close</button>');
+  NFO.openFile({ path: apkPath, mimeType: 'application/vnd.android.package-archive' }).catch(function (e) {
+    overlay('<h2>The installer didn\u2019t open</h2><p>' + esc(String(e && (e.message || e) || '').slice(0, 100)) + '</p>' +
+      '<button class="primary" data-ov="apkopen">Try again</button><button data-ov="apkweb">Download in the browser instead</button><button data-ov="close">Later</button>');
+  });
+}
 function startUpdate(ver) {
   if (typeof dsOn === 'function' && dsOn() && !startUpdate.ds) { dataOK('Update the app to version ' + (ver || 'new'), (NATIVE ? 8 : 1.5) * 1048576, function () { startUpdate.ds = 1; startUpdate(ver); }); return; }
   if (NATIVE) {   // the Android app updates by downloading the newest app file
-    overlay('<h2>New app version</h2><p>Version ' + esc(String(ver || '')) + ' of the app is ready. Tap Download, open the file when it finishes, and tap Install (allow installing from your browser if Android asks). Your dragons, trails and quests stay.</p><button class="primary" data-ov="getapk">Download</button><button data-ov="close">Later</button>');
+    startUpdate.ver = ver;
+    overlay('<h2>New app version</h2><p>Version ' + esc(String(ver || '')) + ' of the app is ready. ' + (apkSelf() ? 'Tap Update: the app downloads it and Android asks you to confirm. ' : 'Tap Download, open the file when it finishes, and tap Install (allow installing from your browser if Android asks). ') +
+      'Your dragons, trails and quests stay.</p><button class="primary" data-ov="getapk">' + (apkSelf() ? 'Update' : 'Download') + '</button><button data-ov="close">Later</button>');
     return;
   }
   if (game && game.active && !startUpdate.ok) {
