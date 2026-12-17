@@ -305,7 +305,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .svth img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.svth.none{color:var(--muted);font-size:15px}
 .svmk{display:flex;gap:4px}.svmk button{min-width:42px}
 .svrow.yes{background:rgba(63,127,53,.12)}.svrow.yes [data-svmark="1"]{background:#3f7f35;color:#fff;border-color:#3f7f35}
-.svrow.no{background:rgba(179,38,30,.08)}.svrow.no [data-svmark="0"]{background:#b3261e;color:#fff;border-color:#b3261e}
+.svrow.no{background:rgba(179,38,30,.08)}.svrow.part{background:rgba(214,150,20,.13)}.svrow.part [data-svpart]{background:#c98a0c;color:#fff;border-color:#c98a0c}.svmk .svpart{min-width:46px;font-size:.85em}.svrow.no [data-svmark="0"]{background:#b3261e;color:#fff;border-color:#b3261e}
 .svscore{float:right;font-weight:bold;font-size:18px}
 .svbig{font-size:28px;font-weight:bold;margin:6px 0}
 .svtab{border-collapse:collapse;margin:10px auto;font-size:17px}.svtab td,.svtab th{padding:5px 10px;border-bottom:1px solid rgba(43,33,24,.2);text-align:center}.svtab tr.svme{background:rgba(201,138,0,.2);font-weight:bold}
@@ -412,7 +412,7 @@ body.m-scav .svprow,body.m-scav .svrow,body.m-scav .svitem{border-bottom:1px sol
 body.m-scav .svth{background:transparent;border:1.5px solid rgba(255,255,255,.35);border-radius:6px;color:#fff}
 body.m-scav .svfind{background:transparent;color:#fff;border:2px solid #fff;border-radius:10px}body.m-scav .svfind .hint{color:#c3d4e8}body.m-scav .svarrow{color:#fff}
 body.m-scav .svhint{color:#bfe0ff}
-body.m-scav .svrow.yes{background:rgba(120,200,110,.16)}body.m-scav .svrow.no{background:rgba(255,120,100,.14)}
+body.m-scav .svrow.yes{background:rgba(120,200,110,.16)}body.m-scav .svrow.no{background:rgba(255,120,100,.14)}body.m-scav .svrow.part{background:rgba(240,180,60,.16)}
 body.m-scav .svrow.yes [data-svmark="1"]{background:#4c9a42;border-color:#4c9a42}body.m-scav .svrow.no [data-svmark="0"]{background:#c0392b;border-color:#c0392b}
 body.m-scav .svtab td,body.m-scav .svtab th{border-bottom-color:rgba(255,255,255,.25)}body.m-scav .svtab tr.svme{background:rgba(255,255,255,.14)}
 body.m-scav .qr{border:0;border-radius:10px}
@@ -3193,6 +3193,8 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'locsettings') { $('ov').classList.add('hidden'); try { BGGeo.openSettings(); } catch (e2) {} return; }
   if (a === 'getapk') { if (apkSelf()) { apkInstall(startUpdate.ver); return; } $('ov').classList.add('hidden'); if (APK) location.href = APK; return; }
   if (a === 'apkopen') { apkOpen(); return; }
+  if (a === 'svpartset') { svPartSet(e.target.hasAttribute('data-v') ? e.target.getAttribute('data-v') : ($('svPartN') || {}).value); return; }
+  if (a === 'svpartclr') { svPartSet(null); return; }
   if (a === 'apkweb') { $('ov').classList.add('hidden'); if (APK) location.href = APK; return; }
   if (a === 'hfsave' && hEditing) { hEditing.name = ($('hfName').value || '').trim() || hEditing.name; hEditing.note = ($('hfNote').value || '').trim(); hSave(); hEditing = null; $('ov').classList.add('hidden'); hDrawAll(); hikeOnFix(); return; }
   if (a === 'hfcancel' && hEditing) { var gone = hEditing; hk.flags = hk.flags.filter(function (x) { return x !== gone; }); hEditing = null; hSave(); $('ov').classList.add('hidden'); hDrawAll(); return; }
@@ -4543,7 +4545,7 @@ $('svShowCode').addEventListener('click', function () {
 /* ---- results: mark each photo, then rank everyone ---- */
 function svScore(team) {
   var r = SV.reports[team], mk = SV.marks[team] || {}, s = 0;
-  SV.items.forEach(function (it) { if (mk[it.id] === true) s += +it.p || 0; });
+  SV.items.forEach(function (it) { var m = mk[it.id]; if (m === true) s += +it.p || 0; else if (typeof m === 'number') s += Math.max(0, Math.min(+it.p || 0, m)); });
   return s - (SV.pen || 0) * ((r && r.strikes) || 0);
 }
 function svTeamPhotos(team) { return PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'scav' && p.ctx.sid === SV.id && p.ctx.team === team; }); }
@@ -4557,9 +4559,11 @@ function svRenderResults() {
     var rows = SV.items.map(function (it) {
       var ps = ph.filter(function (x) { return x.ctx.item === it.id; }), p = ps[ps.length - 1], m = mk[it.id], need = it.c || 1;
       var th = ps.length ? ps.map(function (q) { return '<button class="svth" data-svview="' + esc(q.id) + '" data-team="' + esc(t) + '"><img src="' + q.thumb + '" alt="Photo of ' + esc(it.n) + '"></button>'; }).join('') : '<span class="svth none">\u2014</span>';
-      return '<div class="svrow' + (m === true ? ' yes' : m === false ? ' no' : '') + '">' + (need > 1 ? '' : th) +
+      var part = typeof m === 'number';
+      return '<div class="svrow' + (m === true ? ' yes' : m === false ? ' no' : part ? ' part' : '') + '">' + (need > 1 ? '' : th) +
         '<span class="svrn">' + (it.h ? '<svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> ' : '') + esc(it.n) + ' <span class="hint">' + it.p + ' pts' + (need > 1 ? ' \u00b7 ' + ps.length + ' of ' + need + ' photos' : '') + '</span>' + (it.h && ps.length ? '<span class="svhint">' + ps.map(function (q) { return q.lat != null ? 'taken ' + fmtDist(dist(q, it.h)) + ' from the spot' : 'no GPS on photo'; }).join(', ') + '</span>' : '') + (need > 1 ? '<span class="svthumbs">' + th + '</span>' : '') + '</span>' +
-        (p ? '<span class="svmk"><button class="small" data-svmark="1" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Correct"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button><button class="small" data-svmark="0" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Not right"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></span>' : '<span class="hint">not found</span>') + '</div>';
+        (p ? '<span class="svmk"><button class="small" data-svmark="1" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Correct"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button><button class="small" data-svmark="0" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Not right"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>' +
+          ((+it.p || 0) >= 2 ? '<button class="small svpart" data-svpart="1" data-team="' + esc(t) + '" data-item="' + it.id + '" aria-label="Partial credit">' + (part ? m + '/' + it.p : 'Part') + '</button>' : '') + '</span>' : '<span class="hint">not found</span>') + '</div>';
     }).join('');
     return '<div class="card svteam"><b><span class="swatch" style="background:' + COLORS[ti % COLORS.length] + '"></span>' + esc(t) + '</b> <span class="svscore">' + svScore(t) + ' pts</span>' +
       '<p class="hint" style="margin:4px 0">' + plural(ph.length, 'photo') + ' · walked ' + fmtDist(r.dist || 0) + (r.strikes ? ' · ' + plural(r.strikes, 'boundary penalty', 'boundary penalties') + ' (−' + r.strikes * (SV.pen || 0) + ')' : '') + (r.brk ? ' · break ' + fmtTime(r.brk / 1000) : '') + '</p>' +
@@ -4573,11 +4577,34 @@ $('svTeams').addEventListener('click', function (e) {
     var mk = SV.marks[t] = SV.marks[t] || {}, it = b.getAttribute('data-item'), v = b.getAttribute('data-svmark') === '1';
     mk[it] = mk[it] === v ? undefined : v; svSave(); svRenderResults(); return;
   }
+  if (b.hasAttribute('data-svpart')) { svPartAsk(t, b.getAttribute('data-item')); return; }
   if (b.hasAttribute('data-svview')) { var list = svTeamPhotos(t), id = b.getAttribute('data-svview'); photoView(list, Math.max(0, list.map(function (p) { return p.id; }).indexOf(id))); return; }
   if (b.hasAttribute('data-svgal')) { var tt = b.getAttribute('data-svgal'); photoGallery(svTeamPhotos(tt), tt + '’s photos'); return; }
   if (b.hasAttribute('data-svrm')) { if (b.textContent !== 'Tap again to remove') { b.textContent = 'Tap again to remove'; return; } var rt = b.getAttribute('data-svrm'); delete SV.reports[rt]; delete SV.marks[rt]; svSave(); svRenderResults(); }
 });
 $('svAllPh').addEventListener('click', function () { photoGallery(PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'scav' && (!p.own || p.ctx.sid === SV.id); }), 'Hunt photos'); });
+/* partial credit: some of the points, e.g. found 2 of the 3 things asked for */
+var svPartAt = null;
+function svPartAsk(team, itemId) {
+  var it = SV.items.filter(function (x) { return x.id === itemId; })[0]; if (!it) return;
+  var max = +it.p || 0, need = it.c || 1, got = svTeamPhotos(team).filter(function (x) { return x.ctx.item === it.id; }).length;
+  var cur = (SV.marks[team] || {})[it.id], sug = need > 1 && got < need ? Math.round(max * got / need) : Math.round(max / 2);
+  var chips = [];
+  if (max <= 12) for (var i = 1; i < max; i++) chips.push(i);
+  else { [0.25, 0.5, 0.75].forEach(function (f) { var v = Math.round(max * f); if (v > 0 && v < max && chips.indexOf(v) < 0) chips.push(v); }); if (sug > 0 && sug < max && chips.indexOf(sug) < 0) chips.push(sug); chips.sort(function (a, b) { return a - b; }); }
+  svPartAt = { t: team, i: it.id, max: max };
+  overlay('<h2>Partial credit</h2><p><b>' + esc(it.n) + '</b> is worth ' + max + ' pts.' + (need > 1 ? ' ' + esc(team) + ' sent ' + got + ' of ' + need + ' photos' + (got && got < need ? ', so ' + sug + ' pts would match.' : '.') : '') + '</p>' +
+    '<div class="row" style="flex-wrap:wrap;gap:6px">' + chips.map(function (v) { return '<button class="small' + (v === cur || (cur == null && v === sug && need > 1) ? ' primary' : '') + '" data-ov="svpartset" data-v="' + v + '">' + v + '</button>'; }).join('') + '</div>' +
+    '<label style="margin-top:10px">Or type the points<input id="svPartN" type="number" inputmode="numeric" min="0" max="' + max + '" value="' + (typeof cur === 'number' ? cur : sug) + '"></label>' +
+    '<button class="primary" data-ov="svpartset">Give these points</button>' + (typeof cur === 'number' ? '<button data-ov="svpartclr">Clear partial credit</button>' : '') + '<button data-ov="close">Cancel</button>');
+}
+function svPartSet(v) {
+  if (!svPartAt) return;
+  var mk = SV.marks[svPartAt.t] = SV.marks[svPartAt.t] || {};
+  if (v === null) delete mk[svPartAt.i];
+  else { v = Math.round(+v); if (isNaN(v)) return; v = Math.max(0, Math.min(svPartAt.max, v)); mk[svPartAt.i] = v === svPartAt.max ? true : v === 0 ? false : v; }
+  svPartAt = null; svSave(); $('ov').classList.add('hidden'); svRenderResults();
+}
 function svGotReport(rep) {   // a team sent its report along with its photos
   if (!rep || !rep.team) return;
   if (rep.sid !== SV.id) { SV.otherHunt = rep.n || 'another hunt'; }
@@ -6285,7 +6312,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 49, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 50, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
