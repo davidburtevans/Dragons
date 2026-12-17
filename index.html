@@ -924,9 +924,9 @@ var SITE = '';   // the GitHub Pages address, filled in when the Android app is 
 var APK = '';    // where the newest Android app download lives, filled in when the Android app is built
 function nplug(n) { return NATIVE ? capacitorExports.registerPlugin(n) : null; }
 var NUpd = nplug('CapacitorUpdater');
-var APP_NATIVE = 39;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
+var APP_NATIVE = 40;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
 if (NUpd) try { NUpd.notifyAppReady().catch(function () {}); } catch (e) {}
-var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share');
+var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share'), NCam = nplug('Camera'), NApp = nplug('App');
 var BASE = NATIVE && SITE ? SITE : location.origin + location.pathname;   // QR codes and links always point at the real website
 
 var DEF = { name: '', stops: [], quests: [], decl: 0, units: 'ft', pace: 2.5, teams: 2, finale: false,
@@ -3146,7 +3146,8 @@ $('ov').addEventListener('click', function (e) {
   }
   if (a === 'close') { $('ov').classList.add('hidden'); return; }
   if (a === 'scan') { scanQR(); return; }
-  if (a === 'phagain') { $('ov').classList.add('hidden'); takePhoto(); return; }
+  if (a === 'phagain') { $('ov').classList.add('hidden'); takePhoto(camCtx); return; }
+  if (a === 'camfile') { $('ov').classList.add('hidden'); $('camIn').value = ''; $('camIn').click(); return; }
   if (a === 'phnote') { var nid = e.target.getAttribute('data-id'), nt = ($('phNote') && $('phNote').value || '').trim(); $('ov').classList.add('hidden'); if (nt) pGet(nid).then(function (r) { if (r) { r.note = nt; return pPut(r); } }).then(photosChanged); return; }
   if (a === 'pvprev' || a === 'pvnext') { photoView(pvList, (pvIdx + (a === 'pvnext' ? 1 : pvList.length - 1)) % pvList.length); return; }
   if (a === 'pvopen') { var pi = +e.target.getAttribute('data-i'); if (pgSel) { var pid = pvList[pi].id; if (pgSel[pid]) delete pgSel[pid]; else pgSel[pid] = 1; pgRender(); return; } photoView(pvList, pi); return; }
@@ -4075,7 +4076,41 @@ function photoCtx() {   // what a new photo belongs to: the quest in progress, o
   return { kind: 'hike', who: load(K.name) || 'Me', rec: hk.rec ? hk.rec.start : null };
 }
 var camCtx = null;
-function takePhoto(c) { camCtx = c && c.kind ? c : photoCtx(); $('camIn').value = ''; $('camIn').click(); }
+function camNative() { try { return !!(NATIVE && NCam && capacitorExports.Capacitor.isPluginAvailable('Camera')); } catch (e) { return false; } }
+function takePhoto(c) {
+  camCtx = c && c.kind ? c : photoCtx();
+  if (!camNative()) { $('camIn').value = ''; $('camIn').click(); return; }
+  /* The phone's camera app takes over the screen. Android sometimes closes Jackrabbit to free memory while it's open,
+     so remember what the photo is for (and where we are): if the app restarts, the photo still lands in the right place. */
+  var here = fix && Date.now() - (fix.t || 0) < 120000 ? { lat: fix.lat, lon: fix.lon, alt: fix.alt, t: fix.t } : null;
+  save('ddd.camctx', { c: camCtx, here: here, t: Date.now() });
+  NCam.getPhoto({ source: 'CAMERA', resultType: 'uri', quality: 85, width: 1600, height: 1600, correctOrientation: true, saveToGallery: !!SET.phGal })
+    .then(function (ph) { camGotNative(ph, camCtx, here); }, function (e) {
+      var m = String(e && (e.message || e) || '');
+      if (/cancel/i.test(m)) return;
+      overlay('<h2>The camera didn\u2019t open</h2><p>' + (/denied|permission/i.test(m) ? 'Jackrabbit needs permission to use the camera. Allow it in the phone\u2019s Settings \u2192 Apps \u2192 Jackrabbit \u2192 Permissions.' : esc(m.slice(0, 120))) + '</p>' +
+        '<button class="primary" data-ov="camfile">Try the other camera</button><button data-ov="close">OK</button>');
+    });
+}
+function camGotNative(ph, ctx, here) {
+  if (!ph || !ph.webPath) { overlay('<h2>Couldn\u2019t save that photo</h2><p>Try again.</p><button data-ov="close">OK</button>'); return; }
+  overlay('<h2>Saving the photo\u2026</h2>');
+  fetch(ph.webPath).then(function (r) { return r.blob(); }).then(function (b) {
+    try { localStorage.removeItem('ddd.camctx'); } catch (e) {}
+    camSave(b, ctx, here, ph.saved);
+  }).catch(function () { overlay('<h2>Couldn\u2019t save that photo</h2><p>Try again.</p><button data-ov="close">OK</button>'); });
+}
+/* the app was closed while the camera was open: Android hands the photo over when it starts again */
+if (NATIVE && NApp && NApp.addListener) {
+  try {
+    NApp.addListener('appRestoredResult', function (ev) {
+      if (!ev || ev.pluginId !== 'Camera') return;
+      var st = load('ddd.camctx') || {};
+      if (!ev.success || !ev.data || !ev.data.webPath) return;
+      setTimeout(function () { camGotNative(ev.data, st.c || photoCtx(), st.here || null); }, 1500);
+    });
+  } catch (e) {}
+}
 function shrinkPhoto(file, max, q) {   // a smaller copy: big enough to enjoy, small enough to send over Wi-Fi quickly
   return createImageBitmap(file).then(function (bm) {
     var k = Math.min(1, max / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
@@ -4087,7 +4122,10 @@ function shrinkPhoto(file, max, q) {   // a smaller copy: big enough to enjoy, s
 function thumbOf(canvas) { var k = 160 / Math.max(canvas.width, canvas.height), c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7); }
 $('camIn').addEventListener('change', function () {
   var f = this.files && this.files[0]; if (!f) return;
-  var ctx = camCtx || photoCtx(), here = fix && Date.now() - (fix.t || 0) < 120000 ? fix : null;
+  camSave(f, camCtx || photoCtx(), fix && Date.now() - (fix.t || 0) < 120000 ? fix : null);
+});
+function camSave(f, ctx, here, inGallery) {
+  ctx = ctx || photoCtx();
   overlay('<h2>Saving the photo…</h2>');
   shrinkPhoto(f, 1600, 0.82).then(function (r) {
     var rec = { id: hid(), own: true, who: ctx.who, ctx: ctx, lat: here ? here.lat : null, lon: here ? here.lon : null, alt: here ? here.alt : null, t: Date.now(), note: '', w: r.w, h: r.h, thumb: thumbOf(r.canvas), blob: r.blob };
@@ -4105,12 +4143,12 @@ $('camIn').addEventListener('change', function () {
       }
       if (game && game.active && ctx.kind === 'quest') logEv({ k: 'photo' });
       photosChanged();
-      overlay('<h2>Photo saved!</h2><img class="pvthumb" src="' + rec.thumb + '" alt=""><p class="hint">' + (here ? 'Pinned on the map where you took it.' : 'No GPS position yet, so it isn\u2019t on the map.') + (ctx.kind === 'hike' ? ' Find all your hiking photos in the Photo Log (Photos button, or the Navigate menu).' : '') + '</p>' +
+      overlay('<h2>Photo saved!</h2><img class="pvthumb" src="' + rec.thumb + '" alt=""><p class="hint">' + (inGallery ? 'Also in the phone\u2019s Gallery. ' : '') + (here ? 'Pinned on the map where you took it.' : 'No GPS position yet, so it isn\u2019t on the map.') + (ctx.kind === 'hike' ? ' Find all your hiking photos in the Photo Log (Photos button, or the Navigate menu).' : '') + '</p>' +
         '<label for="phNote">Add a note (optional)</label><input id="phNote" placeholder="What did you see?" style="max-width:420px">' +
         '<button class="primary" data-ov="phnote" data-id="' + rec.id + '">Save</button><button data-ov="phagain">Take another</button>');
     });
   }).catch(function () { overlay('<h2>Couldn’t save that photo</h2><p>Try again.</p><button data-ov="close">OK</button>'); });
-});
+}
 
 /* ---- looking at photos ---- */
 var pvList = [], pvIdx = 0, pvUrl = null;
@@ -4808,7 +4846,7 @@ function svReport() {
    Every quest, scavenger hunt and shared hike has a group. Messages (and, if chosen, positions) go to the group
    over data (the free ntfy.sh relay) or over a MeshCore radio connected by Bluetooth. Settings picks which. */
 K.set = 'ddd.settings'; K.groups = 'ddd.groups'; K.dev = 'ddd.dev';
-var SET = Object.assign({ via: 'data', sound: true }, load(K.set) || {});
+var SET = Object.assign({ via: 'data', sound: true, phGal: true }, load(K.set) || {});
 var DEV = load(K.dev) || (function () { var d = rid() + rid(); save(K.dev, d); return d; })();
 var GROUPS = load(K.groups) || {};
 var NTFY = 'https://ntfy.sh/', MSG_RETRY = 8000;
@@ -5971,6 +6009,7 @@ function showSettings(msg) {
         names.map(function (p) { return '<label class="setchk"><input type="checkbox" data-lairp="' + esc(p) + '"' + (lairHidden(p) ? '' : ' checked') + '><span>' + esc(p) + '\u2019s dragons</span></label>'; }).join('')
         : '<p class="hint">No dragons on this phone yet.</p>');
     })() +
+    (NATIVE ? sec('ph', '<svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg> Photos', setChk('phGal', 'Also save each photo to the phone\u2019s Gallery', 'Full size, in the Pictures folder. They stay even if the app is removed.')) : '') +
     sec('snd', '<svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Notifications &amp; sounds',
       setSel('notif', SETSEL.notif, 'Notifications for messages') +
       '<p class="hint">Only for messages, never for location updates. They show when the app is in the background' + (NATIVE ? '' : ' (while the browser keeps it running)') + '.</p>' +
@@ -6244,7 +6283,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 47, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 48, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
