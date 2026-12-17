@@ -39,8 +39,11 @@ jobs:
         run: |
           cd android-app
           npx cap add android
-          # camera permission, for scanning QR codes inside the app
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
+          # camera permission, for scanning QR codes and taking photos; storage, so older phones can put photos in the Gallery; installing its own updates
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />#' android/app/src/main/AndroidManifest.xml
+          # where the app may hand files to other apps (the installer for updates, the camera for photos)
+          mkdir -p android/app/src/main/res/xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n    <external-path name="my_images" path="." />\n    <external-files-path name="ext_files" path="." />\n    <cache-path name="my_cache_images" path="." />\n    <files-path name="files" path="." />\n</paths>\n' > android/app/src/main/res/xml/file_paths.xml
           # let the app see the phone's camera app, so "Take a photo" opens the camera instead of the photo library
           # (newer Android hides other apps unless the app says which ones it needs; some phones, like Moto, enforce this)
           python3 - <<'PY'
