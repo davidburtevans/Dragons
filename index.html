@@ -319,7 +319,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .dmrow{display:block;width:100%;text-align:left;padding:10px 14px}.dmrow *{pointer-events:none}
 .dmname{display:block;font-weight:700;font-size:18px}.dmlast{display:block;font-size:15px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dmunread{display:inline-block;background:#b3261e;color:#fff;border-radius:10px;font:bold 12px/18px sans-serif;min-width:18px;padding:0 5px;text-align:center;vertical-align:2px}
-.dmhome{width:100%;max-width:520px}.dmmsg{cursor:pointer}.dmmsg *{pointer-events:none}
+.dmhome{width:100%;max-width:520px}.dmmsg{cursor:pointer}.dmmsg *{pointer-events:none}.dmmsg .dmlocbtn{pointer-events:auto;margin:6px 0 0;min-width:0}.dmmsg .dmlocbtn *{pointer-events:none}
 .dmnav{display:flex;align-items:center;gap:8px;margin-bottom:4px}.dmnav b{flex:1;text-align:center;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dmnav button{min-width:0;margin:0;padding:6px 10px}.dmhow{margin:0 0 6px;text-align:left}.dmradio{text-align:left;margin:10px 0}.dmreq{text-align:left;margin:6px 0}.dmloc{color:inherit}
 #hbMsg{position:relative}#hbMsg .badge{position:absolute;top:2px;right:0;background:#b3261e;color:#fff;border:0;border-radius:10px;font:bold 12px/18px sans-serif;min-width:18px;padding:0 4px}
 .js-chat .badge{position:absolute;top:-6px;right:-6px;background:#b3261e;color:#fff;border-radius:10px;font:bold 12px/18px sans-serif;min-width:18px;padding:0 4px}
@@ -628,6 +628,7 @@ button .ico:only-child{vertical-align:-.22em}
     </div>
     <h2>Settings</h2>
     <div class="card">
+      <label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:16px;margin:0 0 12px"><input type="checkbox" id="liveTrail" style="width:22px;height:22px;flex:0 0 auto;margin-top:2px"><span>Live trails: trackers’ phones send their path to this phone during the quest<br><small class="hint">A point every 20 ft they move (farther when GPS is rough), by internet or radio. Out of signal, phones save their path and send it when they’re back in reach.</small></span></label>
       <label for="pin">Parent code (4 digits, unlocks pause, skip and end on players' phones)</label>
       <input id="pin" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="e.g. 2580">
       <label for="decl">Magnetic declination (degrees; east = positive, west = negative)</label>
@@ -1157,6 +1158,7 @@ function paintGps(txt, cls) { var els = document.querySelectorAll('.js-gps'); fo
 function onFix(p) {
   if (p && p.coords && !(onFix._sv > Date.now() - 36e5)) { onFix._sv = Date.now(); save('jr.skyloc', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }); }   // for the home sky
   fix = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, t: Date.now() };
+  if (typeof trPoint === 'function') trPoint();
   paintGps('GPS ±' + fmtDist(fix.acc) + (gpsResting ? ' \u00b7 resting' : ''), gpsClass(fix.acc));
   gpsMoved();
   if (marking) marking.push(fix);
@@ -1715,7 +1717,7 @@ function teamOrder(k) {
 function orderLen(o) { var t = 0; for (var i = 1; i < o.length; i++) t += dist(hunt.stops[o[i - 1]], hunt.stops[o[i]]); return t; }
 function teamCount() { return Math.max(1, Math.min(4, +hunt.teams || 1)); }
 function renderTeams() {
-  $('teamCount').value = teamCount(); $('finale').checked = !!hunt.finale;
+  $('teamCount').value = teamCount(); $('finale').checked = !!hunt.finale; $('liveTrail').checked = !!hunt.live;
   var html = '';
   for (var k = 0; k < teamCount(); k++) {
     var o = teamOrder(k);
@@ -1727,6 +1729,7 @@ function renderTeams() {
 }
 $('teamCount').addEventListener('change', function () { hunt.teams = +this.value; persistHunt(); renderTeams(); });
 $('finale').addEventListener('change', function () { hunt.finale = this.checked; persistHunt(); renderTeams(); });
+$('liveTrail').addEventListener('change', function () { hunt.live = this.checked; persistHunt(); });
 $('teamEdit').addEventListener('change', function (e) { var k = e.target.getAttribute('data-team'); if (k != null) { hunt.teamNames[+k] = e.target.value || 'Team ' + (+k + 1); persistHunt(); } });
 
 /* ---- sharing ---- */
@@ -1740,7 +1743,7 @@ function huntCode(team) {
     q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon), q.p || {}]; }),
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
-    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true) };
+    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), lt: hunt.live ? 1 : 0 };
   return packCode(c);
 }
 function qrSvg(text) {
@@ -1826,7 +1829,7 @@ function importCode(txt) {
       quests: (o.q || []).filter(function (a) { return QUESTS[a[0]]; }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4], p: a[5] || {} }; }),
       hazards: (o.hz || []).filter(function (a) { return HAZ[a[0]]; }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } if (a[0] === 'wight') { h.mode = ['spin', 'mirror', 'flip'][a[10]] || 'spin'; if (a[11]) h.turn = a[11]; } return h; }),
       teams: keep.teams || 2, finale: !!keep.finale, teamNames: keep.teamNames || DEF.teamNames.slice(),
-      startMode: o.a ? 'time' : 'tap', startAt: o.a || 0, limit: o.lm || 0, roster: Array.isArray(o.r) ? o.r : (keep.roster || []) };
+      startMode: o.a ? 'time' : 'tap', startAt: o.a || 0, limit: o.lm || 0, roster: Array.isArray(o.r) ? o.r : (keep.roster || []), live: !!o.lt };
     if (o.g) { hunt.g = o.g; grpJoin({ gid: o.g, name: hunt.name || 'Dragon quest', kind: 'quest', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.quest }); }
     if (Array.isArray(o.o) && o.o.length) hunt.myTeam = { name: o.tn || '', color: o.tc || '', order: o.o };
     var off = o.z ? o.z - Date.now() : 0; hunt.clockOffset = Math.abs(off) < 3000 ? 0 : off;
@@ -2584,6 +2587,7 @@ function startGame(player) {
   setMist(false); setFlip(false);
   save(K.game, game); showPlay(); keepAwake();
   if (game.began) firstClue();
+  trLast = null; if (hunt.live && hunt.g) setTimeout(function () { msgToastLocal('Live trail is on: the Quest Leader can see your path.', 4000); }, 1500);
 }
 var pmLoc = null;
 function effLevel() { return Math.min(3, (game.level || 3) + (game.lvlBonus || 0)); }
@@ -4089,7 +4093,7 @@ $('camIn').addEventListener('change', function () {
     var rec = { id: hid(), own: true, who: ctx.who, ctx: ctx, lat: here ? here.lat : null, lon: here ? here.lon : null, alt: here ? here.alt : null, t: Date.now(), note: '', w: r.w, h: r.h, thumb: thumbOf(r.canvas), blob: r.blob };
     return pPut(rec).then(function () {
       if (ctx.kind === 'scav') {   // one photo per thing: a retake replaces the old one
-        var same = PHOTOS.filter(function (p) { return p.own && p.id !== rec.id && p.ctx && p.ctx.kind === 'scav' && p.ctx.sid === ctx.sid && p.ctx.item === ctx.item; });
+        var same = PHOTOS.filter(function (p) { return p.own && p.id !== rec.id && p.ctx && p.ctx.kind === 'scav' && p.ctx.sid === ctx.sid && p.ctx.item === ctx.item && p.t >= ((SP && SP.since) || 0); });
         var old = (ctx.need || 1) > 1 ? same.slice(0, Math.max(0, same.length + 1 - ctx.need)) : same;
         var have = Math.min(same.length + 1, ctx.need || 1);
         return Promise.all(old.map(function (p) { return pTx('readwrite', function (st) { return st.delete(p.id); }); })).then(pLoad).then(function () {
@@ -4612,8 +4616,10 @@ var svpMap = null, svpLayer = null, svpMe = null, svpPh = null, svWakeL = null;
 function openScavPlay() { show('scavp'); svpRender(); }
 function svJoin(o) {
   if (!o || o.k !== 'sv') return false;
-  if (!SP || !SP.h || SP.h.id !== o.id) SP = { h: o, team: (SP && SP.team) || load(K.name) || '', joined: false, dev: rid(), brkUsed: 0, brkAt: 0, strikes: 0, dist: 0, last: null, trk: [], out: 0, done: 0 };
-  else SP.h = o;   // the organizer changed something: keep the progress
+  // a new hunt, or the same hunt run again (finished before, or given a new start time): start fresh
+  var again = SP && SP.h && SP.h.id === o.id && (SP.done || SP.h.st !== o.st);
+  if (!SP || !SP.h || SP.h.id !== o.id || again) SP = { h: o, team: (SP && SP.team) || load(K.name) || '', joined: again ? !!SP.joined : false, dev: rid(), brkUsed: 0, brkAt: 0, strikes: 0, dist: 0, last: null, trk: [], out: 0, done: 0, since: again ? Date.now() - 1000 : 0 };
+  else SP.h = o;   // the organizer changed something else: keep the progress
   if (o.g) grpJoin({ gid: o.g, name: o.n || 'On the Hunt', kind: 'scav', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.scav });
   spSave(); role = 'scavplay'; save(K.role, role); openScavPlay(); return true;
 }
@@ -4629,7 +4635,7 @@ function svState() {   // 'join', 'wait', 'play', 'break' or 'done'
 function svBrkUsed() { return (SP.brkUsed || 0) + (SP.brkAt ? svNow() - SP.brkAt : 0); }
 function svActive() { return Math.max(0, svNow() - SP.h.st - svBrkUsed()); }
 function svLeft() { return SP.h.lm ? SP.h.lm * 60000 - svActive() : Infinity; }
-function svMyPhotos() { return PHOTOS.filter(function (p) { return p.own && p.ctx && p.ctx.kind === 'scav' && p.ctx.sid === (SP && SP.h && SP.h.id); }); }
+function svMyPhotos() { return PHOTOS.filter(function (p) { return p.own && p.ctx && p.ctx.kind === 'scav' && p.ctx.sid === (SP && SP.h && SP.h.id) && p.t >= ((SP && SP.since) || 0); }); }
 function svpRender() {
   var st = svState(), h = SP && SP.h;
   ['svpNone', 'svpJoin', 'svpGame'].forEach(function (id) { $(id).classList.add('hidden'); });
@@ -4875,6 +4881,7 @@ function msgGot(m, via) {
   g.members = g.members || {};
   if (m.k === 'x') { delete g.members[who]; grpSave(); chatRefresh(m.g); return; }
   var mem = g.members[who] = Object.assign(g.members[who] || {}, { n: m.f, d: m.d, seen: m.t || Date.now() });
+  if (m.k === 'tr') { trGot(m.g, who, m, mem); grpSave(); livePositions(); return; }
   if (m.la != null && m.lo != null) { mem.la = m.la; mem.lo = m.lo; mem.lt = m.t || Date.now(); }
   if (m.k === 'h' && !m.re) { setTimeout(function () { msgSend(m.g, { k: 'h', re: 1 }); }, 500 + Math.random() * 1500); }   // answer a hello so they see us too
   if (m.k === 'm') {
@@ -4942,6 +4949,79 @@ setInterval(function () {
   });
 }, 15000);
 
+
+/* ================= LIVE TRAILS (Dragons, Dragons, Dragons) =================
+   With "Live trails" on, a tracker's phone keeps a point every time it moves 20 ft (more when GPS is rough),
+   and sends the new points to the Quest Leader in small batches, by internet or radio. With no signal,
+   points stay saved on the phone and go with the next batch, so the leader still gets the whole path. */
+var TRQ = load('ddd.trq') || [], trLast = null, trBusy = false, trSentAt = 0;
+var TR_COLORS = ['#d81b60', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00897b', '#6d4c41', '#3949ab'];
+function trActive() { return !!(game && game.active && hunt.live && hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on); }
+function trPoint() {
+  if (!trActive() || !fix || fix.acc > 100) return;
+  var step = Math.max(6.1, fix.acc || 0);   // 20 ft, or the GPS's own uncertainty if that's bigger (no false movement)
+  if (trLast && dist(trLast, fix) < step) return;
+  trLast = { lat: fix.lat, lon: fix.lon };
+  if (load('ddd.trqg') !== hunt.g) { TRQ = []; save('ddd.trqg', hunt.g); }   // a new quest: points from an old one don't belong here
+  TRQ.push([+fix.lat.toFixed(5), +fix.lon.toFixed(5), Math.round(Date.now() / 1000)]);
+  if (TRQ.length > 3000) TRQ = TRQ.slice(-3000);
+  save('ddd.trq', TRQ); trFlush();
+}
+function trFlush(force) {
+  var gid = load('ddd.trqg') || hunt.g;
+  if (trBusy || !TRQ.length || !gid || !GROUPS[gid] || SET.via === 'off') return;
+  var radio = SET.via === 'mesh';
+  if (!force && Date.now() - trSentAt < (radio ? 30000 : 20000)) return;   // batch: at most one send every 20 s (30 s by radio)
+  if (radio && !MC) return;
+  if (!radio && navigator.onLine === false) return;
+  var n = radio ? trFit(TRQ) : Math.min(TRQ.length, 100), pts = TRQ.slice(0, n), sentFirst = pts[0];   // ntfy messages stay under 4 KB
+  trBusy = true; trSentAt = Date.now();
+  msgSend(gid, { k: 'tr', pts: pts, c: game && game.color || '' }).then(function (ok) {
+    trBusy = false;
+    if (ok && TRQ[0] === sentFirst) { TRQ.splice(0, n); save('ddd.trq', TRQ); if (TRQ.length) setTimeout(function () { trFlush(true); }, radio ? 30000 : 3000); }
+  }, function () { trBusy = false; });
+}
+setInterval(function () { trFlush(); }, 20000);
+/* radio: "#tr <time> <lat>,<lon> <east m>,<north m>,<seconds> ..." (each step relative to the last), fit in one message */
+function trFit(q) { var n = 1, len = trEncode(q.slice(0, 1)).length; while (n < q.length && len < 105) { len += trStep(q[n - 1], q[n]).length + 1; n++; } return len > 110 ? n - 1 : n; }
+function trStep(a, b) { var k = 111320, dn = Math.round((b[0] - a[0]) * k), de = Math.round((b[1] - a[1]) * k * Math.cos(a[0] * Math.PI / 180)); return de + ',' + dn + ',' + (b[2] - a[2]); }
+function trEncode(pts) { var s = '#tr ' + pts[0][2] + ' ' + pts[0][0] + ',' + pts[0][1]; for (var i = 1; i < pts.length; i++) s += ' ' + trStep(pts[i - 1], pts[i]); return s; }
+function trDecode(txt) {
+  var a = txt.trim().split(/\s+/), t = +a[1], ll = (a[2] || '').split(','), lat = +ll[0], lon = +ll[1], out = [];
+  if (!isFinite(t) || !isFinite(lat) || !isFinite(lon)) return out;
+  out.push([lat, lon, t]);
+  for (var i = 3; i < a.length; i++) {
+    var d = a[i].split(','); if (d.length !== 3) continue;
+    lat = lat + (+d[1]) / 111320; lon = lon + (+d[0]) / (111320 * Math.cos(lat * Math.PI / 180)); t += +d[2];
+    out.push([+lat.toFixed(5), +lon.toFixed(5), t]);
+  }
+  return out;
+}
+/* the leader's side: keep each tracker's path */
+function trails(gid) { return load('ddd.trail.' + gid) || {}; }
+function trGot(gid, who, m, mem) {
+  var T = trails(gid), tl = T[who] = T[who] || { n: m.f, p: [] };
+  tl.n = m.f || tl.n; if (m.c) tl.c = m.c;
+  var key = function (q) { return q[2] + ':' + q[0] + ':' + q[1]; }, have = {}; tl.p.forEach(function (q) { have[key(q)] = 1; });
+  (m.pts || []).forEach(function (q) { if (Array.isArray(q) && q.length === 3 && !have[key(q)]) { tl.p.push(q); have[key(q)] = 1; } });
+  tl.p.sort(function (a, b) { return a[2] - b[2]; }); if (tl.p.length > 3000) tl.p = tl.p.slice(-3000);
+  var last = tl.p[tl.p.length - 1]; if (last) { mem.la = last[0]; mem.lo = last[1]; mem.lt = last[2] * 1000; }
+  save('ddd.trail.' + gid, T);
+}
+function trColor(T, who) { var t = T[who]; if (t && t.c) return t.c; var i = Object.keys(T).indexOf(who); return TR_COLORS[(i < 0 ? 0 : i) % TR_COLORS.length]; }
+function trDraw(gid, layer) {
+  var T = trails(gid), cut = Date.now() / 1000 - 12 * 3600;
+  Object.keys(T).forEach(function (who) {
+    var pts = T[who].p.filter(function (q) { return q[2] > cut; }); if (!pts.length) return;
+    var col = trColor(T, who), ll = pts.map(function (q) { return [q[0], q[1]]; });
+    L.polyline(ll, { color: '#fff', weight: 7, opacity: .7 }).addTo(layer);
+    L.polyline(ll, { color: col, weight: 4, opacity: .9 }).addTo(layer);
+    var every = Math.max(1, Math.ceil(pts.length / 300));
+    pts.forEach(function (q, i) { if (i % every === 0 && i < pts.length - 1) L.circleMarker([q[0], q[1]], { radius: 3, color: col, weight: 1, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(esc(T[who].n) + ' \u00b7 ' + new Date(q[2] * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })).addTo(layer); });
+    var e = pts[pts.length - 1];
+    L.circleMarker([e[0], e[1]], { radius: 9, color: '#fff', weight: 3, fillColor: col, fillOpacity: 1 }).addTo(layer);
+  });
+}
 /* ---- the others' positions on the map ---- */
 var liveL = {};
 function livePositions() {
@@ -4955,6 +5035,7 @@ function livePositions() {
     var m = t[0], g = GROUPS[t[1]], key = t[2];
     if (!liveL[key] || liveL[key]._map !== m) { if (liveL[key]) try { liveL[key].remove(); } catch (e) {} liveL[key] = L.layerGroup().addTo(m); }
     liveL[key].clearLayers();
+    if (key === 'lead') trDraw(t[1], liveL[key]);
     Object.keys(g.members || {}).forEach(function (k) {
       var p = g.members[k]; if (p.la == null || Date.now() - p.lt > 3 * 3600000) return;
       var age = Math.round((Date.now() - p.lt) / 60000);
@@ -5085,7 +5166,7 @@ function meshSend(gid, m) {
   var slot = Object.keys(MCH).filter(function (s) { return MCH[s] === gid; })[0];
   var go = slot != null ? Promise.resolve(+slot) : meshChannels().then(function () { var s = Object.keys(MCH).filter(function (k) { return MCH[k] === gid; })[0]; if (s == null) throw new Error('no slot'); return +s; });
   // short, readable text: the MeshCore app shows it too
-  var txt = m.k === 'p' ? '#pos ' + m.la + ',' + m.lo : m.k === 'h' ? '#hi' : m.k === 'x' ? '#bye' : (m.to ? '@' + (((GROUPS[gid].members || {})[m.to] || {}).n || m.to) + ' ' : '') + (m.x || '') + (m.la != null ? ' #pos ' + m.la + ',' + m.lo : '');
+  var txt = m.k === 'tr' ? trEncode(m.pts) : m.k === 'p' ? '#pos ' + m.la + ',' + m.lo : m.k === 'h' ? '#hi' : m.k === 'x' ? '#bye' : (m.to ? '@' + (((GROUPS[gid].members || {})[m.to] || {}).n || m.to) + ' ' : '') + (m.x || '') + (m.la != null ? ' #pos ' + m.la + ',' + m.lo : '');
   return go.then(function (s) { return MC.sendChannelTextMessage(s, txt.slice(0, 140)); }).then(function () { return true; });
 }
 var meshBusy = false;
@@ -5097,6 +5178,7 @@ function meshDrain() {
       var c = w.channelMessage; if (!c) return;
       var gid = MCH[c.channelIdx]; if (!gid) return;
       var t = String(c.text || ''), i = t.indexOf(': '), from = i > 0 ? t.slice(0, i) : 'Radio', body = i > 0 ? t.slice(i + 2) : t, m = { v: 1, g: gid, f: from, d: 'mc:' + from, t: (c.senderTimestamp || 0) * 1000 || Date.now(), i: 'mc' + c.senderTimestamp + from };
+      if (body.indexOf('#tr ') === 0) { m.k = 'tr'; m.pts = trDecode(body); m.i += 'tr'; m.re = 1; msgGot(m, 'mesh'); return; }
       var pos = body.match(/#pos (-?\d+\.\d+),(-?\d+\.\d+)/); if (pos) { m.la = +pos[1]; m.lo = +pos[2]; body = body.replace(pos[0], '').trim(); }
       if (body === '#hi') m.k = 'h'; else if (body === '#bye') m.k = 'x'; else if (!body && pos) m.k = 'p';
       else { m.k = 'm'; var at = body.match(/^@(\S+(?: \S+)?) /); if (at) { var me = myName(); if (body.indexOf('@' + me + ' ') === 0) { m.to = DEV; body = body.slice(me.length + 2); } else if (!(MC.name && body.indexOf('@' + MC.name + ' ') === 0)) { return; } } m.x = body; }
@@ -5386,6 +5468,35 @@ function dmRadioCheck(c) {
       '<button class="small" data-ov="dmradv">Send an advert from my radio</button></div>';
   }, function () { box.innerHTML = '<p class="hint">Your radio didn’t answer. Try again in a moment.</p>'; });
 }
+
+/* ---- a location someone sent: show it on a map, and navigate there ---- */
+function dmMap(c, i) {
+  var m = dmFind(c, i); if (!m || m.la == null) return;
+  var who = m.me ? 'Your location' : c.n + '’s location', at = { lat: m.la, lon: m.lo };
+  var sub = esc(new Date(m.t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) +
+    (fix ? ' · ' + fmtDist(dist(fix, at)) + ' ' + cardinal(bearing(fix, at)) + ' of you' : '') + '<br>' + m.la + ', ' + m.lo;
+  peekMap(who, sub, function (map) {
+    var pts = [[m.la, m.lo]];
+    L.marker([m.la, m.lo], { icon: L.divIcon({ className: '', html: '<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:#b3261e;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>', iconSize: [22, 22], iconAnchor: [11, 22] }) })
+      .addTo(map).bindTooltip(m.me ? 'You sent this' : c.n, { permanent: true, direction: 'top', offset: [0, -20] });
+    if (fix) {
+      L.circleMarker([fix.lat, fix.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(map).bindTooltip('You', { direction: 'top' });
+      L.polyline([[fix.lat, fix.lon], [m.la, m.lo]], { color: '#1a73e8', weight: 3, dashArray: '6 8', opacity: .8 }).addTo(map);
+      pts.push([fix.lat, fix.lon]);
+    }
+    return pts;
+  }, (m.me ? '' : '<button class="primary" data-ov="dmnav" data-mi="' + esc(i) + '">Navigate there</button>') + '<button data-ov="dmback">Back to messages</button>');
+}
+function dmNavTo(c, i) {   // a flag in Navigate, and Navigate guides you to it
+  var m = dmFind(c, i); if (!m || m.la == null) return;
+  var name = c.n + ' ' + new Date(m.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  var f = hk.flags.filter(function (x) { return Math.abs(x.lat - m.la) < 1e-5 && Math.abs(x.lon - m.lo) < 1e-5; })[0];
+  if (!f) { f = { id: hid(), lat: m.la, lon: m.lo, name: name, note: 'Sent in Messages', t: Date.now(), alt: null, c: '#b3261e' }; hk.flags.push(f); hSave(); }
+  dmOpenId = null; $('ov').classList.add('hidden');
+  if (role !== 'hike') setRole('hike');
+  hikeMap('resume');
+  setTimeout(function () { hNavFlag(f); if (hmap) hmap.setView([f.lat, f.lon], Math.max(hmap.getZoom() || 0, 14)); }, 700);
+}
 /* ---- adding contacts ---- */
 function dmAdd(card) {
   if (!card || card.k !== 'ct' || !card.pk) { overlay('<h2>Hmm</h2><p>That contact code didn’t load. Try again.</p><button data-ov="close">OK</button>'); return; }
@@ -5467,7 +5578,7 @@ function dmRefresh() {
     var st = m.st === 'failed' ? ' · <span style="color:#b3261e">not sent' + (m.why ? ': ' + esc(m.why) : '') + '</span>' : m.st === 'sending' ? ' · sending…' : m.st === 'waiting' ? ' · waiting for signal' :
       m.st === 'delivered' ? ' · delivered \u2713' : m.st === 'noreply' ? ' · <span style="color:#b3261e">their radio didn\u2019t answer</span>' : m.me && m.via === 'radio' && m.st === 'sent' ? ' · sent, waiting for their radio' : '';
     return '<div class="msg dmmsg' + (m.me ? ' mine' : '') + '" data-ov="dmmsg" data-mi="' + esc(m.i) + '"><div class="msgwho">' + (m.me ? 'Me' : esc(c.n)) + ' · ' + esc(new Date(m.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (m.via === 'radio' ? 'radio' : 'internet') + (m.ed ? ' · edited' : '') + st + '</div>' +
-      '<div class="msgtxt">' + esc(m.x || '') + (m.la != null ? (m.x ? '<br>' : '') + '<a href="geo:' + m.la + ',' + m.lo + '" class="dmloc"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> ' + m.la + ', ' + m.lo + '</a>' : '') + '</div></div>';
+      '<div class="msgtxt">' + esc(m.x || '') + (m.la != null ? (m.x ? '<br>' : '') + '<button class="small dmlocbtn" data-ov="dmmap" data-mi="' + esc(m.i) + '"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> See on map' + (fix ? ' \u00b7 ' + fmtDist(dist(fix, { lat: m.la, lon: m.lo })) + ' ' + cardinal(bearing(fix, { lat: m.la, lon: m.lo })) : '') + '</button>' : '') + '</div></div>';
   }).join('') : '<p class="hint">No messages yet.</p>';
   el.scrollTop = el.scrollHeight;
 }
@@ -5489,6 +5600,8 @@ $('ov').addEventListener('click', function (e) {
   else if (a === 'dmrcheck' && c) dmRadioCheck(c);
   else if (a === 'dmrfix' && c) { var rb = $('dmRCheck'); if (rb) rb.innerHTML = '<p class="hint">Fixing\u2026</p>'; MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; ctsSave(); dmRadioCheck(c); }, function () { if (rb) rb.innerHTML = '<p class="hint">Your radio didn\u2019t accept their card. Have them connect their radio in Messages with the internet on, then try again.</p>'; }); }
   else if (a === 'dmradv') { if (MC) MC.sendFloodAdvert().then(function () { e.target.textContent = 'Advert sent \u2713'; }, function () { e.target.textContent = 'Couldn\u2019t send advert'; }); }
+  else if (a === 'dmmap' && c) dmMap(c, e.target.getAttribute('data-mi'));
+  else if (a === 'dmnav' && c) dmNavTo(c, e.target.getAttribute('data-mi'));
   else if (a === 'dmclose') { dmOpenId = null; $('ov').classList.add('hidden'); }
   else if (a === 'dmmsg' && c) dmMsgMenu(c, e.target.getAttribute('data-mi'));
   else if (a === 'dmedit' && c) dmEdit(c, e.target.getAttribute('data-mi'));
@@ -6131,7 +6244,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 46, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 47, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 function storageInfo() {
@@ -6178,7 +6291,7 @@ function liveUpdate(ver, byHand) {
     if (!u || +u.version !== +ver || !u.sha256) { var e = new Error('not ready'); e.notReady = true; throw e; }
     return NUpd.download({ url: url, version: String(ver), checksum: String(u.sha256).toLowerCase() });
   }).then(function (b) {
-    var busy = (game && game.active) || (hk && hk.rec) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done);
+    var busy = (game && game.active) || (hk && hk.rec) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done) || (typeof MC !== 'undefined' && !!MC);   // a connected radio counts: don't cut it off mid-use
     if (busy && !byHand) { showVersion('version ' + ver + ' is ready: it starts next time you open the app'); return NUpd.next({ id: b.id }); }
     showVersion('updating\u2026'); return NUpd.set({ id: b.id });
   }).catch(function (e) {
