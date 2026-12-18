@@ -1,5 +1,5 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v52';
+var APP = 'ddd-app-v53';
 var TILES = 'ddd-tiles-v2';   // v2: map pieces saved with their real size (v1 is deleted on update)
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
@@ -87,7 +87,7 @@ self.addEventListener('message', function (e) {
       }).catch(function () { failed++; }).then(function () { done++; if (done % 10 === 0) report(false); return next(); });
     }
     var workers = [];
-    for (var w = 0; w < 6; w++) workers.push(next());
+    for (var w = 0; w < 8; w++) workers.push(next());
     return Promise.all(workers).then(function () { report(true); });
   }));
 });
