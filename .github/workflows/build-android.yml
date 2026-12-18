@@ -104,6 +104,9 @@ jobs:
           if [ -z "$APKFILE" ]; then echo '::error::The build finished but no .apk file was found.'; find app/build/outputs -maxdepth 4; exit 1; fi
           echo "Built $APKFILE"
           cp "$APKFILE" "$GITHUB_WORKSPACE/dragons.apk"
+      - name: Fingerprint of the update file
+        # the app only installs web.zip if it knows its SHA-256; published next to it as a backup for update.json
+        run: sha256sum web.zip | cut -d' ' -f1 > web.sha256
       - name: Publish the download
         uses: softprops/action-gh-release@v2
         with:
@@ -113,6 +116,7 @@ jobs:
           files: |
             dragons.apk
             web.zip
+            web.sha256
           make_latest: true
       - name: Tell the installed apps the update file's fingerprint
         # the app's updater only installs web.zip if it knows its SHA-256, so save it as update.json in the repository
@@ -120,13 +124,16 @@ jobs:
           SHA=$(sha256sum web.zip | cut -d' ' -f1)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for i in 1 2 3 4 5; do
-            git fetch -q origin main && git reset -q --hard origin/main
-            printf '{"version": %s, "sha256": "%s"}\n' "$APPV" "$SHA" > update.json
-            git add update.json
-            git diff --cached --quiet && exit 0
-            git commit -q -m "update.json for app version $APPV"
-            git push -q origin HEAD:main && exit 0
-            sleep 5
+          # GitHub sometimes has a short network hiccup: keep trying for about 10 minutes
+          for i in $(seq 1 12); do
+            if git fetch -q origin main && git reset -q --hard origin/main; then
+              printf '{"version": %s, "sha256": "%s"}\n' "$APPV" "$SHA" > update.json
+              git add update.json
+              git diff --cached --quiet && exit 0
+              git commit -q -m "update.json for app version $APPV"
+              git push -q origin HEAD:main && exit 0
+            fi
+            echo "Try $i didn't work; waiting"
+            sleep $(( i < 4 ? 10 : 60 ))
           done
           echo '::error::Could not save update.json'; exit 1
