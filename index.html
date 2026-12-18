@@ -3324,6 +3324,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'qr') { showRouteQr(load(K.last)); return; }
   if (a === 'qsend') { questSend(); return; }
   if (a === 'cardshare') { cardShare(); return; }
+  if (a === 'relaytest') { relayTest('relayOut'); return; }
   if (a === 'locclear') { var lb = e.target; if (lb.textContent !== 'Tap again to delete everything') { lb.textContent = 'Tap again to delete everything'; return; } locClearAll(); lb.textContent = 'Deleted'; setTimeout(function () { lb.textContent = 'Delete all location history'; }, 2500); return; }
   if (a === 'mapsold' || a === 'mapsall') {
     var mb = e.target; if (!/again/.test(mb.textContent)) { mb.dataset.t = mb.textContent; mb.textContent = 'Tap again to clear'; return; }
@@ -5154,9 +5155,33 @@ var NTFY = 'https://ntfy.sh/', MSG_RETRY = 8000;
    few seconds, counted per internet address (so all the phones on home Wi-Fi share it). When it says "too many"
    (HTTP 429), the app waits as long as it asks before sending anything else, instead of making it worse. */
 var RELAY = { hold: 0, last: '' };
+/* In the Android app, if the web view can't reach the relay (it refuses the connection the browser way), the same
+   request goes out through Android itself, which doesn't have the browser's cross-site rules. Once that's needed,
+   the app keeps using it, and checks for new messages every 30 seconds instead of holding a connection open. */
+var NHTTP = NATIVE && capacitorExports.CapacitorHttp ? capacitorExports.CapacitorHttp : null;
+RELAY.native = !!load('ddd.relaynative');
+function nativeReq(url, method, body) {
+  return NHTTP.request({ url: url, method: method, headers: method === 'POST' ? { 'Content-Type': 'text/plain' } : {}, data: body, responseType: 'text', connectTimeout: 15000, readTimeout: 20000 })
+    .then(function (r) { return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: { get: function (h) { var hs = r.headers || {}; return hs[h] || hs[h.toLowerCase()] || null; } }, text: function () { return Promise.resolve(typeof r.data === 'string' ? r.data : JSON.stringify(r.data || '')); } }; });
+}
+function relayFetch(url, method, body) {
+  var web = function () { return fetch(url, method === 'POST' ? { method: 'POST', body: body } : {}); };
+  if (!NHTTP) return web();
+  if (RELAY.native) return nativeReq(url, method, body);
+  return web().catch(function (e1) {
+    RELAY.err = 'web: ' + (e1 && e1.message || e1);
+    return nativeReq(url, method, body).then(function (r) { if (!RELAY.native) { RELAY.native = true; save('ddd.relaynative', 1); setTimeout(relayRelisten, 500); } return r; });
+  });
+}
+function relayGet(url) { return relayFetch(url, 'GET').then(function (r) { return r.ok ? r.text() : ''; }); }
+function relayRelisten() {   // switch the open connections over to checking every 30 s
+  Object.keys(ES).forEach(function (gid) { try { ES[gid].close(); } catch (e) {} delete ES[gid]; });
+  if (DMES) { try { DMES.close(); } catch (e) {} DMES = null; }
+  msgListen(); dmListen();
+}
 function relayPost(topic, body) {
   if (Date.now() < RELAY.hold) { var e0 = new Error('busy'); e0.code = 'busy'; return Promise.reject(e0); }
-  return fetch(NTFY + topic, { method: 'POST', body: body }).then(function (r) {
+  return relayFetch(NTFY + topic, 'POST', body).then(function (r) {
     if (r.status === 429) {
       var ra = parseInt(r.headers.get('Retry-After') || '', 10);
       RELAY.hold = Date.now() + 1000 * (isFinite(ra) && ra > 0 ? Math.min(ra, 3600) : 120); RELAY.last = 'too many messages';
@@ -5164,11 +5189,21 @@ function relayPost(topic, body) {
     }
     if (!r.ok) { RELAY.last = 'relay error ' + r.status; var e2 = new Error('relay'); e2.code = 'relay'; throw e2; }
     RELAY.last = ''; return r;
-  }, function () { var e3 = new Error('offline'); e3.code = 'offline'; throw e3; });
+  }, function (er) { RELAY.err = (RELAY.err ? RELAY.err + '; ' : '') + 'app: ' + (er && er.message || er); var e3 = new Error('offline'); e3.code = 'offline'; throw e3; });
+}
+/* Settings → Messages → Test the message relay: what works, in plain words */
+function relayTest(out) {
+  var el = function () { return $(out); }, lines = [], add = function (ok, t) { lines.push((ok ? '\u2705 ' : '\u274c ') + t); var e = el(); if (e) e.innerHTML = '<div class="card" style="text-align:left;font-size:15px">' + lines.map(esc).join('<br>') + '</div>'; };
+  var e0 = el(); if (e0) e0.innerHTML = '<p class="hint">Testing\u2026</p>';
+  var url = NTFY + 'v1/health';
+  fetch(url).then(function (r) { return r.text().then(function (t) { add(r.ok, 'Web view: ' + r.status + ' ' + t.slice(0, 40)); }); }, function (e) { add(false, 'Web view: ' + (e && e.message || e)); })
+    .then(function () { if (!NHTTP) return; return nativeReq(url, 'GET').then(function (r) { return r.text().then(function (t) { add(r.ok, 'Android: ' + r.status + ' ' + t.slice(0, 40)); }); }, function (e) { add(false, 'Android: ' + (e && e.message || e)); }); })
+    .then(function () { return relayPost('jrtest' + DEV.slice(0, 8), 'test').then(function () { add(true, 'Sending a test message worked' + (RELAY.native ? ' (through Android)' : '')); }, function (e) { add(false, 'Sending a test message: ' + relayWhy(e) + (RELAY.err ? ' [' + RELAY.err + ']' : '')); }); })
+    .then(function () { if (RELAY.hold > Date.now()) add(false, 'The relay asked the app to wait until ' + clock(RELAY.hold)); });
 }
 function relayWhy(e) {
   if (e && e.code === 'busy') return 'the internet relay is limiting how often this Wi-Fi or phone can send; it tries again ' + (RELAY.hold > Date.now() ? 'after ' + clock(RELAY.hold) : 'soon');
-  if (e && e.code === 'offline') return 'no internet connection';
+  if (e && e.code === 'offline') return navigator.onLine === false ? 'no internet connection' : 'couldn\u2019t reach the message relay (ntfy.sh); Settings \u2192 Messages \u2192 Test the message relay says why';
   return e && e.code === 'relay' ? RELAY.last : 'couldn\u2019t reach the internet relay';
 }
 function setSave() { save(K.set, SET); }
@@ -5337,24 +5372,23 @@ function msgListen() {
   var cur = {}; [hunt && hunt.g, typeof SV !== 'undefined' && SV && SV.g, typeof SP !== 'undefined' && SP && SP.h && SP.h.g, typeof hk !== 'undefined' && hk && hk.group].forEach(function (g) { if (g) cur[g] = 1; });
   if (SET.via === 'data') Object.keys(GROUPS).forEach(function (gid) { if (GROUPS[gid].on && (cur[gid] || (GROUPS[gid].at || 0) > Date.now() - 14 * 864e5)) want[gid] = 1; });   // groups in use (each open connection counts against the relay)
   var pollNow = typeof bsOn === 'function' && bsOn() && SET.bs.poll;
-  Object.keys(ES).forEach(function (gid) { if (!want[gid] || !!ES[gid].poll !== !!pollNow) { try { ES[gid].close(); } catch (e) {} delete ES[gid]; } });
+  Object.keys(ES).forEach(function (gid) { if (!want[gid] || !!ES[gid].poll !== !!(pollNow || RELAY.native)) { try { ES[gid].close(); } catch (e) {} delete ES[gid]; } });
   Object.keys(want).forEach(function (gid) { if (!ES[gid]) msgOpen(gid); });
   if (SET.via === 'mesh' && MC) meshChannels();
 }
 function msgPoll(gid) {   // battery saver: check every 2 minutes instead of staying connected
   var run = function () {
     var g = GROUPS[gid]; if (!g || !g.on) return;
-    grpCrypto(gid).then(function (c) { return fetch(NTFY + c.topic + '/json?poll=1&since=' + encodeURIComponent(g.last || '12h')); }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+    grpCrypto(gid).then(function (c) { return relayGet(NTFY + c.topic + '/json?poll=1&since=' + encodeURIComponent(g.last || '12h')); }).then(function (t) {
       t.split('\n').forEach(function (line) { var d = null; try { d = JSON.parse(line); } catch (e) { return; } if (!d || d.event !== 'message' || typeof d.message !== 'string') return; if (GROUPS[gid]) GROUPS[gid].last = d.id; msgUnseal(gid, d.message).then(function (m) { if (m && msgFresh(m)) msgGot(m, 'data'); }); });
       grpSave();
     }).catch(function () {});
   };
-  run(); var iv = setInterval(run, 120000);
+  run(); var iv = setInterval(run, RELAY.native && !(bsOn() && SET.bs.poll) ? 30000 : 120000);
   ES[gid] = { close: function () { clearInterval(iv); }, poll: true };
 }
 function msgOpen(gid) {
-  if (bsOn() && SET.bs.poll) { msgPoll(gid); return; }
-  if (typeof EventSource === 'undefined') return;
+  if ((bsOn() && SET.bs.poll) || RELAY.native || typeof EventSource === 'undefined') { msgPoll(gid); return; }
   var g = GROUPS[gid], es, hold = { close: function () { hold.closed = true; } };
   ES[gid] = hold;   // (the topic name takes a moment to work out)
   grpCrypto(gid).then(function (c) {
@@ -5852,14 +5886,14 @@ function dmNetSend(c, obj) {
 }
 function dmListen() {
   if (!ME || !(Object.keys(CTS).length || load('jr.dmon')) || !navigator.onLine) return;
-  var poll = typeof bsOn === 'function' && bsOn() && SET.bs && SET.bs.poll;
+  var poll = (typeof bsOn === 'function' && bsOn() && SET.bs && SET.bs.poll) || RELAY.native;
   if (DMES && !!DMES.poll === !!poll) return;
   if (DMES) { try { DMES.close(); } catch (e) {} DMES = null; }
   var since = encodeURIComponent(load(K.dmlast) || '48h'), topic = NTFY + 'jrm' + ME.id;
   var got = function (d) { if (!d || d.event !== 'message') return; save(K.dmlast, d.id); var env = null; try { env = JSON.parse(d.message); } catch (e) { return; } dmNetGot(env); };
   if (poll || typeof EventSource === 'undefined') {
-    var run = function () { fetch(topic + '/json?poll=1&since=' + encodeURIComponent(load(K.dmlast) || '48h')).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { t.split('\n').forEach(function (l) { try { got(JSON.parse(l)); } catch (e) {} }); }).catch(function () {}); };
-    run(); var iv = setInterval(run, 120000); DMES = { close: function () { clearInterval(iv); }, poll: true }; return;
+    var run = function () { relayGet(topic + '/json?poll=1&since=' + encodeURIComponent(load(K.dmlast) || '48h')).then(function (t) { t.split('\n').forEach(function (l) { try { got(JSON.parse(l)); } catch (e) {} }); }).catch(function () {}); };
+    run(); var iv = setInterval(run, RELAY.native && !(bsOn() && SET.bs && SET.bs.poll) ? 30000 : 120000); DMES = { close: function () { clearInterval(iv); }, poll: true }; return;
   }
   var es; try { es = new EventSource(topic + '/sse?since=' + since); } catch (e) { return; }
   DMES = es;
@@ -6565,7 +6599,7 @@ function showSettings(msg) {
   overlay('<h2>Settings</h2><p class="hint" style="margin-top:0">Defaults for this phone.</p><div class="setwrap">' +
     '<label for="setName">My name (shown on messages)</label><input id="setName" value="' + esc(SET.name || load(K.name) || '') + '" maxlength="24">' +
     sec('msg', '<svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> Messages',
-      setSel('via', SETSEL.via, 'Send messages by') + setChk('rcpt', 'Send read receipts', 'In Messages, people see \u201cread\u201d when you\u2019ve opened their message. Off: they only see \u201cdelivered\u201d.') +
+      setSel('via', SETSEL.via, 'Send messages by') + '<button class="small" data-ov="relaytest">Test the message relay</button><div id="relayOut"></div>' + setChk('rcpt', 'Send read receipts', 'In Messages, people see \u201cread\u201d when you\u2019ve opened their message. Off: they only see \u201cdelivered\u201d.') +
       (SET.via === 'mesh' ? '<div class="card"><b>Radio:</b> ' + (MC ? esc(MC.name) + ' (connected)' : 'not connected') + '<div class="row" style="margin-top:6px">' + (MC ? '<button class="small" data-ov="meshoff">Disconnect</button>' : '<button class="small ember" data-ov="meshon">Connect my radio</button>') + '</div>' +
         '<p class="hint">Messages and locations both go over the radio. Messages are short (about 120 letters). Photos and maps can’t go over the radio.</p></div>' : '') +
       (SET.via === 'data' ? '<p class="hint">Through ntfy.sh, a free public relay. Group messages, positions and trails are locked on this phone with the group\u2019s secret (it only travels in the invitation code), so the relay sees only scrambled text. Groups started before version 52 aren\u2019t locked until they\u2019re shared again.</p>' : '')) +
@@ -6980,7 +7014,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 53, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 54, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
