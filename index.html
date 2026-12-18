@@ -305,12 +305,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .svth img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.svth.none{color:var(--muted);font-size:15px}
 .svmk{display:flex;gap:4px}.svmk button{min-width:42px}
 .svrow.yes{background:rgba(63,127,53,.12)}.svrow.yes [data-svmark="1"]{background:#3f7f35;color:#fff;border-color:#3f7f35}
-.svrow.no{background:rgba(179,38,30,.08)}.svrow.part{background:rgba(214,150,20,.13)}.svrow.part [data-svpart]{background:#c98a0c;color:#fff;border-color:#c98a0c}.svmk .svpart{min-width:46px;font-size:.85em}.svrow.no [data-svmark="0"]{background:#b3261e;color:#fff;border-color:#b3261e}
+.svrow.no{background:rgba(179,38,30,.08)}.svrow.part{background:rgba(214,150,20,.13)}.offb.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}.offb.part{background:#c98a0c;color:#fff;border-color:#c98a0c}.offb.no{border-color:#b3261e;color:#b3261e}.offrow{text-align:left;margin:8px auto;max-width:440px}.offrow.cur{border-width:2px}.splits table{width:100%}.splits tr.tot td{border-top:1.5px solid var(--ink)}.qsbox{text-align:left;max-width:440px;margin:8px auto 12px}.qschk{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:16px}.qschk input{width:22px;height:22px;margin-top:2px;flex:none}.svrow.part [data-svpart]{background:#c98a0c;color:#fff;border-color:#c98a0c}.svmk .svpart{min-width:46px;font-size:.85em}.svrow.no [data-svmark="0"]{background:#b3261e;color:#fff;border-color:#b3261e}
 .svscore{float:right;font-weight:bold;font-size:18px}
 .svbig{font-size:28px;font-weight:bold;margin:6px 0}
 .svtab{border-collapse:collapse;margin:10px auto;font-size:17px}.svtab td,.svtab th{padding:5px 10px;border-bottom:1px solid rgba(43,33,24,.2);text-align:center}.svtab tr.svme{background:rgba(201,138,0,.2);font-weight:bold}
 .trophy{display:flex;align-items:center;gap:12px;text-align:left;margin:8px auto;max-width:420px}.trophies{width:100%;max-width:440px}
-.svred{position:fixed;inset:0;z-index:1500;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:svflash 1s ease-in-out infinite}
+.wayback{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:1450;display:flex;align-items:center;gap:12px;background:#1d3b2a;color:#fff;border:3px solid #ffd54a;border-radius:14px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.35);width:max-content;max-width:calc(100vw - 112px)}.wayback .wbarrow{font-size:52px;line-height:1;color:#ffd54a;transition:transform .3s;display:flex}.wayback .wbarrow .ico{width:52px;height:52px}.wayback b{font-size:15px}.wayback .wbd{font-size:26px;font-weight:bold;line-height:1.1}.wayback .hint{color:#cfe3d4;font-size:12px}.wayback button{margin:0 0 0 6px;min-width:0;padding:6px 10px}.svred{position:fixed;inset:0;z-index:1500;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:svflash 1s ease-in-out infinite}
 @keyframes svflash{0%,100%{background:rgba(200,0,0,.15)}50%{background:rgba(200,0,0,.55)}}
 .svredtxt{background:#fff;color:#b3261e;border:4px solid #b3261e;border-radius:12px;padding:14px 20px;text-align:center;font-size:19px;max-width:80%;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 .pgi.sel{outline:4px solid #1d6fe0;outline-offset:-4px}.pgi .pgck{position:absolute;top:4px;right:4px;background:#1d6fe0;color:#fff;border-radius:50%;width:22px;height:22px;font:bold 14px/22px sans-serif}.pgi{position:relative}
@@ -353,6 +353,7 @@ body.m-home{--bgimg:url(art/backgrounds/home.jpg)}
 #skyCv{display:none}
 body.skyhome{--bgimg:none;background:#efe3c4}
 body.skyhome.sky-night{background:#333}
+body.skyhome .trophtot{}.trophtot{font-size:17px;margin:-4px 0 6px}
 body.skyhome #skyCv{display:block;position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
 body.skyhome #home{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 body.skyhome #home .hero,body.skyhome #home main{position:relative;z-index:1}
@@ -692,7 +693,8 @@ button .ico:only-child{vertical-align:-.22em}
     <p class="hint">When a tracker finishes, their phone shows a QR code. Scan it with this phone's camera to add their route to your map.</p>
     <button class="ember js-scan" style="width:100%;margin-bottom:8px">Scan a tracker's route code</button>
     <div class="row" style="margin-bottom:10px"><button class="ember" id="replayBtn"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg> Watch the replay</button><button id="boardBtn">Leaderboard</button></div>
-    <p class="hint">Photos: when a tracker taps <b>Send my photos</b>, scan their code with the button above. Both phones need to be on the same Wi-Fi (or one on the other’s hotspot).</p>
+    <p class="hint">At the end each tracker taps <b>Send to the Quest Leader</b>. Scan their code with the button above to get their route, photos and a copy of their dragon in one go. Over Wi-Fi both phones need to be on the same network (or one on the other’s hotspot).</p>
+    <button id="cardBtn" style="width:100%;margin-bottom:8px"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Make a summary card</button>
     <button id="allPhBtn" class="hidden" style="width:100%;margin-bottom:10px">All trackers’ photos</button>
     <div id="routeList"></div>
   </main></div>
@@ -754,7 +756,7 @@ button .ico:only-child{vertical-align:-.22em}
       <div><div class="bearing" id="pBear"></div><div class="card16" id="pCard"></div></div>
       <div><div class="dist" id="pDist"></div><div class="sub" id="pSub"></div></div>
     </div>
-    <div class="pbot"><span id="pTime">0:00</span><span><button id="journalBtn">Journal</button> <button id="parentBtn">Parent</button></span></div>
+    <div class="pbot"><span id="pTime">0:00</span><span><button id="wayBtn" class="small" title="Arrow back to where you started">Way back</button> <button id="journalBtn">Journal</button> <button id="parentBtn">Parent</button></span></div>
   </div>
 </div>
 
@@ -875,6 +877,7 @@ button .ico:only-child{vertical-align:-.22em}
     </div>
   </div>
 </div>
+<div id="wayBack" class="wayback hidden" role="status"></div>
 <div id="svRed" class="svred hidden" role="alert"><div id="svRedTxt" class="svredtxt"></div></div>
 
 <div id="ov" class="overlay hidden"></div>
@@ -898,7 +901,7 @@ var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-function show(id) { ['home', 'leader', 'player', 'play', 'hike', 'hikehome', 'scav', 'scavp'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
+function show(id) { ['home', 'leader', 'player', 'play', 'hike', 'hikehome', 'scav', 'scavp'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); if (typeof wayDraw === 'function') setTimeout(wayDraw, 0);
   if (id !== 'home') document.body.classList.remove('skyhome', 'sky-night', 'mm-quest', 'mm-scav');
   document.body.classList.toggle('mm-hike', id === 'hikehome');
   var md = { home: 'home', leader: 'quest', player: 'quest', play: 'quest', hike: 'hike', hikehome: 'hike', scav: 'scav', scavp: 'scav' }[id] || 'home';
@@ -1058,6 +1061,47 @@ function tileUrl(k, z, x, y) {
   }
   return TILE[k].url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
 }
+/* ---- which areas' maps get used, so old ones can be cleared ----
+   The phone notes the day each area (about 6 x 8 km, a z12 map square) was last looked at or saved. */
+function tileCell(u) {   // the z12 square a saved map piece belongs to
+  var m = String(u).match(/\/tile\/(\d+)\/(\d+)\/(\d+)/);
+  if (m) { var z = +m[1], y = +m[2], x = +m[3], k = Math.pow(2, Math.max(0, z - 12)); return z >= 12 ? Math.floor(x / k) + '_' + Math.floor(y / k) : null; }
+  var b = String(u).match(/bbox=([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)/);
+  if (b) { var o = 20037508.342789244, cx = (+b[1] + +b[3]) / 2, cy = (+b[2] + +b[4]) / 2, n = 4096; return Math.floor((cx + o) / (2 * o) * n) + '_' + Math.floor((o - cy) / (2 * o) * n); }
+  return null;
+}
+function cellsOf(n, s, e, w) {
+  var tx = function (lon) { return Math.floor((lon + 180) / 360 * 4096); }, ty = function (lat) { var r2 = lat * rad; return Math.floor((1 - Math.log(Math.tan(r2) + 1 / Math.cos(r2)) / Math.PI) / 2 * 4096); };
+  var out = []; for (var x = tx(w); x <= tx(e); x++) for (var y = ty(n); y <= ty(s); y++) { out.push(x + '_' + y); if (out.length > 60) return out; } return out;
+}
+var MAPUSE = load('ddd.mapuse') || {};
+function mapUsed(cells) {
+  var d = Math.floor(Date.now() / 864e5), ch = false;
+  cells.forEach(function (c) { if (MAPUSE[c] !== d) { MAPUSE[c] = d; ch = true; } });
+  if (ch) save('ddd.mapuse', MAPUSE);
+}
+L.Map.addInitHook(function () {
+  this.on('moveend', function () { try { var b = this.getBounds(); if (this.getZoom() >= 11) mapUsed(cellsOf(b.getNorth(), b.getSouth(), b.getEast(), b.getWest()).slice(0, 12)); } catch (e) {} });
+});
+function mapKeepCells() {   // areas in use right now: this quest, the hunt, saved trails and flags, and where you are
+  var pts = [];
+  try { pts = pts.concat(huntPoints()); } catch (e) {}
+  if (SV && SV.area) pts = pts.concat(SV.area); if (SP && SP.h && SP.h.a) pts = pts.concat(SP.h.a);
+  (hk.paths || []).forEach(function (p) { pts = pts.concat(p.pts || []); }); (hk.flags || []).forEach(function (f) { pts.push([f.lat, f.lon]); });
+  if (fix) pts.push([fix.lat, fix.lon]);
+  var keep = {}; pts.forEach(function (p) { if (p && isFinite(p[0]) && isFinite(p[1])) cellsOf(p[0] + 0.01, p[0] - 0.01, p[1] + 0.013, p[1] - 0.013).forEach(function (c) { keep[c] = 1; }); });
+  return keep;
+}
+function clearOldMaps(days) {   // map pieces in areas not looked at for this many days (and not in use)
+  if (!window.caches) return Promise.resolve({ n: 0, bytes: 0 });
+  var cut = Math.floor(Date.now() / 864e5) - days, keep = mapKeepCells(), n = 0, bytes = 0;
+  return caches.open(NTILES).then(function (c) { return c.keys().then(function (ks) {
+    return Promise.all(ks.map(function (k) {
+      var cell = tileCell(k.url); if (!cell || keep[cell] || (MAPUSE[cell] || 0) > cut) return;
+      return c.match(k).then(function (r) { var sz = r && +r.headers.get('content-length'); return sz || (r ? r.blob().then(function (b) { return b.size; }) : 0); }).then(function (sz) { bytes += sz || 0; n++; return c.delete(k); });
+    }));
+  }); }).then(function () { return { n: n, bytes: bytes }; });
+}
 var HillLayer = L.TileLayer.extend({ getTileUrl: function (c) { return tileUrl('hill', c.z, c.x, c.y); } });
 /* Inside the Android app there is no service worker, so map pieces are saved and read here instead */
 var NTILES = 'ddd-tiles-v2';
@@ -1116,6 +1160,7 @@ function tileUrls(points, padM, keys, zmin, zmax) {
 }
 /* asks the service worker to store tiles; report(text, finished) gets progress */
 function saveTiles(urls, report, asked) {
+  var sc = {}; urls.forEach(function (u) { var c = tileCell(u); if (c) sc[c] = 1; }); mapUsed(Object.keys(sc));
   if (asked || typeof dsOn !== 'function' || !dsOn() || !window.caches || !urls.length) return saveTilesNow(urls, report);
   caches.open(NTILES).then(function (c) { var miss = 0; return Promise.all(urls.map(function (u) { return c.match(u).then(function (r) { if (!r) miss++; }); })).then(function () { return miss; }); }).then(function (miss) {
     if (!miss) return saveTilesNow(urls, report);
@@ -1166,6 +1211,7 @@ function onFix(p) {
   if (map) drawMe();
   if (centerWanted && !(centerWanted.once && fix.acc > 60)) { var cwOnce = centerWanted.once; try { centerWanted.m.setView([fix.lat, fix.lon], Math.max(centerWanted.m.getZoom(), centerWanted.z)); } catch (e) {} centerWanted = null; gpsNeededOnce = false; if (cwOnce) { gpsOneShotEnd(); msgToastLocal('Found you. GPS is off again to save battery (tap GPS to keep it on).'); } }
   if (hmap && !$('hike').classList.contains('hidden')) hikeOnFix();
+  if (wayTo) { if (wayTo.why === 'out' && SP && SP.h && SP.h.a) { var wp = svEdgePt(SP.h.a, fix.lat, fix.lon); if (wp) { wayTo.lat = wp.lat; wayTo.lon = wp.lon; } } wayDraw(); }
   if (typeof svOnFix === 'function') { svOnFix(); if (svMap && !$('scav').classList.contains('hidden')) { if (svMe) svMe.setLatLng([fix.lat, fix.lon]); else svDrawArea(); } }
 }
 var gpsErr = 0, watchId = null;
@@ -1336,6 +1382,14 @@ function drawMoon(c, x, y, r, ph, night) {
   else { c.arc(x, y, r, -Math.PI / 2, Math.PI / 2, true); c.ellipse(x, y, rx, r, 0, Math.PI / 2, 3 * Math.PI / 2, k < 0); }
   c.closePath(); c.fill();
 }
+/* tapping the jackalope's antlers (the artwork isn't a button, so look at where the tap landed) opens the trophy room */
+document.addEventListener('click', function (e) {
+  if (!document.body.classList.contains('skyhome') || $('home').classList.contains('hidden') || !$('ov').classList.contains('hidden')) return;
+  if (e.target.closest && e.target.closest('button,a,input,select,textarea,label,[data-mode],.role,.mode,.card')) return;
+  var sc = Math.max(innerWidth / 1080, innerHeight / 2400), ox = (innerWidth - 1080 * sc) / 2, x = (e.clientX - ox) / sc, y = e.clientY / sc;
+  var bx = [null, [489, 894, 567, 934], [435, 781, 625, 934], [386, 702, 675, 934], [360, 626, 706, 934], [340, 570, 720, 940]][skyLevel()];   // the antlers, by size
+  if (bx && x > bx[0] - 50 && x < bx[2] + 50 && y > bx[1] - 50 && y < bx[3] + 30) { lairHtml.troph = true; overlay(lairHtml()); }
+});
 function skyDraw() {
   var cv = $('skyCv'); if (!cv || !document.body.classList.contains('skyhome') || !SKY.cur) return;
   var dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
@@ -1488,6 +1542,7 @@ function onMapTap(e) {
 }
 function pinIcon(cls, html, size) { return L.divIcon({ className: 'pin ' + cls, html: html, iconSize: [size || 30, size || 30] }); }
 function drawStops() {
+  clearTimeout(offBadge.t); offBadge.t = setTimeout(offBadge, 1500);
   if (!stopLayer) return;
   stopLayer.clearLayers();
   var line = [];
@@ -1591,12 +1646,58 @@ $('mapMark').addEventListener('click', function () {
     if (addMode !== 'quests') msg('Added sign ' + hunt.stops.length + ' at your spot (±' + Math.round(best) + ' m).');
   }, 1000);
 });
-$('saveTiles').addEventListener('click', function () {
-  var b = map.getBounds(), pts = [[b.getNorth(), b.getWest()], [b.getSouth(), b.getEast()]];
-  var urls = offlineUrls(pts, 150, 12, 18);
-  if (urls.length > 3000) { msg('That area is too big (' + urls.length + ' pieces). Zoom in closer and try again.'); return; }
-  saveTiles(urls, function (t) { msg(t); });
-});
+/* ---- offline map for the quest: how much of it this phone has, and saving a circle around the signs ---- */
+var OFF_R = [[805, '\u00bd mile'], [1609, '1 mile']];
+function offQuestUrls(r) {
+  var u = offlineUrls(huntPoints(), r, 13, 18);
+  return u.length > 3000 ? offlineUrls(huntPoints(), r, 13, 17) : u;   // a big area: skip the closest zoom
+}
+function offStatus(urls) {   // how many of these map pieces are already on the phone, and their size
+  if (!window.caches || !urls.length) return Promise.resolve({ have: 0, total: urls.length, bytes: 0 });
+  return caches.open(NTILES).then(function (c) {
+    var have = 0, bytes = 0;
+    return Promise.all(urls.map(function (u) { return c.match(u).then(function (r) { if (!r) return; have++; var n = +r.headers.get('content-length'); if (n) bytes += n; else return r.blob().then(function (b) { bytes += b.size; }); }); }))
+      .then(function () { return { have: have, total: urls.length, bytes: bytes }; });
+  }).catch(function () { return { have: 0, total: urls.length, bytes: 0 }; });
+}
+function offAll() {   // every saved map piece on this phone (all quests, hikes and hunts)
+  if (!window.caches) return Promise.resolve({ n: 0, bytes: 0 });
+  return caches.open(NTILES).then(function (c) { return c.keys().then(function (ks) { var bytes = 0, list = ks.slice(0, 6000); return Promise.all(list.map(function (k) { return c.match(k).then(function (r) { var n = r && +r.headers.get('content-length'); if (n) bytes += n; else if (r) return r.blob().then(function (b) { bytes += b.size; }); }); })).then(function () { return { n: ks.length, bytes: bytes * ks.length / Math.max(1, list.length) }; }); }); }).catch(function () { return { n: 0, bytes: 0 }; });
+}
+function offBadge() {   // the button on the map says whether the quest's map is saved
+  var b = $('saveTiles'); if (!b) return;
+  if (!hunt.stops.length) { b.textContent = 'Save map offline'; b.className = 'small'; return; }
+  var r = hunt.offR || OFF_R[0][0];
+  offStatus(offQuestUrls(r)).then(function (st) {
+    var f = st.total ? st.have / st.total : 0;
+    b.textContent = f >= 0.98 ? 'Offline map \u2713' : f > 0.05 ? 'Offline map ' + Math.round(f * 100) + '%' : 'Offline map: not saved';
+    b.className = 'small offb ' + (f >= 0.98 ? 'ok' : f > 0.05 ? 'part' : 'no');
+  });
+}
+function offPanel() {
+  if (!hunt.stops.length) {   // no signs yet: just what's on the screen
+    var bb = map.getBounds(), urls = offlineUrls([[bb.getNorth(), bb.getWest()], [bb.getSouth(), bb.getEast()]], 150, 12, 18);
+    if (urls.length > 3000) { msg('That area is too big (' + urls.length + ' pieces). Zoom in closer and try again.'); return; }
+    saveTiles(urls, function (t, done) { msg(t); if (done) offBadge(); }); return;
+  }
+  overlay('<h2>Offline map</h2><p id="offInfo" class="hint">Checking what\u2019s saved\u2026</p><div id="offOpts"></div><p id="offAll" class="hint"></p><button data-ov="close">Close</button>');
+  Promise.all(OFF_R.map(function (o) { return offStatus(offQuestUrls(o[0])); })).then(function (sts) {
+    var cur = hunt.offR || OFF_R[0][0];
+    $('offInfo').innerHTML = 'Saves the map around all the signs, side quests and obstacles, so it works with no signal. Do it on Wi-Fi.';
+    $('offOpts').innerHTML = OFF_R.map(function (o, i) {
+      var st = sts[i], f = st.total ? st.have / st.total : 0, mb = st.total * 18 * 1024;
+      return '<div class="card offrow' + (o[0] === cur ? ' cur' : '') + '"><b>' + o[1] + ' around the signs</b><br><span class="hint">' + (f >= 0.98 ? '\u2713 Saved on this phone (' + fmtBytes(st.bytes) + ')' : f > 0.05 ? Math.round(f * 100) + '% saved (' + fmtBytes(st.bytes) + ')' : 'Not saved yet') + ' \u00b7 ' + st.total + ' pieces, about ' + fmtBytes(mb) + '</span>' +
+        (f >= 0.98 ? '' : '<br><button class="small primary" data-ov="offsave" data-r="' + o[0] + '">' + (f > 0.05 ? 'Finish saving' : 'Save it') + '</button>') + '</div>';
+    }).join('') + '<button class="small" data-ov="offscreen">Save just what\u2019s on the screen</button>';
+    offAll().then(function (a) { var el = $('offAll'); if (el) el.textContent = 'All saved maps on this phone: ' + fmtBytes(a.bytes) + ' (' + a.n + ' pieces).'; });
+  });
+}
+function offSave(r) {
+  hunt.offR = r; persistHunt(); questElev();
+  overlay('<h2>Saving the map\u2026</h2><p id="offInfo" class="hint">Starting\u2026</p><button data-ov="close">Hide (keeps going)</button>');
+  saveTiles(offQuestUrls(r), function (t, done) { var el = $('offInfo'); if (el) el.textContent = t; msg(t); if (done) offBadge(); });
+}
+$('saveTiles').addEventListener('click', offPanel);
 
 /* ---- signs editor ---- */
 function renderStops() {
@@ -1743,7 +1844,7 @@ function huntCode(team) {
     q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon), q.p || {}]; }),
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
-    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), lt: hunt.live ? 1 : 0 };
+    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), lt: hunt.live ? 1 : 0, or: hunt.offR || 0 };
   return packCode(c);
 }
 function qrSvg(text) {
@@ -1829,7 +1930,7 @@ function importCode(txt) {
       quests: (o.q || []).filter(function (a) { return QUESTS[a[0]]; }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4], p: a[5] || {} }; }),
       hazards: (o.hz || []).filter(function (a) { return HAZ[a[0]]; }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } if (a[0] === 'wight') { h.mode = ['spin', 'mirror', 'flip'][a[10]] || 'spin'; if (a[11]) h.turn = a[11]; } return h; }),
       teams: keep.teams || 2, finale: !!keep.finale, teamNames: keep.teamNames || DEF.teamNames.slice(),
-      startMode: o.a ? 'time' : 'tap', startAt: o.a || 0, limit: o.lm || 0, roster: Array.isArray(o.r) ? o.r : (keep.roster || []), live: !!o.lt };
+      startMode: o.a ? 'time' : 'tap', startAt: o.a || 0, limit: o.lm || 0, roster: Array.isArray(o.r) ? o.r : (keep.roster || []), live: !!o.lt, offR: +o.or || 0 };
     if (o.g) { hunt.g = o.g; grpJoin({ gid: o.g, name: hunt.name || 'Dragon quest', kind: 'quest', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.quest }); }
     if (Array.isArray(o.o) && o.o.length) hunt.myTeam = { name: o.tn || '', color: o.tc || '', order: o.o };
     var off = o.z ? o.z - Date.now() : 0; hunt.clockOffset = Math.abs(off) < 3000 ? 0 : off;
@@ -1846,9 +1947,47 @@ function importCode(txt) {
       g: o.g || 0, ns: o.ns || 0, ev: o.ev || [], end: o.e || '', dn: o.dn || '', lv: o.lv || 0, rw: o.rw || [], hz: o.hz || [], color: o.c || COLORS[routes.length % COLORS.length] };
     routes.push(nr); addToBoard(nr);
     save(K.routes, routes); drawRoutes(); renderRoutes();
-    return 'Added ' + (o.n || 'a tracker') + "'s route.";
+    var gotDr = o.dc ? lairAddCopy(o, nr) : false;
+    return 'Added ' + (o.n || 'a tracker') + "'s route" + (gotDr ? ' and a copy of their dragon' : '') + '.';
   }
   return '';
+}
+
+function lairAddCopy(o, nr) {   // a tracker sent a copy of the dragon they caught
+  var lair = load(K.lair) || [], who = o.n || 'Tracker';
+  if (lair.some(function (x) { return x.code === o.dc && (x.player || 'Tracker') === who; })) return false;
+  var w = 0, pts = nr && nr.pts || []; for (var i = 1; i < pts.length; i++) w += dist({ lat: pts[i - 1][0], lon: pts[i - 1][1] }, { lat: pts[i][0], lon: pts[i][1] });
+  lair.push({ code: o.dc, dn: o.dd || '', name: o.dn || 'A dragon', player: who, t: (o.t || Date.now()) + (o.g || 0) * 1000, hunt: o.h || '', lv: o.lv || 0, w: Math.round(w) || undefined, g: o.g || undefined, ns: o.ns || undefined });
+  save(K.lair, lair); return true;
+}
+function codeNoDragon(c) { try { var o = unpackCode(c); if (!o || !o.dc) return c; delete o.dc; delete o.dd; return packCode(o); } catch (e) { return c; } }
+
+/* ---- the end of a quest: one place to send everything to the Quest Leader ---- */
+var QS = { ph: true, dr: true, full: false };
+function questSend(code) {
+  code = code || load(K.last); if (!code) { overlay('<h2>Nothing to send</h2><p>Finish a quest first.</p><button data-ov="close">OK</button>'); return; }
+  var o = {}; try { o = unpackCode(code) || {}; } catch (e) {}
+  var nph = photoSet('quest').length, gid = hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on ? hunt.g : null;
+  questSend.code = code;
+  var chk = function (k, label, hint, dis) { return '<label class="qschk"><input type="checkbox" data-qs="' + k + '"' + ((dis || QS[k]) ? ' checked' : '') + (dis ? ' disabled' : '') + '> <span><b>' + label + '</b>' + (hint ? '<br><span class="hint">' + hint + '</span>' : '') + '</span></label>'; };
+  overlay('<h2>Send to the Quest Leader</h2>' +
+    '<div class="card qsbox">' + chk('rt', 'My route and times', 'Always sent. It’s small.', true) +
+    (nph ? chk('ph', 'My photos (' + nph + ')', '') + chk('full', 'Full-size photos', 'Slower. Smaller copies are fine for keepsakes.') : '') +
+    (o.dc ? chk('dr', 'A copy of my dragon', esc(o.dn || '') + ' goes into the Quest Leader’s lair too.') : '') + '</div>' +
+    '<button class="ember" data-ov="qswifi">Send over Wi-Fi</button>' +
+    '<p class="hint" style="margin:2px 0 10px">Both phones on the same Wi-Fi or hotspot. The Quest Leader taps Scan and scans the code that appears.</p>' +
+    (gid ? '<button data-ov="qsnet">Send by internet' + (nph ? ' (no photos)' : '') + '</button>' : '') +
+    '<button data-ov="qsqr">No Wi-Fi? Show a code' + (nph ? ' (no photos)' : '') + '</button><button data-ov="close">Later</button>');
+}
+document.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-qs'); if (k && k !== 'rt') QS[k] = e.target.checked; });
+function questSendCode() { var c = questSend.code || load(K.last); return QS.dr ? c : codeNoDragon(c); }
+function questSendNet() {
+  var gid = hunt.g, c = questSendCode();
+  if (!navigator.onLine) { overlay('<h2>No internet</h2><p>Try Wi-Fi, or show a code for the Quest Leader to scan.</p><button data-ov="qsqr">Show a code</button><button data-ov="close">OK</button>'); return; }
+  overlay('<h2>Sending…</h2>');
+  fetch(NTFY + 'ddd' + gid, { method: 'POST', body: JSON.stringify({ v: 1, i: rid() + rid(), g: gid, f: myName(), d: DEV, t: Date.now(), k: 'rc', c: c }) })
+    .then(function (r) { if (!r.ok) throw 0; overlay('<h2>Sent!</h2><p>Your route' + (QS.dr && (function () { try { return !!unpackCode(c).dc; } catch (x) { return false; } })() ? ' and dragon' : '') + ' went to the Quest Leader.' + (photoSet('quest').length && QS.ph ? ' Send photos over Wi-Fi when you’re together.' : '') + '</p><button data-ov="done">OK</button>'); })
+    .catch(function () { overlay('<h2>Didn’t send</h2><p>No connection right now. Try Wi-Fi, or show a code.</p><button data-ov="qsqr">Show a code</button><button data-ov="close">OK</button>'); });
 }
 
 /* ================= quest book & leaderboards ================= */
@@ -1996,6 +2135,7 @@ function rpLoop(now) {
 }
 function stopReplay() { RP = null; $('replayBar').classList.add('hidden'); $('mapMsg').classList.remove('hidden'); drawRoutes(); }
 $('replayBtn').addEventListener('click', startReplay);
+$('cardBtn').addEventListener('click', questCard);
 $('rpPlay').addEventListener('click', function () { if (!RP) return; if (!RP.playing && RP.t >= RP.end) RP.t = 0; RP.playing = !RP.playing; RP.last = performance.now(); rpDraw(); });
 $('rpSlider').addEventListener('input', function () { if (!RP) return; RP.t = +this.value; rpDraw(); });
 $('rpTogether').addEventListener('change', function () { if (!RP) return; RP.t = 0; rpSetup(); });
@@ -2006,6 +2146,23 @@ function legRows(legs) {
   return legs.map(function (l, j) {
     return '<tr><td>' + (j + 1) + '. ' + esc(l[3] || '') + '</td><td class="n">' + fmtTime(l[0]) + '</td><td class="n">' + fmtDist(l[1]) + '</td><td class="n">' + fmtDist(l[2]) + '</td><td class="n">' + (l[2] > 0 && l[1] > 0 ? (l[1] / l[2]).toFixed(1) + '×' : '–') + '</td></tr>';
   }).join('');
+}
+/* split times side by side: how long each tracker took to reach each sign (the fastest in bold) */
+function splitsHtml() {
+  var list = routes.filter(function (r) { return routeIsCurrent(r) && (r.legs || []).length; });
+  if (list.length < 2) return '';
+  var names = []; list.forEach(function (r) { r.legs.forEach(function (l) { var n = l[3] || ''; if (names.indexOf(n) < 0) names.push(n); }); });
+  var order = hunt.stops.map(function (s) { return s.name || ''; });
+  names.sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
+  var cell = function (r, n) { var l = r.legs.filter(function (x) { return (x[3] || '') === n; })[0]; return l ? l[0] : null; };
+  var rows = names.map(function (n) {
+    var ts = list.map(function (r) { return cell(r, n); }), best = Math.min.apply(null, ts.filter(function (v) { return v != null; }));
+    return '<tr><td>' + esc(n || 'Sign') + '</td>' + ts.map(function (v) { return '<td class="n">' + (v == null ? '\u2013' : (v === best && ts.filter(function (x) { return x != null; }).length > 1 ? '<b>' + fmtTime(v) + '</b>' : fmtTime(v))) + '</td>'; }).join('') + '</tr>';
+  }).join('');
+  var tots = list.map(function (r) { return r.g || r.legs.reduce(function (a, l) { return a + l[0]; }, 0); }), tb = Math.min.apply(null, tots);
+  return '<details class="card splits" open><summary><b>Split times</b> <span class="hint">time from the last sign to this one</span></summary><div style="overflow-x:auto"><table><tr><th>Sign</th>' +
+    list.map(function (r) { return '<th class="n"><span class="swatch" style="background:' + r.color + '"></span>' + esc(r.tm || r.n) + '</th>'; }).join('') + '</tr>' + rows +
+    '<tr class="tot"><td>Total</td>' + tots.map(function (v) { return '<td class="n">' + (v === tb ? '<b>' + fmtTime(v) + '</b>' : fmtTime(v)) + '</td>'; }).join('') + '</tr></table></div></details>';
 }
 var LEG_HEAD = '<tr><th>Leg</th><th class="n">Time</th><th class="n">Walked</th><th class="n">Straight</th><th class="n">Ratio</th></tr>';
 function renderRoutes() {
@@ -2035,7 +2192,7 @@ function renderRoutes() {
         '<span class="row"><button class="small" data-ra="peek">View</button><button class="small danger" data-ra="del">Delete</button></span></div>'; }).join('') +
       '<div class="row" style="margin-top:6px"><button class="small" data-ra="peekall">View all on a map</button><button class="small danger" data-ra="delgroup">Delete this quest\u2019s routes</button></div></details>';
   }).join('');
-  $('routeList').innerHTML = (curHtml ? '<h3>This quest' + (hunt.name ? ': ' + esc(hunt.name) : '') + '</h3>' + curHtml : '<p class="hint">No routes for this quest yet.</p>') +
+  $('routeList').innerHTML = (curHtml ? '<h3>This quest' + (hunt.name ? ': ' + esc(hunt.name) : '') + '</h3>' + splitsHtml() + curHtml : '<p class="hint">No routes for this quest yet.</p>') +
     (oldHtml ? '<h3>Earlier quests</h3><p class="hint">These stay off the map. Tap a quest to look back at its routes.</p>' + oldHtml + '<button class="small danger" data-ra="delold" style="margin-top:8px">Delete all earlier routes</button>' : '');
 }
 function routePeek(list, title) {
@@ -2403,7 +2560,8 @@ function refreshStartInfo() {
   $('pStartInfo').textContent = 'Everyone starts at ' + clock(+hunt.startAt) + (left > 0 ? ' (in ' + fmtTime(left) + ')' : ' (already started)') + (lim ? ' · ' + lim : '');
 }
 function downloadHuntMap() {
-  var urls = offlineUrls(huntPoints(), 250, 13, 18);
+  questElev();
+  var urls = hunt.offR ? offQuestUrls(hunt.offR) : offlineUrls(huntPoints(), 250, 13, 18);
   $('pMapInfo').textContent = 'Saving the map for offline use…'; $('pMapBtn').classList.add('hidden');
   saveTiles(urls, function (t, done) { $('pMapInfo').textContent = t; if (done) $('pMapBtn').classList.remove('hidden'); });
 }
@@ -2436,14 +2594,28 @@ function lairHtml() {
   var lair = load(K.lair) || [], groups = {}, order = [], hidden = [];
   lair.forEach(function (x, i) { var p = x.player || 'Tracker'; if (lairHidden(p)) { if (hidden.indexOf(p) < 0) hidden.push(p); return; } if (!groups[p]) { groups[p] = []; order.push(p); } groups[p].push(i); });
   var addr = load(LAIR_ADDR) || 'dragonlair.local';
-  var h = '<h2>My dragon lair</h2>';
+  var advs = load(K.adv) || [];
+  var trip = function (x) {   // distance and time for a dragon: saved with it, or found in the quest log
+    if (x.w != null) return x;
+    var a = advs.filter(function (r) { return r.won && r.code === x.code && (r.p || 'Tracker') === (x.player || 'Tracker'); })[0];
+    return a ? { w: a.walked, g: a.gt, ns: a.total } : {};
+  };
+  var h = '<h2>' + (lairHtml.troph ? 'Trophy room' : 'My dragon lair') + '</h2>';
+  lairHtml.troph = false;
+  if (order.length) {
+    var tot = 0, mi = 0;
+    order.forEach(function (p) { groups[p].forEach(function (i) { tot++; mi += +(trip(lair[i]).w || 0); }); });
+    h += '<p class="trophtot"><b>' + plural(tot, 'dragon') + '</b>' + (mi ? ' · ' + fmtDist(mi) + ' walked' : '') + (order.length > 1 ? ' · ' + order.map(function (p) { return esc(p) + ' ' + groups[p].length; }).join(', ') : '') + '</p>';
+  }
   if (!order.length) h += '<p>No dragons on this phone yet. Go find one, or load them from another phone or the Dragon Lair below.</p>';
   order.forEach(function (p) {
     h += '<h2 style="font-size:22px;color:var(--ink);margin-top:18px">' + esc(p) + '\u2019s dragons</h2>' +
       '<button class="small" data-ov="movephone" data-p="' + esc(p) + '" style="min-width:0;margin:0 0 10px">Move to another phone</button><div class="lair">';
     groups[p].slice().reverse().forEach(function (i) {
       var x = lair[i], d = x.code ? Dragons.fromCode(x.code, x.dn) : null;
-      h += '<div>' + (d ? Dragons.portrait(d) : '') + '<b>' + esc(x.name) + '</b><br>' + esc(new Date(x.t).toLocaleDateString()) + (x.lv ? '<br>Enticed at level ' + x.lv : '') + (d && d.by ? '<br><i>Discovered by ' + esc(d.by) + '</i>' : '') +
+      var tr = trip(x);
+      h += '<div>' + (d ? Dragons.portrait(d) : '') + '<b>' + esc(x.name) + '</b><br>' + esc(new Date(x.t).toLocaleDateString()) + (x.hunt ? '<br><i>' + esc(x.hunt) + '</i>' : '') +
+        (tr.w || tr.g ? '<br>' + [tr.w ? fmtDist(tr.w) + ' walked' : '', tr.g ? fmtTime(tr.g) : '', tr.ns ? plural(tr.ns, 'sign') : ''].filter(Boolean).join(' · ') : '') + (x.lv ? '<br>Enticed at level ' + x.lv : '') + (d && d.by ? '<br><i>Discovered by ' + esc(d.by) + '</i>' : '') +
         (d ? '<br><button class="small" data-ov="sendlair" data-i="' + i + '" style="min-width:0;margin-top:6px">Send to lair</button>' : '') +
         '<br><button class="small" data-ov="dscopy" data-i="' + i + '" style="min-width:0;margin-top:6px">Give a copy</button>' +
         '<br><button class="small danger" data-ov="lairdel" data-i="' + i + '" style="min-width:0;margin-top:6px">Remove from this phone</button></div>';
@@ -2571,6 +2743,7 @@ function keepAwake() { try { if ('wakeLock' in navigator) navigator.wakeLock.req
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && game && game.active) keepAwake(); });
 
 function startGame(player) {
+  wayShow(null); setTimeout(function () { questElev(); }, 3000);
   setTimeout(function () { if (typeof photosChanged === 'function') photosChanged(); }, 400);
   pHazKey = null; pQKey = null;   // redraw obstacles and side quests for the new quest
   if (!hunt.stops.length) return;
@@ -2697,7 +2870,7 @@ function navDisplay() {
   var deg = Math.round(mag) % 360;
   $('pBear').textContent = (deg < 10 ? '00' : deg < 100 ? '0' : '') + deg + '°';
   $('pCard').textContent = game.paused ? 'PAUSED' : cardinal(mag) + (hunt.decl ? ' magnetic' : '');
-  if (lvl >= 3) { $('pDist').textContent = flip ? backwards(fmtDist(d)) : fmtDist(d); $('pSub').textContent = '≈ ' + (flip ? backwards(paces(d)) : paces(d)) + ' paces'; }
+  if (lvl >= 3) { var ct = d > 25 && !(game.aq >= 0) ? climbTxt('q' + (hunt.id || ''), fix, s) : ''; $('pDist').textContent = flip ? backwards(fmtDist(d)) : fmtDist(d); $('pSub').textContent = '≈ ' + (flip ? backwards(paces(d)) : paces(d)) + ' paces' + (ct ? ' \u00b7 ' + ct : ''); }
   else { $('pDist').textContent = ''; $('pSub').textContent = ''; }
 }
 function step() {
@@ -2830,6 +3003,11 @@ $('pAbandon').addEventListener('click', function () {
 });
 
 /* ---- journal & clock ---- */
+$('wayBtn').addEventListener('click', function () {
+  if (wayTo) { wayShow(null); return; }
+  if (game && game.base) wayShow(game.base, 'Back to the start', 'ask');
+  else msgToastLocal('The start gets marked once your GPS is steady. Try again in a moment.', 4000);
+});
 $('journalBtn').addEventListener('click', function () {
   var j = game && game.journal || [];
   overlay('<h2>Dragon journal</h2>' + (j.length ? '<div class="journal">' + j.map(function (c) { return '<div><b>' + esc(c.k) + ':</b> ' + esc(c.t) + '</div>'; }).join('') + '</div>' : '<p>No clues yet. Find the first dragon sign!</p>') + '<button data-ov="go">Close</button>');
@@ -2855,10 +3033,16 @@ function tick() {
   tickHazards();
   var realLeft = game.limit ? game.limit * 60 - (now - game.start) / 1000 : 0;
   $('pTime').textContent = fmtTime(game.gt) + (bogFactor() > 1 ? ' (in the bog ' + fmtTime((game.bogUntil - now) / 1000) + ')' : game.rate < 1 ? ' (swift)' : '') + (game.limit && !game.recall ? ' · ' + fmtTime(Math.max(0, realLeft)) + ' left' : '');
+  if (game.limit && !game.recall && !game.warn5 && game.limit > 5 && realLeft <= 300 && realLeft > 0) {
+    game.warn5 = 1; save(K.game, game); beep([988, 1319, 988, 1319]); try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {}
+    if (game.base) wayShow(game.base, 'Back to the start', 'warn');
+    overlay('<h2>5 minutes left!</h2><p>' + (game.base ? 'Time to start heading back. The yellow arrow at the top points to where you started' + (fix ? ' (' + fmtDist(dist(fix, game.base)) + ' away)' : '') + '.' : 'Time to start heading back to where you started.') + '</p><button class="ember" data-ov="close">OK</button>');
+  }
   if (game.limit && !game.recall && realLeft <= 0) {
     if (game.base) {
+      wayShow(game.base, 'Back to the start', 'recall');
       game.recall = true; game.aq = -1; game.inCount = 0; game.mapKey = ''; save(K.game, game); beep([1100, 880, 660, 440]); showPlay();
-      overlay("<h2>Time's up!</h2><p>The dragon has slipped away for now. Follow the flag on your map back to where you started.</p><button class=\"ember\" data-ov=\"go\">OK</button>");
+      overlay("<h2>Time's up!</h2><p>The dragon has slipped away for now. Follow the flag on your map, or the yellow arrow at the top, back to where you started.</p><button class=\"ember\" data-ov=\"go\">OK</button>");
     } else finish("Time's up");
   }
   ovClockShow();
@@ -2884,10 +3068,10 @@ function routeCode(result, caught) {
   }).filter(function (e) { return e && e[0] != null; });
   return packCode({ k: 'r', n: game.player, tm: game.team, c: game.color, e: result, h: hunt.name || '', hid: hunt.id || '', t: game.start, l: game.legs, p: encPoly(keep),
     pt: keep.every(function (p) { return p[2] != null; }) ? encNums(keep.map(function (p) { return p[2]; })) : '', g: Math.round(game.gt || 0), ns: game.order.length, ev: evs,
-    dn: caught ? dragon().fullName : '', lv: diffOf(game.level), rw: game.rw, hz: game.hzHit || [] });
+    dn: caught ? dragon().fullName : '', dc: caught ? dragon().code : '', dd: caught ? (game.dn || '') : '', lv: diffOf(game.level), rw: game.rw, hz: game.hzHit || [] });
 }
 function finish(result) {
-  game.active = false;
+  game.active = false; wayShow(null);
   var won = result === 'Finished', d = dragon();
   try { if (wake) wake.release(); } catch (e) {}
   beep(won ? [523, 659, 784, 1047, 784, 1047] : [880, 660, 440]);
@@ -2897,13 +3081,14 @@ function finish(result) {
   var wonIdx = -1;
   if (won) { var lair = load(K.lair) || []; lair.push({ code: d.code, dn: game.dn || '', name: d.fullName, player: game.player, t: Date.now(), hunt: hunt.name || '', lv: diffOf(game.level) }); save(K.lair, lair); wonIdx = lair.length - 1; }
   var adv = saveAdventure(result, won, code);
+  if (wonIdx >= 0 && adv) { var lr = load(K.lair) || []; if (lr[wonIdx]) { lr[wonIdx].w = adv.walked; lr[wonIdx].g = adv.gt; lr[wonIdx].ns = adv.total; save(K.lair, lr); } }
   var rows = legRows(game.legs);
   overlay((won ? '<h2>You found the dragon!</h2><p class="dname">' + esc(d.fullName) + '</p>' + Dragons.portrait(d) + statsHtml(d)
       : '<h2>' + esc(result) + '</h2><p>The dragon got away this time...</p>' + Dragons.portrait(d, 'escaped')) +
     '<p>' + esc((game.team ? game.team + ' · ' : '') + game.player) + ' · ' + game.legs.length + ' of ' + game.order.length + ' signs · time ' + fmtTime(game.gt) + '</p>' + (won ? '<p style="font-size:17px">Enticed at ' + esc(levelLabel(diffOf(game.level))) + '</p>' + shareBox(wonIdx) : '') +
     (rows ? '<div style="width:100%;max-width:520px;overflow-x:auto"><table>' + LEG_HEAD + rows + '</table></div>' : '') +
     '<button class="ember" data-ov="advopen" data-id="' + esc(adv.id) + '">Read the quest log &amp; see my map</button>' +
-    (game.from === 'leader' ? '<p style="font-size:15px;opacity:.8">Your route is on the Routes tab.</p>' : '<button data-ov="qr">Show my route for the Quest Leader</button>' + '<button data-ov="phsend" data-k="quest">Send my route &amp; photos over Wi-Fi</button>') +
+    (game.from === 'leader' ? '<p style="font-size:15px;opacity:.8">Your route is on the Routes tab.</p>' : '<button class="primary" data-ov="qsend">Send to the Quest Leader</button>') +
     '<button data-ov="done">Done</button>');
 }
 function showRouteQr(code) {
@@ -3053,7 +3238,7 @@ function showAdventure(id) {
     (r.track || (r.stops || []).length ? '<div id="advMap" class="advmap"></div>' : '') +
     '<div class="questlog">' + (r.log || questLog(r)).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
     (function () { var ph = PHOTOS.filter(function (p) { return p.ctx && p.ctx.aid === r.id; }); return ph.length ? '<button class="ember" data-ov="phgal" data-aid="' + esc(r.id) + '">' + plural(ph.length, 'photo') + ' from this quest</button>' : ''; })() +
-    (r.route ? '<button data-ov="advqr" data-id="' + esc(r.id) + '">Show this route for the Quest Leader</button><button data-ov="phsend" data-k="quest">Send route &amp; photos over Wi-Fi</button>' : '') +
+    (r.route ? '<button data-ov="advqr" data-id="' + esc(r.id) + '">Send to the Quest Leader</button>' : '') +
     '<button data-ov="advlist">All my adventures</button><button data-ov="done">Close</button><button class="small danger" data-ov="advdel" data-id="' + esc(r.id) + '">Remove this adventure</button>');
   if (!$('advMap')) return;
   advMap = L.map('advMap', { zoomControl: true, attributionControl: true });
@@ -3123,6 +3308,22 @@ $('ov').addEventListener('click', function (e) {
     return;
   }
   if (a === 'qr') { showRouteQr(load(K.last)); return; }
+  if (a === 'qsend') { questSend(); return; }
+  if (a === 'cardshare') { cardShare(); return; }
+  if (a === 'mapsold' || a === 'mapsall') {
+    var mb = e.target; if (!/again/.test(mb.textContent)) { mb.dataset.t = mb.textContent; mb.textContent = 'Tap again to clear'; return; }
+    mb.textContent = 'Clearing\u2026';
+    (a === 'mapsold' ? clearOldMaps(30) : caches.delete(NTILES).then(function () { return { all: 1 }; })).then(function (r) {
+      mb.textContent = r.all ? 'Cleared all' : r.n ? 'Cleared ' + fmtBytes(r.bytes) : 'Nothing old to clear'; mapStoreInfo(); offBadge();
+      setTimeout(function () { mb.textContent = mb.dataset.t; }, 2500);
+    }).catch(function () { mb.textContent = mb.dataset.t; });
+    return;
+  }
+  if (a === 'offsave') { offSave(+e.target.getAttribute('data-r')); return; }
+  if (a === 'offscreen') { $('ov').classList.add('hidden'); var bb = map.getBounds(), uu = offlineUrls([[bb.getNorth(), bb.getWest()], [bb.getSouth(), bb.getEast()]], 150, 12, 18); if (uu.length > 3000) { msg('That area is too big. Zoom in closer and try again.'); return; } saveTiles(uu, function (t, done) { msg(t); if (done) offBadge(); }); return; }
+  if (a === 'qswifi') { sendPhotos('quest', { ph: QS.ph, dr: QS.dr, full: QS.full, code: questSend.code }); return; }
+  if (a === 'qsnet') { questSendNet(); return; }
+  if (a === 'qsqr') { showRouteQr(questSendCode()); return; }
   if (a === 'lairview') { overlay(lairHtml()); return; }
   if (a === 'sendlair') { sendToLair(+e.target.getAttribute('data-i')); return; }
   if (a === 'dsgive') { shareGive(+e.target.getAttribute('data-i')); return; }
@@ -3212,7 +3413,7 @@ $('ov').addEventListener('click', function (e) {
   }
   if (a === 'advopen') { showAdventure(e.target.getAttribute('data-id')); return; }
   if (a === 'advlist') { showAdventures(); return; }
-  if (a === 'advqr') { var ad = findAdv(e.target.getAttribute('data-id')); if (ad && ad.route) showRouteQr(ad.route); return; }
+  if (a === 'advqr') { var ad = findAdv(e.target.getAttribute('data-id')); if (ad && ad.route) questSend(ad.route); return; }
   if (a === 'advdel') {
     if (e.target.textContent !== 'Tap again to remove') { e.target.textContent = 'Tap again to remove'; return; }
     save(K.adv, (load(K.adv) || []).filter(function (x) { return x.id !== e.target.getAttribute('data-id'); }));
@@ -3599,6 +3800,44 @@ function fetchElevNow(spots) {
   })(i);
   return Promise.all(jobs).then(function () { if (out.filter(function (v) { return v != null; }).length < spots.length * 0.5) throw new Error('few'); return out; });
 }
+/* ---- an elevation grid for an area, from USGS, kept on the phone (so 'uphill or downhill' works offline) ----
+   Phone GPS height is often 30-60 ft off, so the climb to a target comes from the map's ground heights at both spots. */
+function egGet(key) { return load('ddd.eg.' + key); }
+function egCovers(g, pts) { return g && pts.every(function (p) { return p[0] >= g.s && p[0] <= g.n && p[1] >= g.w && p[1] <= g.e; }); }
+function egBuild(key, pts, padM) {
+  var old = egGet(key); if (egCovers(old, pts)) return Promise.resolve(old);
+  if (!pts.length || navigator.onLine === false) return Promise.resolve(null);
+  if (egBuild.busy === key) return Promise.resolve(null); egBuild.busy = key;
+  var n = -90, s = 90, e = -180, w = 180; pts.forEach(function (p) { n = Math.max(n, p[0]); s = Math.min(s, p[0]); e = Math.max(e, p[1]); w = Math.min(w, p[1]); });
+  var kx = Math.cos((n + s) / 2 * rad), dLa = padM / 110540, dLo = padM / (111320 * kx); n += dLa; s -= dLa; e += dLo; w -= dLo;
+  var hM = (n - s) * 110540, wM = (e - w) * 111320 * kx, sp = Math.max(15, Math.max(hM, wM) / 29), ny = Math.min(30, Math.ceil(hM / sp) + 1), nx = Math.min(30, Math.ceil(wM / sp) + 1);
+  var spots = []; for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) spots.push([s + (n - s) * j / (ny - 1), w + (e - w) * i / (nx - 1)]);
+  return fetchElevNow(spots).then(function (v) {
+    var g = { s: s, n: n, w: w, e: e, nx: nx, ny: ny, v: fillGaps(v).map(function (x) { return Math.round(x * 10); }) };
+    save('ddd.eg.' + key, g);
+    var keys = (load('ddd.egk') || []).filter(function (k) { return k !== key; }); keys.unshift(key);
+    keys.slice(6).forEach(function (k) { try { localStorage.removeItem('ddd.eg.' + k); } catch (x) {} }); save('ddd.egk', keys.slice(0, 6));
+    egBuild.busy = null; return g;
+  }, function () { egBuild.busy = null; return null; });
+}
+function egAt(g, lat, lon) {   // ground height in metres (bilinear), or null outside the grid
+  if (!g || lat < g.s || lat > g.n || lon < g.w || lon > g.e) return null;
+  var fx = (lon - g.w) / (g.e - g.w) * (g.nx - 1), fy = (lat - g.s) / (g.n - g.s) * (g.ny - 1), i = Math.min(g.nx - 2, Math.floor(fx)), j = Math.min(g.ny - 2, Math.floor(fy)), a = fx - i, b = fy - j;
+  var V = function (ii, jj) { return g.v[jj * g.nx + ii] / 10; };
+  return (V(i, j) * (1 - a) + V(i + 1, j) * a) * (1 - b) + (V(i, j + 1) * (1 - a) + V(i + 1, j + 1) * a) * b;
+}
+function climbTxt(key, from, to) {   // "about 150 ft uphill", or '' when it's roughly level (or unknown)
+  var g = egGet(key), a = from && egAt(g, from.lat, from.lon), b = to && egAt(g, to.lat, to.lon);
+  if (a == null || b == null) return '';
+  var dz = b - a; if (Math.abs(dz) < 9) return '';
+  var amt = hunt.units === 'm' ? Math.round(Math.abs(dz) / 5) * 5 + ' m' : Math.round(Math.abs(dz) * 3.28084 / 10) * 10 + ' ft';
+  return 'about ' + amt + (dz > 0 ? ' uphill' : ' downhill');
+}
+function questElev() {   // the ground heights around the quest, fetched once (with the offline map, or at the start)
+  if (!hunt.stops.length) return Promise.resolve(null);
+  var pts = huntPoints(); if (fix && Date.now() - fix.t < 300000 && pts.some(function (q) { return dist(fix, { lat: q[0], lon: q[1] }) < 3000; })) pts.push([fix.lat, fix.lon]);
+  return egBuild('q' + (hunt.id || ''), pts, Math.max(hunt.offR || 0, 600));
+}
 /* evenly spaced spots along a line, for asking elevations */
 function spotsAlong(pts, cum, step) {
   var total = cum[cum.length - 1], d = [], s = [], j = 1;
@@ -3786,7 +4025,9 @@ function hikeOnFix() {
     g.classList.remove('hidden');
   } else if (hGoal && fix) {
     var b = magBearing(fix, hGoal), d = dist(fix, hGoal);
-    g.innerHTML = '<div class="hgrow"><span class="hgl">To ' + esc(hGoal.name) + (d < 15 ? ': you’re there!' : '') + '</span><b>' + fmtDist(d) + '</b><b>' + b + '° ' + cardinal(b) + '</b><span class="hgbtns"><button class="small" id="hGoalX" aria-label="Stop navigating"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>';
+    var gk = 'g' + Math.round(hGoal.lat * 1e4) + '_' + Math.round(hGoal.lon * 1e4), gct = d > 25 ? climbTxt(gk, fix, hGoal) : '';
+    if (!gct && d > 25 && !egCovers(egGet(gk), [[fix.lat, fix.lon]]) && !(hikeOnFix.egT > Date.now() - 120000)) { hikeOnFix.egT = Date.now(); egBuild(gk, [[fix.lat, fix.lon], [hGoal.lat, hGoal.lon]], Math.min(1500, Math.max(200, d * 0.4))); }
+    g.innerHTML = '<div class="hgrow"><span class="hgl">To ' + esc(hGoal.name) + (d < 15 ? ': you’re there!' : '') + (gct ? ' <span class="hint">(' + gct + ')</span>' : '') + '</span><b>' + fmtDist(d) + '</b><b>' + b + '° ' + cardinal(b) + '</b><span class="hgbtns"><button class="small" id="hGoalX" aria-label="Stop navigating"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>';
     if (d < 15 && !hGoal.there) { hGoal.there = true; beep0([659, 880, 1047]); }
     aim = [[fix.lat, fix.lon], [hGoal.lat, hGoal.lon]]; g.classList.remove('hidden');
   } else g.classList.add('hidden');
@@ -4276,23 +4517,24 @@ function rtcFail(why) { var det = rtcDetails(); rtcClose(); overlay('<h2>Couldn\
 function photoSet(kind) {
   return PHOTOS.filter(function (p) { return p.own && p.ctx && p.ctx.kind === kind && (kind !== 'scav' || (SP && SP.h && p.ctx.sid === SP.h.id)); });
 }
-function sendPhotos(kind) {
+function sendPhotos(kind, opt) {
+  opt = opt || {};
   if (typeof RTCPeerConnection === 'undefined') { overlay('<h2>Not available</h2><p>This phone’s browser can’t make direct Wi-Fi connections.</p><button data-ov="close">OK</button>'); return; }
-  var list = photoSet(kind);
+  var list = opt.ph === false ? [] : photoSet(kind);
   if (kind === 'scav' && !(SP && SP.h && SP.joined)) { overlay('<h2>Nothing to send</h2><p>Join a hunt first.</p><button data-ov="close">OK</button>'); return; }
   if (!list.length && !(kind === 'quest' && load(K.last)) && kind !== 'scav') { overlay('<h2>Nothing to send</h2><p>Take some photos first.</p><button data-ov="close">OK</button>'); return; }
   rtcClose(); overlay('<h2>Send photos</h2><p>Getting ready…</p>');
   camUnlock().then(function () {
     var pc = new RTCPeerConnection({ iceServers: [] }), ch = pc.createDataChannel('ddd', { ordered: true });
     ch.binaryType = 'arraybuffer';
-    RTC = { pc: pc, ch: ch, role: 'send', kind: kind };
+    RTC = { pc: pc, ch: ch, role: 'send', kind: kind, opt: opt };
     ch.onopen = function () { rtcMsg('Connected! Sending…'); clearTimeout(RTC.timer); };
     ch.onmessage = function (e) { rtcSenderMsg(e.data); };
     pc.onconnectionstatechange = function () { if (pc.connectionState === 'failed') rtcFail(); };
     return pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { return rtcWait(pc); }).then(function () {
       var who = kind === 'scav' ? SP.team : kind === 'quest' ? ((game && game.player) || load(K.name) || 'A tracker') : (load(K.name) || 'A friend');
       var url = BASE + '#rtc=' + packCode({ k: 'rtc', s: rtcSdp(pc.localDescription.sdp), w: who, n: list.length }); RTC.url = url;
-      overlay('<h2>Send ' + plural(list.length, 'photo') + '</h2><p class="hint">Both phones on the same Wi-Fi (home Wi-Fi or a phone’s hotspot; no internet needed).</p>' +
+      overlay('<h2>' + (kind === 'quest' ? 'Send to the Quest Leader' : 'Send ' + plural(list.length, 'photo')) + '</h2><p class="hint">Both phones on the same Wi-Fi (home Wi-Fi or a phone’s hotspot; no internet needed).</p>' +
         '<p><b>1.</b> ' + (kind === 'scav' ? 'The organizer' : kind === 'quest' ? 'The Quest Leader' : 'The other phone') + ' taps <b>Scan</b> and scans this code:</p><div class="qr">' + qrSvg(url) + '</div>' +
         '<p><b>2.</b> A code appears on their phone. Scan it:</p><button class="ember" data-ov="rtcscan">Scan their code</button><button data-ov="rtccancel">Cancel</button>');
     });
@@ -4327,16 +4569,18 @@ function rtcSenderMsg(data) {
   var m; try { m = JSON.parse(data); } catch (e) { return; }
   if (m.t !== 'have' || !RTC) return;
   var have = {}; (m.ids || []).forEach(function (id) { have[id] = 1; });
-  var ch = RTC.ch, list = photoSet(RTC.kind).filter(function (p) { return !have[p.id]; });
-  var codes = []; if (RTC.kind === 'quest') (load(K.adv) || []).forEach(function (a) { if (a.route) codes.push(a.route); });
+  var op = RTC.opt || {}, ch = RTC.ch, list = op.ph === false ? [] : photoSet(RTC.kind).filter(function (p) { return !have[p.id]; });
+  var codes = []; if (RTC.kind === 'quest') { if (op.code) codes.push(op.code); (load(K.adv) || []).forEach(function (a) { if (a.route && a.route !== op.code) codes.push(a.route); }); }
   if (!codes.length && RTC.kind === 'quest' && load(K.last)) codes.push(load(K.last));
+  if (op.dr === false) codes = codes.map(codeNoDragon);
   ch.send(JSON.stringify({ t: 'hello', n: list.length, routes: codes.slice(0, 20), rep: RTC.kind === 'scav' ? svReport() : null }));
   var i = 0, sent = 0;
   var waitRoom = function () { return new Promise(function (res) { if (ch.bufferedAmount < 1 << 20) return res(); ch.bufferedAmountLowThreshold = 256 * 1024; ch.onbufferedamountlow = function () { ch.onbufferedamountlow = null; res(); }; }); };
   var next = function () {
     if (i >= list.length) { ch.send(JSON.stringify({ t: 'done' })); setTimeout(function () { overlay('<h2>Sent!</h2><p>' + plural(sent, 'photo') + ' sent' + (list.length < photoSet(RTC.kind).length ? ' (the others were already there)' : '') + (RTC.kind === 'scav' ? ' The organizer has your results.' : '') + '.</p><button data-ov="close">Done</button>'); rtcClose(); }, 400); return; }
     var p = list[i++];
-    pGet(p.id).then(function (full) { return full.blob.arrayBuffer().then(function (buf) {
+    pGet(p.id).then(function (full) {
+      return (RTC.kind === 'quest' && !op.full && full.blob.size > 250000 ? shrinkPhoto(full.blob, 1000, 0.75).then(function (r) { return r.blob; }, function () { return full.blob; }) : Promise.resolve(full.blob)).then(function (bl) { return bl.arrayBuffer(); }).then(function (buf) {
       var meta = Object.assign({}, full); delete meta.blob;
       ch.send(JSON.stringify({ t: 'p', meta: meta, size: buf.byteLength }));
       var off = 0, chunk = function () {
@@ -4356,9 +4600,9 @@ function rtcReceiver(ch) {
   ch.onmessage = function (e) {
     if (typeof e.data === 'string') {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'hello') { total = m.n; if (m.rep) { svGotReport(m.rep); if (RTC) RTC.sv = 1; } (m.routes || []).forEach(function (c) { try { importCode(c); if (RTC) RTC.rt = 1; } catch (x) {} }); rtcMsg(total ? 'Receiving ' + plural(total, 'photo') + '…' : 'Got their route.'); }
+      if (m.t === 'hello') { total = m.n; if (m.rep) { svGotReport(m.rep); if (RTC) RTC.sv = 1; } (m.routes || []).forEach(function (c) { try { var said = importCode(c); if (RTC) { RTC.rt = 1; if (/dragon/.test(said || '')) RTC.dr = 1; } } catch (x) {} }); rtcMsg(total ? 'Receiving ' + plural(total, 'photo') + '…' : 'Got their route.'); }
       if (m.t === 'p') { cur = m; parts = []; have = 0; }
-      if (m.t === 'done') saving.then(function () { var n = RTC ? RTC.got : 0, who = RTC ? RTC.from : '', rt = RTC && RTC.rt, RTC_sv = RTC && RTC.sv; rtcClose(); photosChanged(); if (typeof renderRoutes === 'function') renderRoutes(); if (RTC_sv && !$('scav').classList.contains('hidden')) svTabSel('svResults'); overlay('<h2>Got them!</h2><p>' + plural(n, 'new photo') + ' from ' + esc(who) + (n && !RTC_sv ? '. They’re on the map where they were taken' : '') + '.' + (rt ? ' Their route is on the Routes tab.' : '') + (RTC_sv ? ' Mark their photos on the Results tab.' : '') + '</p><button data-ov="close">Done</button>'); });
+      if (m.t === 'done') saving.then(function () { var n = RTC ? RTC.got : 0, who = RTC ? RTC.from : '', rt = RTC && RTC.rt, gdr = RTC && RTC.dr, RTC_sv = RTC && RTC.sv; rtcClose(); photosChanged(); if (typeof renderRoutes === 'function') renderRoutes(); if (RTC_sv && !$('scav').classList.contains('hidden')) svTabSel('svResults'); overlay('<h2>Got them!</h2><p>' + plural(n, 'new photo') + ' from ' + esc(who) + (n && !RTC_sv ? '. They’re on the map where they were taken' : '') + '.' + (rt ? ' Their route is on the Routes tab.' : '') + (gdr ? ' A copy of their dragon is in your lair.' : '') + (RTC_sv ? ' Mark their photos on the Results tab.' : '') + '</p><button data-ov="close">Done</button>'); });
       return;
     }
     if (!cur) return;
@@ -4773,6 +5017,14 @@ setInterval(function () {
   if (st === 'done' && !SP.done) { SP.done = svNow(); svOutClear(); spSave(); beep([784, 659, 523, 392]); svWake(false); if (!$('scavp').classList.contains('hidden')) svDoneMsg('Time\u2019s up!'); }
   if (st !== svLastSt) { var was = svLastSt; svLastSt = st; if (!$('scavp').classList.contains('hidden')) svpRender(); if (st === 'play' && was === 'wait') { beep([523, 659, 784, 1047]); svWake(true); overlay('<h2>Go!</h2><p>The hunt has started. Find everything on the list and take a photo of each.</p><button class="ember" data-ov="close">Let’s go</button>'); } }
   if (st === 'play' && SP.out) svOutTick();
+  if (st === 'play' && SP.h.lm > 5 && !SP.warn5 && svLeft() <= 300000 && svLeft() > 0) {
+    SP.warn5 = 1; spSave(); beep([988, 1319, 988, 1319]); try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {}
+    var st0 = SP.trk && SP.trk[0];
+    if (st0 && !SP.out) wayShow({ lat: st0[0], lon: st0[1] }, 'Back to the start', 'warn');
+    if (!$('scavp').classList.contains('hidden')) overlay('<h2>5 minutes left!</h2><p>Finish up and head back.' + (st0 ? ' The yellow arrow at the top points to where you started.' : '') + '</p><button class="primary" data-ov="close">OK</button>');
+    else msgToastLocal('<b>5 minutes left</b> in the hunt.', 8000);
+  }
+  if (st === 'done' && wayTo && wayTo.why === 'out') wayShow(null);
   if (st === 'break') svBreakTick();
   if (!$('scavp').classList.contains('hidden')) svpClock();
 }, 1000);
@@ -4853,7 +5105,7 @@ function svOnFix() {
   else { var d = dist({ lat: SP.last[0], lon: SP.last[1] }, fix); if (d >= Math.max(6, fix.acc * 0.6)) { SP.dist = (SP.dist || 0) + d; SP.last = here; var lt = SP.trk[SP.trk.length - 1]; if (!lt || dist({ lat: lt[0], lon: lt[1] }, fix) >= 10) SP.trk.push([r6(fix.lat), r6(fix.lon)]); if (SP.trk.length > 1500) SP.trk = SP.trk.filter(function (p, i) { return i % 2 === 0; }); spSave(); } }
   var a = SP.h.a; if (!a || a.length < 3) return;
   var outside = !svInside(a, fix.lat, fix.lon) && svEdgeDist(a, fix.lat, fix.lon) > Math.max(5, Math.min(fix.acc, 15));
-  if (outside && !SP.out) { SP.out = svNow(); spSave(); beep([880, 440, 880, 440]); svOutTick(); }
+  if (outside && !SP.out) { SP.out = svNow(); spSave(); beep([880, 440, 880, 440]); svOutTick(); var wp = svEdgePt(a, fix.lat, fix.lon); if (wp) wayShow(wp, 'Back inside the red line', 'out'); }
   else if (!outside && SP.out && svInside(a, fix.lat, fix.lon)) { svOutClear(); beep([523, 784]); }
 }
 function svOutTick() {
@@ -4865,7 +5117,7 @@ function svOutTick() {
   $('svRedTxt').innerHTML = '<b>Out of bounds!</b><br>Get back inside the red line in<br><span class="svbig">' + fmtTime(left / 1000) + '</span>' + (SP.strikes ? '<br>' + plural(SP.strikes, 'penalty', 'penalties') + (SP.h.pn ? ' (−' + SP.strikes * SP.h.pn + ' points)' : '') : (SP.h.pn ? '<br>or lose ' + SP.h.pn + ' points' : ''));
   try { if (navigator.vibrate && Math.round(left / 1000) % 5 === 0) navigator.vibrate(300); } catch (e) {}
 }
-function svOutClear() { if (SP) { SP.out = 0; spSave(); } $('svRed').classList.add('hidden'); }
+function svOutClear() { if (SP) { SP.out = 0; spSave(); } $('svRed').classList.add('hidden'); if (wayTo && wayTo.why === 'out') { wayTo = null; if (SP && SP.warn5 && SP.trk && SP.trk[0]) wayShow({ lat: SP.trk[0][0], lon: SP.trk[0][1] }, 'Back to the start', 'warn'); else wayDraw(); } }
 function svReport() {
   var mine = svMyPhotos();
   return { sid: SP.h.id, n: SP.h.n, team: SP.team, dev: SP.dev, dist: Math.round(SP.dist || 0), strikes: SP.strikes || 0, brk: Math.round(svBrkUsed()), found: mine.map(function (p) { return p.ctx.item; }), trk: encPoly(SP.trk || []), t: SP.done || svNow() };
@@ -4949,6 +5201,7 @@ function msgGot(m, via) {
   if (m.k === 'x') { delete g.members[who]; grpSave(); chatRefresh(m.g); return; }
   var mem = g.members[who] = Object.assign(g.members[who] || {}, { n: m.f, d: m.d, seen: m.t || Date.now() });
   if (m.k === 'tr') { trGot(m.g, who, m, mem); grpSave(); livePositions(); return; }
+  if (m.k === 'rc') { grpSave(); if (g.lead && m.c) { var said = ''; try { said = importCode(m.c); } catch (x) {} if (said) msgToastLocal(esc(said), 7000); } return; }
   if (m.la != null && m.lo != null) { mem.la = m.la; mem.lo = m.lo; mem.lt = m.t || Date.now(); }
   if (m.k === 'h' && !m.re) { setTimeout(function () { msgSend(m.g, { k: 'h', re: 1 }); }, 500 + Math.random() * 1500); }   // answer a hello so they see us too
   if (m.k === 'm') {
@@ -5945,6 +6198,38 @@ function svFinder() {
   el.innerHTML = '<div class="svarrow" style="transform:rotate(' + Math.round(rot) + 'deg)"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></div><div><b>' + esc(it[1]) + '</b><br><span class="svbig2">' + fmtDist(d) + '</span><br>' + mb + '° ' + cardinal(mb) + ' (compass)' +
     (svHead == null ? '<br><span class="hint">Arrow: north is up</span>' : '') + '</div><button class="small" data-svstop="1">Stop</button>';
 }
+/* ---- the way back: a big arrow and distance to a safe spot (the start, or back inside a hunt's boundary) ----
+   Shown at every difficulty level: it's for safety, not for finding the dragon. */
+var wayTo = null;
+function wayShow(t, label, why) {
+  wayTo = t ? { lat: t.lat, lon: t.lon, label: label || 'Back to the start', why: why || '', closable: why !== 'out' } : null;
+  if (wayTo) svOrient();
+  wayDraw();
+}
+function wayDraw() {
+  var el = $('wayBack'); if (!el) return;
+  var onScreen = !$('play').classList.contains('hidden') || !$('scavp').classList.contains('hidden');
+  if (!wayTo || !onScreen) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  if (!fix) { el.innerHTML = '<div><b>' + esc(wayTo.label) + '</b><br><span class="hint">Waiting for GPS\u2026</span></div>'; return; }
+  var d = dist(fix, wayTo), tb = bearing(fix, wayTo), mb = typeof magBearing === 'function' ? magBearing(fix, wayTo) : tb, rot = svHead != null ? tb - svHead : tb;
+  if (d < 12 && wayTo.why !== 'out') { el.innerHTML = '<div><b>' + esc(wayTo.label) + '</b><br><span class="wbd">You\u2019re there</span></div>' + (wayTo.closable ? '<button class="small" data-way="x">OK</button>' : ''); return; }
+  el.innerHTML = '<div class="wbarrow" style="transform:rotate(' + Math.round(rot) + 'deg)"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></div>' +
+    '<div><b>' + esc(wayTo.label) + '</b><br><span class="wbd">' + fmtDist(d) + '</span> <span class="hint">' + Math.round(mb) + '° ' + cardinal(mb) + '</span>' +
+    (svHead == null ? '<br><span class="hint">Arrow: north is up</span>' : '') + '</div>' + (wayTo.closable ? '<button class="small" data-way="x" aria-label="Hide">Hide</button>' : '');
+}
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-way]'); if (!b) return; wayTo = null; wayDraw(); });
+function svEdgePt(area, lat, lon) {   // the nearest point on the boundary, nudged a little inside
+  var o = area[0], p = svXY(o, [lat, lon]), best = Infinity, bp = null;
+  for (var i = 0; i < area.length; i++) {
+    var a = svXY(o, area[i]), b = svXY(o, area[(i + 1) % area.length]), dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    var t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0, x = a[0] + t * dx, y = a[1] + t * dy, dd = Math.hypot(x - p[0], y - p[1]);
+    if (dd < best) { best = dd; bp = [x, y]; }
+  }
+  if (!bp) return null;
+  var k = best > 0 ? 1 + 8 / best : 1, q = [p[0] + (bp[0] - p[0]) * k, p[1] + (bp[1] - p[1]) * k];   // 8 m past the line
+  return { lat: o[0] + q[1] / 110540, lon: o[1] + q[0] / (111320 * Math.cos(o[0] * rad)) };
+}
 var svOriOn = false;
 function svOrient() {   // the phone's compass, so the arrow can point the right way
   if (svOriOn) return; svOriOn = true;
@@ -5954,7 +6239,7 @@ function svOrient() {   // the phone's compass, so the arrow can point the right
     else if (e.absolute && e.alpha != null) hd = (360 - e.alpha) % 360;
     if (hd == null) return;
     hd = (hd + (screen.orientation && screen.orientation.angle || 0)) % 360;
-    svHead = hd; if (SP && SP.tgt) { var a = document.querySelector('#svFind .svarrow'); if (a && fix) { var it = SP.h.it.filter(function (x) { return x[0] === SP.tgt; })[0], h = it && svHid(it); if (h) a.style.transform = 'rotate(' + Math.round(bearing(fix, h) - svHead) + 'deg)'; } }
+    svHead = hd; if (wayTo && !(wayDraw.t > Date.now() - 250)) { wayDraw.t = Date.now(); wayDraw(); } if (SP && SP.tgt) { var a = document.querySelector('#svFind .svarrow'); if (a && fix) { var it = SP.h.it.filter(function (x) { return x[0] === SP.tgt; })[0], h = it && svHid(it); if (h) a.style.transform = 'rotate(' + Math.round(bearing(fix, h) - svHead) + 'deg)'; } }
   };
   if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', on);
   else window.addEventListener('deviceorientation', on);
@@ -6038,6 +6323,9 @@ function showSettings(msg) {
         names.map(function (p) { return '<label class="setchk"><input type="checkbox" data-lairp="' + esc(p) + '"' + (lairHidden(p) ? '' : ' checked') + '><span>' + esc(p) + '\u2019s dragons</span></label>'; }).join('')
         : '<p class="hint">No dragons on this phone yet.</p>');
     })() +
+    sec('maps', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Saved maps', '<p class="hint" id="mapStore">Checking\u2026</p>' +
+      '<button class="small" data-ov="mapsold">Clear maps not used in 30 days</button><button class="small danger" data-ov="mapsall">Clear all saved maps</button>' +
+      '<p class="hint">Maps for this quest, your hunt, saved trails and flags, and where you are now are always kept. Cleared maps download again when you need them (on Wi-Fi is best).</p>') +
     (NATIVE ? sec('ph', '<svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg> Photos', setChk('phGal', 'Also save each photo to the phone\u2019s Gallery', 'Full size, in the Pictures folder. They stay even if the app is removed.')) : '') +
     sec('snd', '<svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Notifications &amp; sounds',
       setSel('notif', SETSEL.notif, 'Notifications for messages') +
@@ -6061,7 +6349,7 @@ function showSettings(msg) {
     (msg ? '<p class="hint" style="color:#b3261e">' + esc(msg) + '</p>' : '') +
     '</div><button data-ov="setdone">Done</button>');
 }
-document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('setsec') && e.target.open) setOpen = e.target.getAttribute('data-sec'); }, true);
+document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('setsec') && e.target.open) { setOpen = e.target.getAttribute('data-sec'); if (setOpen === 'maps') mapStoreInfo(); } }, true);
 document.addEventListener('change', function (e) {
   var lp = e.target.getAttribute && e.target.getAttribute('data-lairp');
   if (lp != null) { var hd = (SET.lairHide || []).filter(function (x) { return x !== lp; }); if (!e.target.checked) hd.push(lp); SET.lairHide = hd; setSave(); return; }
@@ -6258,6 +6546,124 @@ function photoLog() {
 
 /* ================= the Quest Leader's routes: this quest on the map, older quests kept on the Routes tab ================= */
 function routeIsCurrent(r) { return !!r.hid && r.hid === hunt.id; }
+
+/* ---- the quest summary card: one picture for everyone to keep ----
+   Drawn here from the routes (no map tiles: map servers don't allow copying their pictures into an image),
+   on a plain paper background with the signs, every route in its color, the results, the dragons and a few photos. */
+function routeResult(r) {
+  var tot = 0, walk = 0; (r.legs || []).forEach(function (l) { tot += l[0]; walk += l[1]; });
+  if (!walk && r.pts) for (var i = 1; i < r.pts.length; i++) walk += dist({ lat: r.pts[i - 1][0], lon: r.pts[i - 1][1] }, { lat: r.pts[i][0], lon: r.pts[i][1] });
+  return { found: (r.legs || []).length, of: r.ns || hunt.stops.length, time: r.g || tot, walk: walk, won: !!r.dn };
+}
+function questCard() {
+  var list = routes.filter(routeIsCurrent);
+  if (!list.length) { overlay('<h2>No routes yet</h2><p>Get each tracker\u2019s route first (they tap <b>Send to the Quest Leader</b>), then make the card.</p><button data-ov="close">OK</button>'); return; }
+  overlay('<h2>Making the card\u2026</h2>');
+  var t0 = Math.min.apply(null, list.map(function (r) { return r.t || Date.now(); })), t1 = Math.max.apply(null, list.map(function (r) { return (r.t || 0) + (r.g || 0) * 1000; })) + 3600e3;
+  var phs = PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'quest' && p.t >= t0 - 600e3 && p.t <= t1; }).slice(-4);
+  var drs = []; list.forEach(function (r) { if (!r.dn) return; var lx = (load(K.lair) || []).filter(function (x) { return x.name === r.dn; })[0]; drs.push({ r: r, d: lx && lx.code ? Dragons.fromCode(lx.code, lx.dn) : null }); });
+  var imgOf = function (src) { return new Promise(function (res) { if (!src) return res(null); var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); };
+  var fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('60px Uncial'), document.fonts.load('30px Fell'), document.fonts.load('italic 30px Fell')]).catch(function () {}) : Promise.resolve();
+  Promise.all([fontsReady,
+    Promise.all(phs.map(function (p) { return pGet(p.id).then(function (f) { return f && f.blob ? createImageBitmap(f.blob) : null; }).catch(function () { return imgOf(p.thumb); }); })),
+    Promise.all(drs.map(function (x) { return imgOf(x.d && x.d.img); }))
+  ]).then(function (got) { cardDraw(list, got[1].filter(Boolean), drs, got[2]); }).catch(function (e) { overlay('<h2>Couldn\u2019t make the card</h2><p>' + esc(String(e && e.message || e)) + '</p><button data-ov="close">OK</button>'); });
+}
+function cardDraw(list, photos, drs, drImgs) {
+  var nres = Math.min(6, list.length), W = 1080, H = 190 + 560 + 76 + 54 * nres + (list.length > 6 ? 40 : 0) + (drs.length ? 330 : 30) + (photos.length ? 300 : 0) + 70, c = document.createElement('canvas'); c.width = W; c.height = Math.max(1080, H); H = c.height;
+  var x = c.getContext('2d'), ink = '#2b2118', red = '#8e1f14', paper = '#f3ead3';
+  x.fillStyle = paper; x.fillRect(0, 0, W, H);
+  x.strokeStyle = ink; x.lineWidth = 6; x.strokeRect(18, 18, W - 36, H - 36); x.lineWidth = 2; x.strokeRect(30, 30, W - 60, H - 60);
+  var fit = function (txt, max, size, font) { var s = size; do { x.font = font.replace('#', s); s -= 2; } while (x.measureText(txt).width > max && s > 18); };
+  x.textAlign = 'center'; x.fillStyle = red; fit(hunt.name || 'Dragon quest', W - 140, 76, '#px Uncial, serif'); x.fillText(hunt.name || 'Dragon quest', W / 2, 118);
+  var t0 = Math.min.apply(null, list.map(function (r) { return r.t || Date.now(); }));
+  x.fillStyle = ink; x.font = 'italic 30px Fell, serif'; x.fillText(new Date(t0).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ' \u00b7 ' + plural(hunt.stops.length, 'dragon sign'), W / 2, 162);
+  // ---- the map
+  var mx = 60, my = 190, mw = W - 120, mh = 560;
+  x.fillStyle = '#ede1c3'; x.fillRect(mx, my, mw, mh); x.strokeStyle = 'rgba(43,33,24,.5)'; x.lineWidth = 2; x.strokeRect(mx, my, mw, mh);
+  var pts = []; hunt.stops.forEach(function (st) { pts.push([st.lat, st.lon]); }); list.forEach(function (r) { (r.pts || []).forEach(function (q) { pts.push(q); }); });
+  if (pts.length) {
+    var la0 = Infinity, la1 = -Infinity, lo0 = Infinity, lo1 = -Infinity; pts.forEach(function (q) { la0 = Math.min(la0, q[0]); la1 = Math.max(la1, q[0]); lo0 = Math.min(lo0, q[1]); lo1 = Math.max(lo1, q[1]); });
+    var kx = Math.cos((la0 + la1) / 2 * rad), wM = Math.max(20, (lo1 - lo0) * 111320 * kx), hM = Math.max(20, (la1 - la0) * 110540), sc = Math.min((mw - 80) / wM, (mh - 80) / hM);
+    var cx = mx + mw / 2, cy = my + mh / 2, mlat = (la0 + la1) / 2, mlon = (lo0 + lo1) / 2;
+    var P = function (q) { return [cx + (q[1] - mlon) * 111320 * kx * sc, cy - (q[0] - mlat) * 110540 * sc]; };
+    // faint grid every 100 m (or more)
+    var step = [25, 50, 100, 200, 500, 1000, 2000].filter(function (v) { return v * sc >= 70; })[0] || 2000;
+    x.save(); x.beginPath(); x.rect(mx, my, mw, mh); x.clip(); x.strokeStyle = 'rgba(43,33,24,.08)'; x.lineWidth = 1;
+    for (var gx = cx % (step * sc); gx < mx + mw; gx += step * sc) { x.beginPath(); x.moveTo(gx, my); x.lineTo(gx, my + mh); x.stroke(); }
+    for (var gy = cy % (step * sc); gy < my + mh; gy += step * sc) { x.beginPath(); x.moveTo(mx, gy); x.lineTo(mx + mw, gy); x.stroke(); }
+    list.forEach(function (r) {
+      var q = (r.pts || []).map(P); if (q.length < 2) return;
+      [['rgba(255,255,255,.9)', 11], [r.color || red, 6]].forEach(function (st) { x.strokeStyle = st[0]; x.lineWidth = st[1]; x.lineJoin = x.lineCap = 'round'; x.beginPath(); x.moveTo(q[0][0], q[0][1]); q.forEach(function (v) { x.lineTo(v[0], v[1]); }); x.stroke(); });
+    });
+    var st0 = list.filter(function (r) { return r.pts && r.pts.length; })[0];
+    if (st0) { var sp = P(st0.pts[0]); x.fillStyle = ink; x.beginPath(); x.moveTo(sp[0], sp[1] + 4); x.lineTo(sp[0], sp[1] - 34); x.stroke(); x.fillStyle = red; x.beginPath(); x.moveTo(sp[0], sp[1] - 34); x.lineTo(sp[0] + 24, sp[1] - 26); x.lineTo(sp[0], sp[1] - 18); x.fill(); x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.moveTo(sp[0], sp[1] + 2); x.lineTo(sp[0], sp[1] - 34); x.stroke(); }
+    hunt.stops.forEach(function (st, i) { var v = P([st.lat, st.lon]); x.fillStyle = '#fff8e6'; x.strokeStyle = red; x.lineWidth = 4; x.beginPath(); x.arc(v[0], v[1], 20, 0, 7); x.fill(); x.stroke(); x.fillStyle = red; x.font = 'bold 24px Fell, serif'; x.textAlign = 'center'; x.fillText(String(i + 1), v[0], v[1] + 8); });
+    x.restore();
+    // north arrow and scale
+    x.fillStyle = ink; x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.moveTo(mx + mw - 40, my + 26); x.lineTo(mx + mw - 52, my + 62); x.lineTo(mx + mw - 40, my + 54); x.lineTo(mx + mw - 28, my + 62); x.closePath(); x.fill();
+    x.font = 'bold 22px Fell, serif'; x.textAlign = 'center'; x.fillText('N', mx + mw - 40, my + 88);
+    var feet = hunt.units !== 'm', bar = feet ? [100, 250, 500, 1000, 2640, 5280].map(function (f) { return [f * 0.3048, f >= 2640 ? (f / 5280) + ' mi' : f + ' ft']; }) : [50, 100, 250, 500, 1000, 2000].map(function (m) { return [m, m >= 1000 ? m / 1000 + ' km' : m + ' m']; });
+    var b = bar.filter(function (v) { return v[0] * sc <= mw * 0.3; }).pop() || bar[0];
+    x.lineWidth = 4; x.beginPath(); x.moveTo(mx + 24, my + mh - 24); x.lineTo(mx + 24 + b[0] * sc, my + mh - 24); x.stroke();
+    x.font = '20px Fell, serif'; x.textAlign = 'left'; x.fillText(b[1], mx + 24, my + mh - 34);
+  }
+  // ---- results
+  var res = list.map(function (r) { return { r: r, s: routeResult(r) }; });
+  res.sort(function (a, b) { return (b.s.won - a.s.won) || (b.s.found - a.s.found) || (a.s.time - b.s.time); });
+  var y = my + mh + 60; x.textAlign = 'left';
+  x.fillStyle = red; x.font = '40px Uncial, serif'; x.fillText('Results', 60, y); y += 16;
+  res.slice(0, 6).forEach(function (o, i) {
+    y += 54; var r = o.r, s = o.s;
+    x.fillStyle = r.color || red; x.beginPath(); x.arc(78, y - 11, 14, 0, 7); x.fill();
+    x.fillStyle = ink; x.font = (i === 0 ? 'bold ' : '') + '32px Fell, serif';
+    var nm = (i === 0 && (s.won || s.found) ? '\u2605 ' : '') + r.n + (r.tm ? ' \u00b7 ' + r.tm : ''); fit(nm, 460, 32, (i === 0 ? 'bold ' : '') + '#px Fell, serif'); x.fillText(nm, 104, y);
+    x.font = '26px Fell, serif'; x.textAlign = 'right';
+    x.fillText((s.won ? 'caught it' : s.found + ' of ' + s.of + ' signs') + '  \u00b7  ' + fmtTime(s.time) + '  \u00b7  ' + fmtDist(s.walk), W - 60, y); x.textAlign = 'left';
+  });
+  if (res.length > 6) { y += 40; x.font = 'italic 24px Fell, serif'; x.fillText('and ' + (res.length - 6) + ' more', 104, y); }
+  // ---- dragons
+  var dy = y + 76;
+  if (drs.length) {
+    x.fillStyle = red; x.font = '34px Uncial, serif'; x.fillText(drs.length === 1 ? 'The dragon' : 'The dragons', 60, dy); dy += 20;
+    var n = Math.min(drs.length, 4), cw = (W - 120) / n;
+    drs.slice(0, 4).forEach(function (o, i) {
+      var cx0 = 60 + cw * i + cw / 2, im = drImgs[i], sz = Math.min(150, cw - 30), bh = sz;
+      if (im) { var k = sz / Math.max(im.width, im.height); x.drawImage(im, cx0 - im.width * k / 2, dy + 10, im.width * k, im.height * k); }
+      else { x.strokeStyle = ink; x.lineWidth = 2; bh = sz * 0.7; x.strokeRect(cx0 - sz / 2, dy + 10, sz, bh); x.fillStyle = ink; x.font = 'italic 20px Fell, serif'; x.textAlign = 'center'; x.fillText((o.d && o.d.type ? o.d.type.name : 'Dragon'), cx0, dy + 10 + sz * 0.4); }
+      x.textAlign = 'center'; x.fillStyle = ink; fit(o.r.dn, cw - 16, 24, 'bold #px Fell, serif'); x.fillText(o.r.dn, cx0, dy + bh + 46);
+      x.font = 'italic 22px Fell, serif'; x.fillText('caught by ' + o.r.n, cx0, dy + bh + 74);
+    });
+    x.textAlign = 'left';
+  }
+  // ---- photos
+  if (photos.length) {
+    var py = H - 330, pw = (W - 120 - (photos.length - 1) * 16) / photos.length, ph = 250;
+    photos.forEach(function (im, i) {
+      var px = 60 + i * (pw + 16), k = Math.max(pw / im.width, ph / im.height), sw = pw / k, sh = ph / k;
+      x.save(); x.beginPath(); x.rect(px, py, pw, ph); x.clip(); x.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, px, py, pw, ph); x.restore();
+      x.strokeStyle = ink; x.lineWidth = 3; x.strokeRect(px, py, pw, ph);
+    });
+  }
+  x.fillStyle = 'rgba(43,33,24,.6)'; x.font = 'italic 22px Fell, serif'; x.textAlign = 'center'; x.fillText('Jackrabbit \u00b7 Dragons, Dragons, Dragons', W / 2, H - 46);
+  c.toBlob(function (blob) {
+    questCard.blob = blob; questCard.url && URL.revokeObjectURL(questCard.url); questCard.url = URL.createObjectURL(blob);
+    overlay('<h2>Summary card</h2><img src="' + questCard.url + '" alt="Quest summary card" style="width:100%;max-width:440px;border:1px solid #2b2118;display:block;margin:0 auto 12px">' +
+      '<button class="primary" data-ov="cardshare">Share or save</button><button data-ov="close">Close</button>');
+  }, 'image/png');
+}
+function cardShare() {
+  var blob = questCard.blob; if (!blob) return;
+  var name = (String(hunt.name || 'Dragon quest').replace(/[^\w ]+/g, '').trim() || 'Dragon quest') + ' summary.png';
+  if (NATIVE && NFs && NShare) {
+    var rd = new FileReader();
+    rd.onload = function () { NFs.writeFile({ path: name, data: String(rd.result).split(',')[1], directory: 'CACHE' }).then(function (r) { return NShare.share({ title: name, url: r.uri, dialogTitle: 'Send or save the card' }); }).catch(function () {}); };
+    rd.readAsDataURL(blob); return;
+  }
+  var f = new File([blob], name, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: name }).catch(function () {}); return; }
+  var a = document.createElement('a'); a.href = questCard.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
 function routeLegsHtml(r, i) { return ''; }
 
 $('setBtn').addEventListener('click', function () { showSettings(); });
@@ -6303,7 +6709,7 @@ function handleBack() {
 fetch('art/dragons/catalog.txt', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
   .then(function (t) { Dragons.setLibrary(t); if (!$('sharePanel').classList.contains('hidden')) renderLibrary(); });
 if (game && game.qs) game.qs = game.qs.map(function (x) { return x === 'offered' ? 'new' : x; });
-if (game && game.active && game.order && (game.recall || game.order[game.idx] != null)) { showPlay(); handleIncoming(); }
+if (game && game.active && game.order && (game.recall || game.order[game.idx] != null)) { showPlay(); handleIncoming(); if ((game.recall || game.warn5) && game.base) wayShow(game.base, 'Back to the start', 'recall'); }
 else if (!handleIncoming()) {
   setRole(role);
   var tabBack = null; try { tabBack = JSON.parse(sessionStorage.getItem('ddd.tab')); sessionStorage.removeItem('ddd.tab'); } catch (e) {}
@@ -6312,9 +6718,20 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 50, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 51, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
+function mapStoreInfo() {
+  var el = $('mapStore'); if (!el) return;
+  offAll().then(function (a) {
+    var cut = Math.floor(Date.now() / 864e5) - 30, keep = mapKeepCells();
+    if (!window.caches) { el.textContent = 'No saved maps.'; return; }
+    caches.open(NTILES).then(function (c) { return c.keys(); }).then(function (ks) {
+      var old = ks.filter(function (k) { var cl = tileCell(k.url); return cl && !keep[cl] && (MAPUSE[cl] || 0) <= cut; }).length;
+      el.textContent = a.n ? fmtBytes(a.bytes) + ' of maps saved (' + a.n + ' pieces)' + (old ? ', about ' + fmtBytes(a.bytes * old / a.n) + ' of them not used in 30 days.' : '. All of it used in the last 30 days.') : 'No saved maps yet.';
+    });
+  });
+}
 function storageInfo() {
   var el = $('storeInfo'); if (!el) return;
   if (!navigator.storage || !navigator.storage.estimate) { el.textContent = 'This phone doesn’t report storage.'; return; }
