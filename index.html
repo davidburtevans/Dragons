@@ -5604,7 +5604,8 @@ function meshConnect(after) {
   if (!NATIVE && !navigator.bluetooth) { back('This browser can’t use Bluetooth. Use the Android app, or Chrome on Android.'); return; }
   overlay('<h2>Connecting…</h2><p>Pick your MeshCore radio from the list.</p>');
   meshWant = true;
-  MeshCore.BleConnection.open().then(function (c) { return meshSetup(c); }).then(function () { back(); })
+  var lastR = load('jr.lastradio');
+  (lastR && lastR.id && MeshCore.BleConnection.release ? MeshCore.BleConnection.release(lastR.id) : Promise.resolve()).then(function () { return MeshCore.BleConnection.open(); }).then(function (c) { return meshSetup(c); }).then(function () { back(); })
     .catch(function (e) { MC = null; back('Couldn’t connect to the radio' + (e && e.message ? ' (' + e.message + ')' : '') + '. Make sure it’s on, nearby, and not connected to another app.'); });
 }
 /* after any connection: listen to the radio, set up channels and Messages, and remember it for next time */
@@ -5631,6 +5632,7 @@ function meshWrap(c) {
     };
   });
 }
+window.addEventListener('pagehide', function () { try { if (MC) MC.close(); } catch (e) {} });
 function meshDrop(why) {   // the link is stuck: close it and connect again
   var c = MC; rlog('reconnecting: ' + why); MC = null; MCH = {}; meshBusy = false;
   try { c && c.close(); } catch (e) {}
@@ -7029,7 +7031,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 56, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 57, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
