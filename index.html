@@ -5173,6 +5173,16 @@ function relayFetch(url, method, body) {
     return nativeReq(url, method, body).then(function (r) { if (!RELAY.native) { RELAY.native = true; save('ddd.relaynative', 1); setTimeout(relayRelisten, 500); } return r; });
   });
 }
+/* The web view's trouble reaching the relay can be temporary. While on the backup route, check every 10 minutes
+   whether the web view gets through again; if it does, go back to the open connection (messages arrive in a second or two). */
+function relayWebBack() {
+  if (!RELAY.native || !NHTTP || navigator.onLine === false) return Promise.resolve(false);
+  return fetch(NTFY + 'v1/health', { cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }).then(function (ok) {
+    if (ok) { RELAY.native = false; try { localStorage.removeItem('ddd.relaynative'); } catch (e) {} relayRelisten(); }
+    return ok;
+  });
+}
+setInterval(relayWebBack, 600000); setTimeout(relayWebBack, 15000);
 function relayGet(url) { return relayFetch(url, 'GET').then(function (r) { return r.ok ? r.text() : ''; }); }
 function relayRelisten() {   // switch the open connections over to checking every 30 s
   Object.keys(ES).forEach(function (gid) { try { ES[gid].close(); } catch (e) {} delete ES[gid]; });
@@ -5199,7 +5209,8 @@ function relayTest(out) {
   fetch(url).then(function (r) { return r.text().then(function (t) { add(r.ok, 'Web view: ' + r.status + ' ' + t.slice(0, 40)); }); }, function (e) { add(false, 'Web view: ' + (e && e.message || e)); })
     .then(function () { if (!NHTTP) return; return nativeReq(url, 'GET').then(function (r) { return r.text().then(function (t) { add(r.ok, 'Android: ' + r.status + ' ' + t.slice(0, 40)); }); }, function (e) { add(false, 'Android: ' + (e && e.message || e)); }); })
     .then(function () { return relayPost('jrtest' + DEV.slice(0, 8), 'test').then(function () { add(true, 'Sending a test message worked' + (RELAY.native ? ' (through Android)' : '')); }, function (e) { add(false, 'Sending a test message: ' + relayWhy(e) + (RELAY.err ? ' [' + RELAY.err + ']' : '')); }); })
-    .then(function () { if (RELAY.hold > Date.now()) add(false, 'The relay asked the app to wait until ' + clock(RELAY.hold)); });
+    .then(function () { if (RELAY.hold > Date.now()) add(false, 'The relay asked the app to wait until ' + clock(RELAY.hold)); return relayWebBack(); })
+    .then(function (back) { if (back) add(true, 'The web view works again, so messages use the fast connection again'); });
 }
 function relayWhy(e) {
   if (e && e.code === 'busy') return 'the internet relay is limiting how often this Wi-Fi or phone can send; it tries again ' + (RELAY.hold > Date.now() ? 'after ' + clock(RELAY.hold) : 'soon');
@@ -5893,7 +5904,11 @@ function dmListen() {
   var got = function (d) { if (!d || d.event !== 'message') return; save(K.dmlast, d.id); var env = null; try { env = JSON.parse(d.message); } catch (e) { return; } dmNetGot(env); };
   if (poll || typeof EventSource === 'undefined') {
     var run = function () { relayGet(topic + '/json?poll=1&since=' + encodeURIComponent(load(K.dmlast) || '48h')).then(function (t) { t.split('\n').forEach(function (l) { try { got(JSON.parse(l)); } catch (e) {} }); }).catch(function () {}); };
-    run(); var iv = setInterval(run, RELAY.native && !(bsOn() && SET.bs && SET.bs.poll) ? 30000 : 120000); DMES = { close: function () { clearInterval(iv); }, poll: true }; return;
+    var slow = !(RELAY.native && !(bsOn() && SET.bs && SET.bs.poll)), lastRun = Date.now();
+    run(); var iv = setInterval(function () {   // every 30 s; every 10 s while a conversation is open
+      var open = dmOpenId && !$('ov').classList.contains('hidden') && document.visibilityState === 'visible';
+      if (Date.now() - lastRun >= (slow ? 120000 : open ? 9500 : 29500)) { lastRun = Date.now(); run(); }
+    }, 10000); DMES = { close: function () { clearInterval(iv); }, poll: true }; return;
   }
   var es; try { es = new EventSource(topic + '/sse?since=' + since); } catch (e) { return; }
   DMES = es;
@@ -7014,7 +7029,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 55, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 56, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
