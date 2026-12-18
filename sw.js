@@ -1,5 +1,5 @@
 // Dragons, Dragons, Dragons service worker: keeps the app, map tiles and dragon pictures available offline.
-var APP = 'ddd-app-v51';
+var APP = 'ddd-app-v52';
 var TILES = 'ddd-tiles-v2';   // v2: map pieces saved with their real size (v1 is deleted on update)
 var ART = 'ddd-art-v1';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
@@ -10,13 +10,19 @@ var TILE_HOSTS = ['basemap.nationalmap.gov', 'elevation.nationalmap.gov'];
 
 self.addEventListener('install', function (e) {
   // cache: 'reload' skips the browser's own short-term copies, so a new version never saves old files
-  e.waitUntil(caches.open(APP).then(function (c) { return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); })); }));
+  // The page itself must be saved; every other file is saved if it can be, so one missing picture never blocks an update.
+  var MUST = ['./', './index.html'];
+  e.waitUntil(caches.open(APP).then(function (c) {
+    var get = function (u) { return fetch(new Request(u, { cache: 'reload' })).then(function (r) { if (!r.ok) throw new Error(u); return c.put(u, r); }); };
+    return Promise.all(MUST.map(get)).then(function () { return Promise.all(FILES.filter(function (u) { return MUST.indexOf(u) < 0; }).map(function (u) { return get(u).catch(function () {}); })); });
+  }));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== APP && k !== TILES && k !== ART; }).map(function (k) { return caches.delete(k); }));
+    // only this app's old caches: other apps on the same github.io address keep theirs
+    return Promise.all(keys.filter(function (k) { return k.indexOf('ddd-') === 0 && k !== APP && k !== TILES && k !== ART; }).map(function (k) { return caches.delete(k); }));
   }));
   self.clients.claim();
 });
@@ -27,7 +33,9 @@ function tileFetch(u) {
   return fetch(new Request(u, { mode: 'cors', credentials: 'omit' })).then(function (r) { if (!r.ok) throw new Error('status'); return r; })
     .catch(function () { return fetch(u, { mode: 'no-cors' }); });
 }
-function isTile(u) { return TILE_HOSTS.some(function (h) { return u.indexOf(h) !== -1; }); }
+function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
+function isTile(u) { return TILE_HOSTS.indexOf(hostOf(u)) !== -1; }
+function putSafe(c, k, r) { return c.put(k, r).catch(function () {}); }   // storage full: still show the map piece, just don't keep it
 
 self.addEventListener('fetch', function (e) {
   var url = e.request.url;
@@ -36,7 +44,7 @@ self.addEventListener('fetch', function (e) {
     e.respondWith(caches.open(TILES).then(function (c) {
       return c.match(url).then(function (hit) {
         return hit || tileFetch(url).then(function (res) {
-          if (res && (res.ok || res.type === 'opaque')) c.put(url, res.clone());
+          if (res && (res.ok || res.type === 'opaque')) putSafe(c, url, res.clone());
           return res;
         });
       });
@@ -44,16 +52,16 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   // Dragon pictures and the catalog: network first so new pictures show up, saved copy when offline
-  if (url.indexOf('/art/') !== -1) {
+  if (hostOf(url) === self.location.hostname && url.indexOf('/art/') !== -1) {
     var key = url.split('?')[0];
     e.respondWith(caches.open(ART).then(function (c) {
-      return fetch(e.request).then(function (res) { if (res && res.ok) c.put(key, res.clone()); return res; })
+      return fetch(e.request).then(function (res) { if (res && res.ok) putSafe(c, key, res.clone()); return res; })
         .catch(function () { return c.match(key); });
     }));
     return;
   }
   // messages go straight to the relay
-  if (url.indexOf('ntfy.sh') !== -1 || e.request.method !== 'GET') return;
+  if (hostOf(url) !== self.location.hostname || e.request.method !== 'GET') return;   // messages and anything from other websites go straight there
   // the version check always asks the website
   if (url.indexOf('version.json') !== -1) { e.respondWith(fetch(e.request)); return; }
   // The app itself: saved copy first so it works with no internet
@@ -63,7 +71,7 @@ self.addEventListener('fetch', function (e) {
 // The page asks us to save a list of map tiles (or a dragon picture) for offline use; we report progress back.
 self.addEventListener('message', function (e) {
   if (!e.data || e.data.type !== 'tiles') return;
-  var urls = e.data.urls || [], port = e.ports && e.ports[0], done = 0, failed = 0, i = 0;
+  var urls = (e.data.urls || []).filter(function (u) { return typeof u === 'string' && (isTile(u) || (hostOf(u) === self.location.hostname && u.indexOf('/art/') !== -1)); }), port = e.ports && e.ports[0], done = 0, failed = 0, i = 0;
   var isArt = urls.length > 0 && urls[0].indexOf('/art/') !== -1;
   function report(fin) { if (port) port.postMessage({ done: done, failed: failed, total: urls.length, finished: !!fin }); }
   e.waitUntil(caches.open(isArt ? ART : TILES).then(function (c) {

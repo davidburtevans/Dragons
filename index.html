@@ -305,7 +305,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .svth img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.svth.none{color:var(--muted);font-size:15px}
 .svmk{display:flex;gap:4px}.svmk button{min-width:42px}
 .svrow.yes{background:rgba(63,127,53,.12)}.svrow.yes [data-svmark="1"]{background:#3f7f35;color:#fff;border-color:#3f7f35}
-.svrow.no{background:rgba(179,38,30,.08)}.svrow.part{background:rgba(214,150,20,.13)}.offb.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}.offb.part{background:#c98a0c;color:#fff;border-color:#c98a0c}.offb.no{border-color:#b3261e;color:#b3261e}.offrow{text-align:left;margin:8px auto;max-width:440px}.offrow.cur{border-width:2px}.splits table{width:100%}.splits tr.tot td{border-top:1.5px solid var(--ink)}.qsbox{text-align:left;max-width:440px;margin:8px auto 12px}.qschk{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:16px}.qschk input{width:22px;height:22px;margin-top:2px;flex:none}.svrow.part [data-svpart]{background:#c98a0c;color:#fff;border-color:#c98a0c}.svmk .svpart{min-width:46px;font-size:.85em}.svrow.no [data-svmark="0"]{background:#b3261e;color:#fff;border-color:#b3261e}
+.svrow.no{background:rgba(179,38,30,.08)}.svrow.part{background:rgba(214,150,20,.13)}.offb.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}.offb.part{background:#c98a0c;color:#fff;border-color:#c98a0c}.offb.no{border-color:#b3261e;color:#b3261e}.offrow{text-align:left;margin:8px auto;max-width:440px}.offrow.cur{border-width:2px}.splits table{width:100%}.splits tr.tot td{border-top:1.5px solid var(--ink)}.safecode{font:bold 24px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;margin:6px 0}.qsbox{text-align:left;max-width:440px;margin:8px auto 12px}.qschk{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:16px}.qschk input{width:22px;height:22px;margin-top:2px;flex:none}.svrow.part [data-svpart]{background:#c98a0c;color:#fff;border-color:#c98a0c}.svmk .svpart{min-width:46px;font-size:.85em}.svrow.no [data-svmark="0"]{background:#b3261e;color:#fff;border-color:#b3261e}
 .svscore{float:right;font-weight:bold;font-size:18px}
 .svbig{font-size:28px;font-weight:bold;margin:6px 0}
 .svtab{border-collapse:collapse;margin:10px auto;font-size:17px}.svtab td,.svtab th{padding:5px 10px;border-bottom:1px solid rgba(43,33,24,.2);text-align:center}.svtab tr.svme{background:rgba(201,138,0,.2);font-weight:bold}
@@ -916,6 +916,7 @@ function packCode(o) {
 }
 function unpackCode(c) {
   c = String(c || '').trim();
+  if (c.length > 400000) throw new Error('too big');
   if (c.charAt(0) === 'z') { var s = c.slice(1).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return JSON.parse(new TextDecoder().decode(pako.inflateRaw(u))); }
   return JSON.parse(b64d(c));
 }
@@ -977,7 +978,14 @@ var QUEST_KEYS = Object.keys(QUESTS);
 
 var hunt = load(K.hunt) || {};
 for (var dk in DEF) if (hunt[dk] == null) hunt[dk] = JSON.parse(JSON.stringify(DEF[dk]));
-function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+/* checking what comes in from codes, links and other phones: right types, sensible sizes and ranges */
+function sNum(v, lo, hi, d) { v = +v; return isFinite(v) && v >= lo && v <= hi ? v : d; }
+function sStr(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
+function sColor(v, d) { return typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : (d || ''); }
+function sLat(v) { return isFinite(+v) && Math.abs(+v) <= 90; }
+function sLon(v) { return isFinite(+v) && Math.abs(+v) <= 180; }
+function sArr(v, n) { return Array.isArray(v) ? v.slice(0, n) : []; }
+function rid() { var r = ''; try { var u = crypto.getRandomValues(new Uint8Array(4)); for (var i = 0; i < 4; i++) r += (u[i] % 36).toString(36); } catch (e) { r = Math.random().toString(36).slice(2, 6); } return Date.now().toString(36) + r; }
 if (!hunt.id) { hunt.id = rid(); save(K.hunt, hunt); }
 function huntDragon() { return Dragons.fromCode(hunt.dragon, hunt.dragonName) || pickDragon(); }
 function pickDragon() { var d = Dragons.random(); hunt.dragon = d.code; hunt.dragonName = d.file ? d.name : ''; save(K.hunt, hunt); return d; }
@@ -1844,7 +1852,7 @@ function huntCode(team) {
     q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon), q.p || {}]; }),
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
-    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), lt: hunt.live ? 1 : 0, or: hunt.offR || 0 };
+    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), gk: grpKeyOf(hunt.g), lt: hunt.live ? 1 : 0, or: hunt.offR || 0 };
   return packCode(c);
 }
 function qrSvg(text) {
@@ -1925,14 +1933,16 @@ function importCode(txt) {
   var o; try { o = unpackCode(code); } catch (e) { return ''; }
   if (o.k === 'h' && Array.isArray(o.s)) {
     var keep = hunt;
-    hunt = { id: o.id || 'n:' + (o.n || ''), name: o.n || '', decl: o.d || 0, units: o.u || 'ft', pace: o.p || 2.5, pin: o.pin || '', dragon: o.dg || '', dragonName: o.dn || '',
-      stops: o.s.map(function (a) { return { lat: a[0], lon: a[1], r: a[2] || 12, name: a[3] || '', clue: a[4] || '', acc: 0 }; }),
-      quests: (o.q || []).filter(function (a) { return QUESTS[a[0]]; }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4], p: a[5] || {} }; }),
-      hazards: (o.hz || []).filter(function (a) { return HAZ[a[0]]; }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } if (a[0] === 'wight') { h.mode = ['spin', 'mirror', 'flip'][a[10]] || 'spin'; if (a[11]) h.turn = a[11]; } return h; }),
+    var okPt = function (a) { return Array.isArray(a) && sLat(a[0]) && sLon(a[1]); };
+    o.n = sStr(o.n, 80); o.dn = sStr(o.dn, 80); o.tn = sStr(o.tn, 40); o.tc = sColor(o.tc); o.gk = sStr(o.gk, 60); o.g = sStr(o.g, 40);
+    hunt = { id: sStr(o.id, 80) || 'n:' + o.n, name: o.n, decl: sNum(o.d, -90, 90, 0), units: o.u === 'm' ? 'm' : 'ft', pace: sNum(o.p, 0.5, 6, 2.5), pin: sStr(o.pin, 12), dragon: sStr(o.dg, 400), dragonName: o.dn,
+      stops: sArr(o.s, 200).filter(okPt).map(function (a) { return { lat: +a[0], lon: +a[1], r: sNum(a[2], 1, 300, 12), name: sStr(a[3], 80), clue: sStr(a[4], 500), acc: 0 }; }),
+      quests: sArr(o.q, 50).filter(function (a) { return Array.isArray(a) && QUESTS.hasOwnProperty(a[0]) && okPt([a[1], a[2]]) && okPt([a[3], a[4]]); }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4], p: a[5] || {} }; }),
+      hazards: sArr(o.hz, 100).filter(function (a) { return Array.isArray(a) && HAZ.hasOwnProperty(a[0]) && okPt([a[1], a[2]]); }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } if (a[0] === 'wight') { h.mode = ['spin', 'mirror', 'flip'][a[10]] || 'spin'; if (a[11]) h.turn = a[11]; } return h; }),
       teams: keep.teams || 2, finale: !!keep.finale, teamNames: keep.teamNames || DEF.teamNames.slice(),
-      startMode: o.a ? 'time' : 'tap', startAt: o.a || 0, limit: o.lm || 0, roster: Array.isArray(o.r) ? o.r : (keep.roster || []), live: !!o.lt, offR: +o.or || 0 };
-    if (o.g) { hunt.g = o.g; grpJoin({ gid: o.g, name: hunt.name || 'Dragon quest', kind: 'quest', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.quest }); }
-    if (Array.isArray(o.o) && o.o.length) hunt.myTeam = { name: o.tn || '', color: o.tc || '', order: o.o };
+      startMode: o.a ? 'time' : 'tap', startAt: sNum(o.a, 0, 9e15, 0), limit: sNum(o.lm, 0, 1440, 0), roster: Array.isArray(o.r) ? sArr(o.r, 40).map(function (x) { return sStr(x, 40); }).filter(Boolean) : (keep.roster || []), live: !!o.lt, offR: sNum(o.or, 0, 5000, 0) };
+    if (o.g) { hunt.g = o.g; grpJoin({ gid: o.g, k: typeof o.gk === 'string' ? o.gk : '', name: hunt.name || 'Dragon quest', kind: 'quest', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.quest }); }
+    if (Array.isArray(o.o) && o.o.length) hunt.myTeam = { name: o.tn, color: o.tc, order: sArr(o.o, 200).map(function (x) { return sNum(x, 0, 199, 0); }).filter(function (x) { return x < hunt.stops.length; }) };
     var off = o.z ? o.z - Date.now() : 0; hunt.clockOffset = Math.abs(off) < 3000 ? 0 : off;
     persistHunt();
     ['decl', 'units', 'pace'].forEach(function (k) { $(k).value = hunt[k]; }); $('huntName').value = hunt.name; $('pin').value = hunt.pin;
@@ -1941,6 +1951,10 @@ function importCode(txt) {
     return 'Loaded ' + (hunt.myTeam && hunt.myTeam.name ? hunt.myTeam.name + ' for ' : 'quest ') + '"' + (hunt.name || 'Dragon quest') + '" (' + hunt.stops.length + ' signs).' + (hunt.clockOffset ? ' Clock synced to the Quest Leader.' : '');
   }
   if (o.k === 'r') {
+    o.n = sStr(o.n, 40) || 'Tracker'; o.tm = sStr(o.tm, 40); o.h = sStr(o.h, 80); o.hid = sStr(o.hid, 80); o.dn = sStr(o.dn, 80); o.dd = sStr(o.dd, 80); o.dc = sStr(o.dc, 400);
+    o.t = sNum(o.t, 0, 9e15, Date.now()); o.g = sNum(o.g, 0, 864000, 0); o.ns = sNum(o.ns, 0, 200, 0); o.lv = sNum(o.lv, 0, 9, 0); o.e = sStr(o.e, 60);
+    o.l = sArr(o.l, 200).filter(Array.isArray).map(function (l) { return [sNum(l[0], 0, 864000, 0), sNum(l[1], 0, 1e6, 0), sNum(l[2], 0, 1e6, 0), sStr(l[3], 80)]; });
+    o.p = sStr(o.p, 300000); o.pt = sStr(o.pt, 300000); o.c = sColor(o.c); o.ev = sArr(o.ev, 2000).filter(Array.isArray); o.rw = sArr(o.rw, 50).map(function (x) { return sStr(x, 60); }); o.hz = sArr(o.hz, 50).map(function (x) { return sStr(x, 60); });
     var id = o.n + '|' + o.t;
     routes = routes.filter(function (r) { return r.id !== id; });
     var nr = { id: id, n: o.n || 'Tracker', tm: o.tm || '', h: o.h || '', hid: o.hid || '', t: o.t, legs: o.l || [], pts: decPoly(o.p || ''), ts: o.pt ? decNums(o.pt) : null,
@@ -1985,7 +1999,7 @@ function questSendNet() {
   var gid = hunt.g, c = questSendCode();
   if (!navigator.onLine) { overlay('<h2>No internet</h2><p>Try Wi-Fi, or show a code for the Quest Leader to scan.</p><button data-ov="qsqr">Show a code</button><button data-ov="close">OK</button>'); return; }
   overlay('<h2>Sending…</h2>');
-  fetch(NTFY + 'ddd' + gid, { method: 'POST', body: JSON.stringify({ v: 1, i: rid() + rid(), g: gid, f: myName(), d: DEV, t: Date.now(), k: 'rc', c: c }) })
+  msgSeal(gid, { v: 1, i: rid() + rid(), g: gid, f: myName(), d: DEV, t: Date.now(), k: 'rc', c: c }).then(function (sl) { return fetch(NTFY + sl.topic, { method: 'POST', body: sl.body }); })
     .then(function (r) { if (!r.ok) throw 0; overlay('<h2>Sent!</h2><p>Your route' + (QS.dr && (function () { try { return !!unpackCode(c).dc; } catch (x) { return false; } })() ? ' and dragon' : '') + ' went to the Quest Leader.' + (photoSet('quest').length && QS.ph ? ' Send photos over Wi-Fi when you’re together.' : '') + '</p><button data-ov="done">OK</button>'); })
     .catch(function () { overlay('<h2>Didn’t send</h2><p>No connection right now. Try Wi-Fi, or show a code.</p><button data-ov="qsqr">Show a code</button><button data-ov="close">OK</button>'); });
 }
@@ -3310,6 +3324,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'qr') { showRouteQr(load(K.last)); return; }
   if (a === 'qsend') { questSend(); return; }
   if (a === 'cardshare') { cardShare(); return; }
+  if (a === 'locclear') { var lb = e.target; if (lb.textContent !== 'Tap again to delete everything') { lb.textContent = 'Tap again to delete everything'; return; } locClearAll(); lb.textContent = 'Deleted'; setTimeout(function () { lb.textContent = 'Delete all location history'; }, 2500); return; }
   if (a === 'mapsold' || a === 'mapsall') {
     var mb = e.target; if (!/again/.test(mb.textContent)) { mb.dataset.t = mb.textContent; mb.textContent = 'Tap again to clear'; return; }
     mb.textContent = 'Clearing\u2026';
@@ -4777,7 +4792,7 @@ document.addEventListener('click', function (e) {
 });
 function svCode() {
   return packCode({ k: 'sv', id: SV.id, n: SV.name || 'On the Hunt', a: SV.area, it: SV.items.filter(function (it) { return it.n.trim(); }).map(function (it) { return it.h ? [it.id, it.n.trim(), +it.p || 0, it.c || 1, [it.h.lat, it.h.lon, ['always', 'near', 'dir'].indexOf(it.h.v), Math.round(it.h.d)]] : (it.c || 1) > 1 ? [it.id, it.n.trim(), +it.p || 0, it.c] : [it.id, it.n.trim(), +it.p || 0]; }),
-    b: SV.back, pn: SV.pen, lm: SV.lim, bk: SV.brk, st: SV.start, g: grpForScav() });
+    b: SV.back, pn: SV.pen, lm: SV.lim, bk: SV.brk, st: SV.start, g: grpForScav(), gk: grpKeyOf(SV.g) });
 }
 $('svShowCode').addEventListener('click', function () {
   svSave(); var url = BASE + '#scav=' + svCode(), svg = qrSvg(url);
@@ -4927,11 +4942,15 @@ var svpMap = null, svpLayer = null, svpMe = null, svpPh = null, svWakeL = null;
 function openScavPlay() { show('scavp'); svpRender(); }
 function svJoin(o) {
   if (!o || o.k !== 'sv') return false;
+  o.id = sStr(o.id, 80); o.n = sStr(o.n, 80) || 'On the Hunt'; o.g = sStr(o.g, 40); o.gk = sStr(o.gk, 60);
+  o.a = sArr(o.a, 200).filter(function (q) { return Array.isArray(q) && sLat(q[0]) && sLon(q[1]); }).map(function (q) { return [+q[0], +q[1]]; });
+  o.it = sArr(o.it, 200).filter(Array.isArray).map(function (it) { var h = Array.isArray(it[4]) && sLat(it[4][0]) && sLon(it[4][1]) ? [+it[4][0], +it[4][1], sNum(it[4][2], 0, 2, 0), sNum(it[4][3], 1, 500, 15)] : null; var r = [sStr(it[0], 40), sStr(it[1], 120), sNum(it[2], 0, 10000, 0), sNum(it[3], 1, 50, 1)]; if (h) r.push(h); return r; });
+  o.b = sNum(o.b, 0, 3600, 60); o.pn = sNum(o.pn, 0, 10000, 0); o.lm = sNum(o.lm, 0, 1440, 0); o.bk = sNum(o.bk, 0, 600, 0); o.st = sNum(o.st, 0, 9e15, 0);
   // a new hunt, or the same hunt run again (finished before, or given a new start time): start fresh
   var again = SP && SP.h && SP.h.id === o.id && (SP.done || SP.h.st !== o.st);
   if (!SP || !SP.h || SP.h.id !== o.id || again) SP = { h: o, team: (SP && SP.team) || load(K.name) || '', joined: again ? !!SP.joined : false, dev: rid(), brkUsed: 0, brkAt: 0, strikes: 0, dist: 0, last: null, trk: [], out: 0, done: 0, since: again ? Date.now() - 1000 : 0 };
   else SP.h = o;   // the organizer changed something else: keep the progress
-  if (o.g) grpJoin({ gid: o.g, name: o.n || 'On the Hunt', kind: 'scav', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.scav });
+  if (o.g) grpJoin({ gid: o.g, k: typeof o.gk === 'string' ? o.gk : '', name: o.n || 'On the Hunt', kind: 'scav', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.scav });
   spSave(); role = 'scavplay'; save(K.role, role); openScavPlay(); return true;
 }
 function svState() {   // 'join', 'wait', 'play', 'break' or 'done'
@@ -5134,7 +5153,64 @@ var NTFY = 'https://ntfy.sh/', MSG_RETRY = 8000;
 function setSave() { save(K.set, SET); }
 function grpSave() { save(K.groups, GROUPS); }
 function myName() { return (SET.name || load(K.name) || '').trim() || 'Someone'; }
-function gidNew() { return rid() + rid() + rid(); }
+function gidNew() { var u = crypto.getRandomValues(new Uint8Array(10)), h = ''; for (var i = 0; i < u.length; i++) h += ('0' + u[i].toString(16)).slice(-2); return h; }
+/* ---- group privacy ----
+   Each group has a random secret that only travels inside its invitation (the QR code or link). From it come:
+   the relay's topic name, the key that locks every message (text, positions, trails) before it leaves the phone,
+   and the radio channel's key. The relay only ever sees scrambled text under a name it can't link to the group.
+   Groups from before this (no secret) still work the old way until they're shared again. */
+function grpSecretNew() { var u = crypto.getRandomValues(new Uint8Array(16)), b = ''; for (var i = 0; i < 16; i++) b += String.fromCharCode(u[i]); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function grpKeyOf(gid) { var g = GROUPS[gid]; return g && typeof g.k === 'string' && g.k.length >= 20 ? g.k : ''; }
+var GC = {};
+function grpCrypto(gid) {   // { topic, key, mk (radio key), mn (radio channel name) }, worked out once per group
+  var k = grpKeyOf(gid);
+  if (!k) return Promise.resolve({ topic: 'ddd' + gid, key: null, mn: '#ddd' + gid.slice(0, 10), mk: null, legacy: true });
+  if (GC[gid] && GC[gid].k === k) return GC[gid].p;
+  var H = function (label) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('jackrabbit/' + label + '/' + k)).then(function (h) { return new Uint8Array(h); }); };
+  var hx = function (u, n) { var s2 = ''; for (var i = 0; i < u.length; i++) s2 += ('0' + u[i].toString(16)).slice(-2); return s2.slice(0, n); };
+  var pr = Promise.all([H('topic'), H('enc'), H('mesh'), H('name')]).then(function (r) {
+    return crypto.subtle.importKey('raw', r[1], 'AES-GCM', false, ['encrypt', 'decrypt']).then(function (key) {
+      return { topic: 'jr' + hx(r[0], 32), key: key, mk: r[2].slice(0, 16), mn: '#jr' + hx(r[3], 10) };
+    });
+  });
+  GC[gid] = { k: k, p: pr }; return pr;
+}
+var GAAD = new TextEncoder().encode('jackrabbit-group-v1');
+function msgSeal(gid, m) {   // the text that goes to the relay
+  return grpCrypto(gid).then(function (c) {
+    if (!c.key) return { topic: c.topic, body: JSON.stringify(m) };
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: GAAD }, c.key, new TextEncoder().encode(JSON.stringify(m))).then(function (ct) {
+      var all = new Uint8Array(12 + ct.byteLength); all.set(iv, 0); all.set(new Uint8Array(ct), 12);
+      var b = ''; for (var i = 0; i < all.length; i++) b += String.fromCharCode(all[i]);
+      return { topic: c.topic, body: JSON.stringify({ e: 1, c: btoa(b) }) };
+    });
+  });
+}
+function msgUnseal(gid, text) {   // a message from the relay: unlocked and checked, or null
+  return grpCrypto(gid).then(function (c) {
+    var d = null; try { d = JSON.parse(text); } catch (e) { return null; }
+    if (!d || typeof d !== 'object') return null;
+    if (!c.key) return d.e ? null : d;
+    if (d.e !== 1 || typeof d.c !== 'string' || d.c.length > 60000) return null;   // a locked group never accepts unlocked messages
+    var bin; try { bin = atob(d.c); } catch (e) { return null; }
+    var u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    if (u.length < 29) return null;
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12), additionalData: GAAD }, c.key, u.slice(12)).then(function (pt) {
+      var m = null; try { m = JSON.parse(new TextDecoder().decode(pt)); } catch (e) { return null; }
+      return m && m.g === gid ? m : null;   // it must be for this group
+    }, function () { return null; });   // tampered or not ours
+  });
+}
+var SEEN = {};   // message ids already handled, so a replayed message isn't taken twice
+function msgFresh(m) {
+  if (!m || typeof m.i !== 'string' || m.i.length > 80) return false;
+  var now = Date.now(); if (typeof m.t !== 'number' || m.t < now - 2 * 864e5 || m.t > now + 600e3) return false;
+  var g = SEEN[m.g] = SEEN[m.g] || { ids: {}, list: [] };
+  if (g.ids[m.i]) return false;
+  g.ids[m.i] = 1; g.list.push(m.i); if (g.list.length > 600) delete g.ids[g.list.shift()];
+  return true;
+}
 function msgsOf(gid) { return load('ddd.msgs.' + gid) || []; }
 function msgsSave(gid, list) { if (list.length > 300) list = list.slice(-300); save('ddd.msgs.' + gid, list); }
 var LOCS = { min: 'Every minute', msg: 'When I send a message', off: 'Don’t share my location' };
@@ -5142,6 +5218,7 @@ var LOCS = { min: 'Every minute', msg: 'When I send a message', off: 'Don’t sh
 /* join (or update) a group; kind is quest, scav or hike */
 function grpJoin(g) {
   var old = GROUPS[g.gid] || {};
+  if (!g.k && old.k) g.k = old.k;
   GROUPS[g.gid] = Object.assign({ last: '', unread: 0, loc: null, members: {} }, old, g, { on: true });
   grpSave(); msgListen(); chatBtns();
   if (!old.on) msgSend(g.gid, { k: 'h' });   // say hello so the others know we're here
@@ -5159,13 +5236,13 @@ function grpHere() {
   return null;
 }
 function grpForHunt(make) {   // the Quest Leader's group for this quest
-  if (!hunt.g && make) { hunt.g = gidNew(); persistHunt(); }
-  if (hunt.g && (!GROUPS[hunt.g] || !GROUPS[hunt.g].on)) grpJoin({ gid: hunt.g, name: hunt.name || 'Dragon quest', kind: 'quest', lead: true, loc: SET.loc.lead });
+  if (make && (!hunt.g || (GROUPS[hunt.g] && GROUPS[hunt.g].lead && !grpKeyOf(hunt.g)))) { hunt.g = gidNew(); persistHunt(); grpJoin({ gid: hunt.g, k: grpSecretNew(), name: hunt.name || 'Dragon quest', kind: 'quest', lead: true, loc: SET.loc.lead }); }
+  if (hunt.g && (!GROUPS[hunt.g] || !GROUPS[hunt.g].on) && (grpKeyOf(hunt.g) || make)) grpJoin({ gid: hunt.g, k: grpKeyOf(hunt.g) || grpSecretNew(), name: hunt.name || 'Dragon quest', kind: 'quest', lead: true, loc: SET.loc.lead });
   return hunt.g;
 }
 function grpForScav() {
-  if (!SV.g) { SV.g = gidNew(); svSave(); }
-  if (!GROUPS[SV.g] || !GROUPS[SV.g].on) grpJoin({ gid: SV.g, name: SV.name || 'On the Hunt', kind: 'scav', lead: true, loc: SET.loc.lead });
+  if (!SV.g || !grpKeyOf(SV.g)) { SV.g = gidNew(); svSave(); grpJoin({ gid: SV.g, k: grpSecretNew(), name: SV.name || 'On the Hunt', kind: 'scav', lead: true, loc: SET.loc.lead }); }
+  if (!GROUPS[SV.g].on) grpJoin({ gid: SV.g, name: SV.name || 'On the Hunt', kind: 'scav', lead: true, loc: SET.loc.lead });
   return SV.g;
 }
 
@@ -5183,19 +5260,38 @@ function msgSend(gid, m) {
   };
   if (SET.via === 'off') return Promise.resolve(done(false));
   if (SET.via === 'mesh') return meshSend(gid, m).then(done, function () { return done(false); });
-  return fetch(NTFY + 'ddd' + gid, { method: 'POST', body: JSON.stringify(m) }).then(function (r) { return done(r.ok); }, function () { msgQueue(gid, m); return done(false); });
+  return msgSeal(gid, m).then(function (sl) { return fetch(NTFY + sl.topic, { method: 'POST', body: sl.body }); })
+    .then(function (r) { if (!r.ok) msgQueue(gid, m); return done(r.ok); }, function () { msgQueue(gid, m); return done(false); });
 }
-var MQ = [];   // messages that couldn't go out (no signal): try again later
-function msgQueue(gid, m) { if (m.k === 'm') MQ.push({ gid: gid, m: m }); }
-setInterval(function () {
-  if (!MQ.length || SET.via !== 'data' || !navigator.onLine) return;
-  var q = MQ.splice(0, MQ.length);
-  q.forEach(function (e) { fetch(NTFY + 'ddd' + e.gid, { method: 'POST', body: JSON.stringify(e.m) }).then(function (r) { if (r.ok) { var l = msgsOf(e.gid); l.forEach(function (x) { if (x.i === e.m.i) x.st = 'sent'; }); msgsSave(e.gid, l); chatRefresh(e.gid); } else MQ.push(e); }, function () { MQ.push(e); }); });
-}, 20000);
+/* messages that couldn't go out (no signal, or the relay said no): kept on the phone and tried again,
+   even after the app closes. Given up after 2 days or 40 tries. */
+var MQ = load('ddd.mq') || [];
+function mqSave() { save('ddd.mq', MQ.slice(-200)); }
+function msgQueue(gid, m) { if (m.k !== 'm' || MQ.some(function (e) { return e.m.i === m.i; })) return; MQ.push({ gid: gid, m: m, at: Date.now(), n: 0 }); mqSave(); }
+function mqMark(e, st) { var l = msgsOf(e.gid); l.forEach(function (x) { if (x.i === e.m.i) x.st = st; }); msgsSave(e.gid, l); chatRefresh(e.gid); }
+function mqFlush() {
+  if (!MQ.length || SET.via !== 'data' || !navigator.onLine || mqFlush.busy) return;
+  mqFlush.busy = true;
+  var q = MQ.splice(0, MQ.length), keep = [];
+  Promise.all(q.map(function (e) {
+    if (!GROUPS[e.gid] || Date.now() - e.at > 2 * 864e5 || e.n >= 40) { mqMark(e, 'failed'); return; }
+    e.n++;
+    return msgSeal(e.gid, e.m).then(function (sl) { return fetch(NTFY + sl.topic, { method: 'POST', body: sl.body }); })
+      .then(function (r) { if (r.ok) mqMark(e, 'sent'); else keep.push(e); }, function () { keep.push(e); });
+  })).then(function () { MQ = keep.concat(MQ); mqSave(); mqFlush.busy = false; });
+}
+setInterval(mqFlush, 20000);
+window.addEventListener('online', function () { setTimeout(mqFlush, 2000); });
 
 /* ---- receiving ---- */
 function msgGot(m, via) {
-  if (!m || !m.g || !GROUPS[m.g] || m.d === DEV) return;
+  if (!m || typeof m !== 'object' || typeof m.g !== 'string' || !GROUPS.hasOwnProperty(m.g) || m.d === DEV) return;
+  m.k = sStr(m.k, 4); m.f = sStr(m.f, 40) || 'Someone'; m.d = sStr(m.d, 80); m.t = sNum(m.t, 0, 9e15, Date.now()); m.i = sStr(m.i, 80);
+  if (m.x != null) m.x = sStr(m.x, 2000);
+  if (m.to != null) m.to = sStr(m.to, 80);
+  if (m.la != null || m.lo != null) { if (sLat(m.la) && sLon(m.lo)) { m.la = +m.la; m.lo = +m.lo; } else { delete m.la; delete m.lo; } }
+  if (m.k === 'tr') { m.c = sColor(m.c); m.pts = sArr(m.pts, 3000).filter(function (q) { return Array.isArray(q) && q.length === 3 && sLat(q[0]) && sLon(q[1]) && isFinite(+q[2]); }).map(function (q) { return [+q[0], +q[1], +q[2]]; }); }
+  if (m.k === 'rc') m.c = sStr(m.c, 300000);
   var g = GROUPS[m.g], who = m.d || m.f;
   g.members = g.members || {};
   if (m.k === 'x') { delete g.members[who]; grpSave(); chatRefresh(m.g); return; }
@@ -5225,8 +5321,8 @@ function msgListen() {
 function msgPoll(gid) {   // battery saver: check every 2 minutes instead of staying connected
   var run = function () {
     var g = GROUPS[gid]; if (!g || !g.on) return;
-    fetch(NTFY + 'ddd' + gid + '/json?poll=1&since=' + encodeURIComponent(g.last || '12h')).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-      t.split('\n').forEach(function (line) { var d = null; try { d = JSON.parse(line); } catch (e) { return; } if (!d || d.event !== 'message') return; if (GROUPS[gid]) GROUPS[gid].last = d.id; var m = null; try { m = JSON.parse(d.message); } catch (e) { return; } msgGot(m, 'data'); });
+    grpCrypto(gid).then(function (c) { return fetch(NTFY + c.topic + '/json?poll=1&since=' + encodeURIComponent(g.last || '12h')); }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      t.split('\n').forEach(function (line) { var d = null; try { d = JSON.parse(line); } catch (e) { return; } if (!d || d.event !== 'message' || typeof d.message !== 'string') return; if (GROUPS[gid]) GROUPS[gid].last = d.id; msgUnseal(gid, d.message).then(function (m) { if (m && msgFresh(m)) msgGot(m, 'data'); }); });
       grpSave();
     }).catch(function () {});
   };
@@ -5236,20 +5332,23 @@ function msgPoll(gid) {   // battery saver: check every 2 minutes instead of sta
 function msgOpen(gid) {
   if (bsOn() && SET.bs.poll) { msgPoll(gid); return; }
   if (typeof EventSource === 'undefined') return;
-  var g = GROUPS[gid], es;
-  try { es = new EventSource(NTFY + 'ddd' + gid + '/sse?since=' + encodeURIComponent(g.last || '12h')); } catch (e) { return; }
-  ES[gid] = es;
-  es.onmessage = function (ev) {
-    var d = null; try { d = JSON.parse(ev.data); } catch (e) { return; }
-    if (!d || d.event !== 'message') return;
-    if (GROUPS[gid]) { GROUPS[gid].last = d.id; }
-    var m = null; try { m = JSON.parse(d.message); } catch (e) { return; }
-    msgGot(m, 'data');
-  };
-  es.onerror = function () {   // reconnect from the last message we got
-    try { es.close(); } catch (e) {} if (ES[gid] === es) delete ES[gid];
-    setTimeout(function () { if (!ES[gid] && GROUPS[gid] && GROUPS[gid].on && SET.via === 'data') msgOpen(gid); }, MSG_RETRY);
-  };
+  var g = GROUPS[gid], es, hold = { close: function () { hold.closed = true; } };
+  ES[gid] = hold;   // (the topic name takes a moment to work out)
+  grpCrypto(gid).then(function (c) {
+    if (hold.closed || ES[gid] !== hold) return;
+    try { es = new EventSource(NTFY + c.topic + '/sse?since=' + encodeURIComponent(g.last || '12h')); } catch (e) { delete ES[gid]; return; }
+    ES[gid] = es;
+    es.onmessage = function (ev) {
+      var d = null; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (!d || d.event !== 'message' || typeof d.message !== 'string') return;
+      if (GROUPS[gid]) { GROUPS[gid].last = d.id; }
+      msgUnseal(gid, d.message).then(function (m) { if (m && msgFresh(m)) msgGot(m, 'data'); });
+    };
+    es.onerror = function () {   // reconnect from the last message we got
+      try { es.close(); } catch (e) {} if (ES[gid] === es) delete ES[gid];
+      setTimeout(function () { if (!ES[gid] && GROUPS[gid] && GROUPS[gid].on && SET.via === 'data') msgOpen(gid); }, MSG_RETRY);
+    };
+  });
 }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') msgListen(); });
 window.addEventListener('online', msgListen);
@@ -5459,14 +5558,14 @@ function meshAuto() {
 }
 setTimeout(meshAuto, 2500);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !MC) { meshTries = 0; meshAuto(); } });
-function meshKey(gid) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('#ddd' + gid.slice(0, 10))).then(function (h) { return new Uint8Array(h).slice(0, 16); }); }
+function meshKey(gid) { return grpCrypto(gid).then(function (c) { return c.mk || crypto.subtle.digest('SHA-256', new TextEncoder().encode('#ddd' + gid.slice(0, 10))).then(function (h) { return new Uint8Array(h).slice(0, 16); }); }); }
 function meshChannels() {   // put each active group on a free channel slot of the radio (slots 1-7; slot 0 is Public)
   if (!MC) return Promise.resolve();
   var gids = Object.keys(GROUPS).filter(function (g) { return GROUPS[g].on && !Object.keys(MCH).some(function (s) { return MCH[s] === g; }); });
   var chain = Promise.resolve();
   gids.forEach(function (gid) {
-    chain = chain.then(function () {
-      var name = '#ddd' + gid.slice(0, 10), found = null, free = null, i = 1;
+    chain = chain.then(function () { return grpCrypto(gid); }).then(function (gc) {
+      var name = gc.mn, found = null, free = null, i = 1;
       var look = function () {
         if (i > 7) return Promise.resolve();
         var idx = i++;
@@ -5530,12 +5629,43 @@ function dmMe() {
   if (ME) return Promise.resolve(ME);
   if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('no crypto'));
   var s = load(K.dmid);
-  if (s && s.priv && s.pub && s.id) return crypto.subtle.importKey('jwk', s.priv, EC, false, ['deriveBits']).then(function (k) { ME = { pub: s.pub, priv: k, id: s.id }; return ME; });
-  return crypto.subtle.generateKey(EC, true, ['deriveBits']).then(function (kp) {
-    return Promise.all([crypto.subtle.exportKey('raw', kp.publicKey), crypto.subtle.exportKey('jwk', kp.privateKey)]).then(function (r) {
-      var pub = u8b64(new Uint8Array(r[0]));
-      return dmIdOf(pub).then(function (id) { save(K.dmid, { pub: pub, priv: r[1], id: id }); ME = { pub: pub, priv: kp.privateKey, id: id }; return ME; });
+  /* The private key lives in the phone's database as a key the app can use but can't read back out,
+     so even a bug that let other code run in the app couldn't copy it. Older phones kept it in normal storage: moved once. */
+  return keyGet('me').then(function (k) {
+    if (s && s.priv && s.pub && s.id) return crypto.subtle.importKey('jwk', s.priv, EC, false, ['deriveBits']).then(function (k2) {
+      ME = { pub: s.pub, priv: k2, id: s.id };
+      return keyPut('me', k2).then(function () { save(K.dmid, { pub: s.pub, id: s.id }); }, function () {}).then(function () { return ME; });
     });
+    if (k && s && s.pub && s.id) { ME = { pub: s.pub, priv: k, id: s.id }; return ME; }
+    return crypto.subtle.generateKey(EC, false, ['deriveBits']).then(function (kp) {
+      return crypto.subtle.exportKey('raw', kp.publicKey).then(function (raw) {
+        var pub = u8b64(new Uint8Array(raw));
+        return dmIdOf(pub).then(function (id) {
+          return keyPut('me', kp.privateKey).then(function () { save(K.dmid, { pub: pub, id: id }); ME = { pub: pub, priv: kp.privateKey, id: id }; return ME; }, function () {
+            // no database on this phone: fall back to keeping it in normal storage, as before
+            return crypto.subtle.generateKey(EC, true, ['deriveBits']).then(function (kp2) { return Promise.all([crypto.subtle.exportKey('raw', kp2.publicKey), crypto.subtle.exportKey('jwk', kp2.privateKey)]).then(function (r) { var p2 = u8b64(new Uint8Array(r[0])); return dmIdOf(p2).then(function (id2) { save(K.dmid, { pub: p2, priv: r[1], id: id2 }); ME = { pub: p2, priv: kp2.privateKey, id: id2 }; return ME; }); }); });
+          });
+        });
+      });
+    });
+  });
+}
+var KDB = null;
+function keyDb() {
+  if (!KDB) KDB = new Promise(function (res, rej) { var rq = indexedDB.open('jr-keys', 1); rq.onupgradeneeded = function () { rq.result.createObjectStore('k'); }; rq.onsuccess = function () { res(rq.result); }; rq.onerror = function () { rej(rq.error); }; });
+  return KDB;
+}
+function keyGet(name) { return keyDb().then(function (db) { return new Promise(function (res) { var rq = db.transaction('k', 'readonly').objectStore('k').get(name); rq.onsuccess = function () { res(rq.result || null); }; rq.onerror = function () { res(null); }; }); }, function () { return null; }); }
+function keyPut(name, v) { return keyDb().then(function (db) { return new Promise(function (res, rej) { var tx = db.transaction('k', 'readwrite'); tx.objectStore('k').put(v, name); tx.oncomplete = function () { res(); }; tx.onerror = function () { rej(tx.error); }; }); }); }
+/* a safety code both phones can show: the same digits on both means the keys really are each other's */
+function dmSafety(pub) {
+  return dmMe().then(function (me) {
+    var ab = [me.pub, pub].sort(), t = new TextEncoder().encode('jackrabbit-safety/' + ab[0] + '/' + ab[1]);
+    return crypto.subtle.digest('SHA-256', t);
+  }).then(function (h) {
+    var u = new Uint8Array(h), out = [];
+    for (var i = 0; i < 6; i++) { var n = ((u[i * 3] << 16) | (u[i * 3 + 1] << 8) | u[i * 3 + 2]) % 10000; out.push(('000' + n).slice(-4)); }
+    return out.join(' ');
   });
 }
 function dmKey(pub) {   // the shared key with one contact (ECDH, then SHA-256)
@@ -5908,9 +6038,13 @@ function dmSendNow() {
 }
 function dmSettings(id) {
   var c = CTS[id];
+  if (c && c.pk) setTimeout(function () { dmSafety(c.pk).then(function (t) { var el = $('dmSafe'); if (el) el.textContent = t; }, function () {}); }, 0);
   overlay('<h2>' + esc(c.n) + '</h2><label>Name on this phone<input id="dmName" value="' + esc(c.n) + '" maxlength="40"></label>' +
     '<p class="hint">' + (c.tn && c.tn !== c.n ? 'They call themselves “' + esc(c.tn) + '”. ' : '') + (c.pk && !c.radioOnly ? 'Internet: yes. ' : 'Internet: no (scan their code to add it). ') + (c.mc ? 'Radio: yes.' : 'Radio: no (scan their code after they connect their radio).') + '</p>' +
     '<button class="primary" data-ov="dmrename">Save</button>' + (c.mc ? '<button data-ov="dmrcheck">Radio check</button>' : '') + '<div id="dmRCheck"></div>' +
+    (c.pk && !c.radioOnly ? '<div class="card" style="max-width:440px;margin:10px auto;text-align:left"><b>Safety code</b>' + (c.ok ? ' <span class="hint">\u2713 checked</span>' : '') + '<p id="dmSafe" class="safecode">\u2026</p>' +
+      '<p class="hint">Open ' + esc(c.n) + ' on their phone too. If both show the same numbers, your messages can only be read by the two of you. If they differ, delete the contact and scan their code again in person.</p>' +
+      (c.ok ? '' : '<button class="small" data-ov="dmsafeok">They match</button>') + '</div>' : '') +
     '<button class="danger" data-ov="dmdel">Delete contact and messages</button><button data-ov="dmback">Back</button>');
 }
 $('ov').addEventListener('click', function (e) {
@@ -5936,6 +6070,7 @@ $('ov').addEventListener('click', function (e) {
   else if (a === 'dmaccept' && c) { c.req = false; ctsSave(); dmOpen(c.id); }
   else if (a === 'dmset' && c) dmSettings(c.id);
   else if (a === 'dmback' && c) dmOpen(c.id);
+  else if (a === 'dmsafeok' && c) { c.ok = 1; ctsSave(); dmSettings(c.id); }
   else if (a === 'dmrename' && c) { c.n = ($('dmName').value || '').trim() || c.n; ctsSave(); dmOpen(c.id); }
   else if (a === 'dmdel' && c) { if (e.target.getAttribute('data-sure')) { delete CTS[c.id]; try { localStorage.removeItem('jr.dm.' + c.id); } catch (x) {} ctsSave(); dmHome(); } else { e.target.setAttribute('data-sure', '1'); e.target.textContent = 'Tap again to delete'; } }
   else if (a === 'dmradioon') meshConnect(function (msg) { if (msg) overlay('<h2>Radio</h2><p>' + esc(msg) + '</p><button data-ov="dmhome">OK</button>'); else dmHome(); });
@@ -5956,12 +6091,12 @@ function hikeGroupMenu() {   // a section for the Trails & flags menu
     '<div class="row"><button class="small primary" data-ov="hkchat">Messages</button><button class="small" data-ov="hkcode">Show invite code</button><button class="small" data-ov="scan">Scan a code</button><button class="small danger" data-ov="hkleave">Leave</button></div></div>';
 }
 function hikeInvite(loc) {
-  if (!hk.group || !GROUPS[hk.group] || !GROUPS[hk.group].on) { hk.group = gidNew(); hSave(); grpJoin({ gid: hk.group, name: myName() + '’s hike', kind: 'hike', lead: true, loc: loc }); }
+  if (!hk.group || !GROUPS[hk.group] || !GROUPS[hk.group].on || !grpKeyOf(hk.group)) { hk.group = gidNew(); hSave(); grpJoin({ gid: hk.group, k: grpSecretNew(), name: myName() + '’s hike', kind: 'hike', lead: true, loc: loc }); }
   else { GROUPS[hk.group].loc = loc; grpSave(); }
   hikeShowCode();
 }
 function hikeCodeObj() {
-  var g = GROUPS[hk.group], o = { k: 'hk', g: hk.group, n: g.name, f: myName(), d: DEV };
+  var g = GROUPS[hk.group], o = { k: 'hk', g: hk.group, gk: grpKeyOf(hk.group), n: g.name, f: myName(), d: DEV };
   if (fix) o.c = [r6(fix.lat), r6(fix.lon)];
   // trails and flags come along if the code stays small enough for a QR code
   var tr = hk.paths.filter(function (p) { return p.show !== false; }).map(function (p) { var pts = p.pts; if (pts.length > 300) { var k = Math.ceil(pts.length / 300); pts = pts.filter(function (x, i) { return i % k === 0 || i === pts.length - 1; }); } return [p.name, encPoly(pts)]; });
@@ -5981,10 +6116,14 @@ function hikeShowCode() {
 var RTC_INV = '', HKJOIN = null;
 function hikeJoin(o) {
   if (!o || o.k !== 'hk' || !o.g) return false;
+  o.g = sStr(o.g, 40); o.gk = sStr(o.gk, 60); o.n = sStr(o.n, 80); o.f = sStr(o.f, 40); o.d = sStr(o.d, 80);
+  o.c = Array.isArray(o.c) && sLat(o.c[0]) && sLon(o.c[1]) ? [+o.c[0], +o.c[1]] : null;
+  o.tr = sArr(o.tr, 30).filter(function (t) { return Array.isArray(t) && typeof t[1] === 'string'; }).map(function (t) { return [sStr(t[0], 80) || 'Trail', sStr(t[1], 200000)]; });
+  o.fl = sArr(o.fl, 60).filter(function (f) { return Array.isArray(f) && sLat(f[1]) && sLon(f[2]); }).map(function (f) { return [sStr(f[0], 80), +f[1], +f[2], sColor(f[3], '#d9771b')]; });
   if (o.d === DEV) { overlay('<h2>That’s your own hike</h2><button data-ov="close">OK</button>'); return true; }
   HKJOIN = o; role = 'hike'; save(K.role, role); hikeMap('resume');
   hk.group = o.g; hSave();
-  grpJoin({ gid: o.g, name: o.n || 'Hike', kind: 'hike', lead: false, from: o.f, fromDev: o.d });
+  grpJoin({ gid: o.g, k: typeof o.gk === 'string' ? o.gk : '', name: o.n || 'Hike', kind: 'hike', lead: false, from: o.f, fromDev: o.d });
   // trails and flags from the code
   var added = 0;
   (o.tr || []).forEach(function (t) { if (hk.paths.some(function (p) { return p.name === t[0]; })) return; hk.paths.push({ id: hid(), name: t[0], pts: decPoly(t[1]), show: true, src: 'shared' }); added++; });
@@ -6311,7 +6450,7 @@ function showSettings(msg) {
       setSel('via', SETSEL.via, 'Send messages by') +
       (SET.via === 'mesh' ? '<div class="card"><b>Radio:</b> ' + (MC ? esc(MC.name) + ' (connected)' : 'not connected') + '<div class="row" style="margin-top:6px">' + (MC ? '<button class="small" data-ov="meshoff">Disconnect</button>' : '<button class="small ember" data-ov="meshon">Connect my radio</button>') + '</div>' +
         '<p class="hint">Messages and locations both go over the radio. Messages are short (about 120 letters). Photos and maps can’t go over the radio.</p></div>' : '') +
-      (SET.via === 'data' ? '<p class="hint">Through ntfy.sh, a free public relay, labeled with a long random group code. Don’t send anything private.</p>' : '')) +
+      (SET.via === 'data' ? '<p class="hint">Through ntfy.sh, a free public relay. Group messages, positions and trails are locked on this phone with the group\u2019s secret (it only travels in the invitation code), so the relay sees only scrambled text. Groups started before version 52 aren\u2019t locked until they\u2019re shared again.</p>' : '')) +
     sec('loc', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Location sharing (defaults)',
       '<p class="hint">How often your position goes to the others in a group. You can still change it in each group’s Messages.</p>' +
       setSel('loc.quest', SETSEL.loc, 'When I’m a tracker in Dragons, Dragons, Dragons') + setSel('loc.scav', SETSEL.loc, 'When I’m a hunter in On the Hunt') +
@@ -6323,6 +6462,10 @@ function showSettings(msg) {
         names.map(function (p) { return '<label class="setchk"><input type="checkbox" data-lairp="' + esc(p) + '"' + (lairHidden(p) ? '' : ' checked') + '><span>' + esc(p) + '\u2019s dragons</span></label>'; }).join('')
         : '<p class="hint">No dragons on this phone yet.</p>');
     })() +
+    sec('lochist', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Location history',
+      '<label>Keep my recorded hikes, quest logs and collected routes</label><select data-set="locKeep">' + LOCKEEP.map(function (o) { return '<option value="' + o[0] + '"' + ((+SET.locKeep || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<p class="hint">Older ones are deleted automatically. Other people\u2019s live positions and trails are always deleted after 2 days.</p>' +
+      '<button class="small danger" data-ov="locclear">Delete all location history</button><p class="hint">Removes recorded hikes, quest logs and routes, live trails, and positions in messages. Photos, saved trails and flags stay.</p>') +
     sec('maps', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Saved maps', '<p class="hint" id="mapStore">Checking\u2026</p>' +
       '<button class="small" data-ov="mapsold">Clear maps not used in 30 days</button><button class="small danger" data-ov="mapsall">Clear all saved maps</button>' +
       '<p class="hint">Maps for this quest, your hunt, saved trails and flags, and where you are now are always kept. Cleared maps download again when you need them (on Wi-Fi is best).</p>') +
@@ -6358,7 +6501,8 @@ document.addEventListener('change', function (e) {
   var el = e.target, path = el.getAttribute && el.getAttribute('data-set'); if (!path) return;
   var v = el.type === 'checkbox' ? el.checked : el.value;
   if (typeof setGet(path) === 'number') v = +v;
-  if (path === 'bs.idle' || path === 'bs.gps' || path === 'bs.auto') v = +v;
+  if (path === 'bs.idle' || path === 'bs.gps' || path === 'bs.auto' || path === 'locKeep') v = +v;
+  if (path === 'locKeep') setTimeout(locTidy, 500);
   var nm = $('setName'); if (nm) SET.name = nm.value.trim();
   setPut(path, v); setSave();
   if (path === 'notif' && v !== 'off') notifAsk();
@@ -6718,9 +6862,47 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 51, APP_DATE = 'Dec 11, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 52, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
+/* ---- where you've been: how long the phone keeps it ----
+   Other people's live positions and trails always go after 2 days. Your own recorded hikes and quest logs
+   (and the routes a Quest Leader collected) are kept as long as Settings says. */
+var LOCKEEP = [[0, 'Keep them'], [365, '1 year'], [90, '90 days'], [30, '30 days']];
+function locTidy() {
+  var now = Date.now(), cut2 = now - 2 * 864e5;
+  try {
+    Object.keys(localStorage).forEach(function (k) {
+      if (k.indexOf('ddd.trail.') !== 0) return;
+      var T = load(k) || {}, any = false;
+      Object.keys(T).forEach(function (w) { var t = T[w]; t.p = (t.p || []).filter(function (q) { return q[2] * 1000 > cut2; }); if (t.p.length) any = true; else delete T[w]; });
+      if (any) save(k, T); else localStorage.removeItem(k);
+    });
+  } catch (e) {}
+  Object.keys(GROUPS).forEach(function (gid) { var ms = GROUPS[gid].members || {}; Object.keys(ms).forEach(function (w) { if (ms[w].lt && ms[w].lt < cut2) { delete ms[w].la; delete ms[w].lo; delete ms[w].lt; } }); });
+  grpSave();
+  var days = +SET.locKeep || 0; if (!days) return;
+  var cut = now - days * 864e5;
+  if (hk && hk.tracks) { var n0 = hk.tracks.length; hk.tracks = hk.tracks.filter(function (t) { return (t.end || t.start || now) > cut; }); if (hk.tracks.length !== n0) hSave(); }
+  var adv = load(K.adv) || []; if (adv.some(function (a) { return a.t < cut; })) save(K.adv, adv.filter(function (a) { return a.t >= cut; }));
+  if (routes.some(function (r) { return (r.t || now) < cut; })) { routes = routes.filter(function (r) { return (r.t || now) >= cut; }); save(K.routes, routes); }
+}
+setTimeout(locTidy, 8000); setInterval(locTidy, 6 * 3600e3);
+function locClearAll() {   // every record of where anyone has been (photos, saved trails and flags stay)
+  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('ddd.trail.') === 0) localStorage.removeItem(k); }); } catch (e) {}
+  ['ddd.trq', 'ddd.trqg', K.last, 'jr.skyloc'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); TRQ = [];
+  Object.keys(GROUPS).forEach(function (gid) {
+    var ms = GROUPS[gid].members || {}; Object.keys(ms).forEach(function (w) { delete ms[w].la; delete ms[w].lo; delete ms[w].lt; });
+    var l = msgsOf(gid); if (l.length) { l.forEach(function (m) { delete m.la; delete m.lo; }); msgsSave(gid, l); }
+  });
+  grpSave();
+  Object.keys(CTS).forEach(function (id) { var l = dmMsgs(id); if (l.some(function (m) { return m.la != null; })) { l.forEach(function (m) { delete m.la; delete m.lo; }); dmMsgsSave(id, l); } });
+  if (hk) { hk.tracks = []; hk.rec = null; hSave(); }
+  save(K.adv, []); routes = []; save(K.routes, routes);
+  if (SP) { SP.trk = []; SP.last = null; spSave(); }
+  if (game && !game.active) { game.track = []; save(K.game, game); }
+  try { drawRoutes(); renderRoutes(); } catch (e) {}
+}
 function mapStoreInfo() {
   var el = $('mapStore'); if (!el) return;
   offAll().then(function (a) {
