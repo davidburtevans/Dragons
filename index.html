@@ -7014,7 +7014,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 54, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 55, APP_DATE = 'Dec 18, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
@@ -7106,8 +7106,16 @@ function liveUpdate(ver, byHand) {
   if (byHand) showVersion('downloading version ' + ver + '\u2026');
   // the updater only takes a file whose fingerprint (SHA-256) it knows: GitHub writes it to update.json after each build
   var raw = APK.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace(/releases\/latest\/download\/dragons\.apk$/, 'main/update.json');
+  // backup: the build also puts the fingerprint next to the update file itself (web.sha256), in case update.json didn't get saved
+  var backup = function () {
+    if (!NHTTP) return null;
+    return NHTTP.request({ url: url.replace(/web\.zip$/, 'web.sha256'), method: 'GET', responseType: 'text', connectTimeout: 15000, readTimeout: 20000 })
+      .then(function (r) { var h = r && r.status === 200 && String(r.data || '').match(/\b[0-9a-f]{64}\b/i); return h ? { version: ver, sha256: h[0] } : null; }, function () { return null; });
+  };
   fetch(raw + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }).then(function (u) {
-    if (!u || +u.version !== +ver || !u.sha256) { var e = new Error('not ready'); e.notReady = true; throw e; }
+    return u && +u.version === +ver && u.sha256 ? u : backup();
+  }).then(function (u) {
+    if (!u || +u.version !== +ver || !u.sha256 || !/^[0-9a-f]{64}$/i.test(String(u.sha256))) { var e = new Error('not ready'); e.notReady = true; throw e; }
     return NUpd.download({ url: url, version: String(ver), checksum: String(u.sha256).toLowerCase() });
   }).then(function (b) {
     var busy = (game && game.active) || (hk && hk.rec) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done) || (typeof MC !== 'undefined' && !!MC);   // a connected radio counts: don't cut it off mid-use
