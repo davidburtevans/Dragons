@@ -10,7 +10,7 @@ const fs = require('fs');
 const SITE = 'https://davidburtevans.github.io/Dragons/';
 const SITE_ORIGIN = new URL(SITE).origin;
 let win = null, tray = null, quitting = false;
-let bleWanted = '', bleCallback = null, bleTimer = null, bleList = [];
+let bleWanted = '', bleCallback = null, bleTimer = null, bleList = [], bleSent = '', bleSentAt = 0, pairCallback = null;
 const prefFile = () => path.join(app.getPath('userData'), 'prefs.json');
 function prefs() { try { return JSON.parse(fs.readFileSync(prefFile(), 'utf8')); } catch (e) { return {}; } }
 function savePrefs(p) { try { fs.writeFileSync(prefFile(), JSON.stringify(p)); } catch (e) {} }
@@ -48,10 +48,13 @@ function createWindow() {
       if (hit) { const cb = bleCallback; bleCallback = null; clearTimeout(bleTimer); cb(hit.deviceId); }
       return;
     }
-    win.webContents.send('jr-ble-devices', bleList);
+    // Windows reports radios many times a second: only pass the list on when it changes (at most twice a second),
+    // or the page gets so busy redrawing it that taps don't land
+    const sig = JSON.stringify(bleList);
+    if (sig !== bleSent && Date.now() - bleSentAt > 500) { bleSent = sig; bleSentAt = Date.now(); win.webContents.send('jr-ble-devices', bleList); }
   });
   ipcMain.removeAllListeners('jr-ble-choose');
-  ipcMain.on('jr-ble-choose', (e, id) => { if (bleCallback) { const cb = bleCallback; bleCallback = null; clearTimeout(bleTimer); cb(id || ''); } });
+  ipcMain.on('jr-ble-choose', (e, id) => { bleSent = ''; if (bleCallback) { const cb = bleCallback; bleCallback = null; clearTimeout(bleTimer); cb(id || ''); } });
 }
 
 ipcMain.handle('jr-ble-reconnect', async (e, name) => {
@@ -67,6 +70,13 @@ ipcMain.handle('jr-login-item-get', () => app.getLoginItemSettings().openAtLogin
 
 function setupPermissions() {
   const s = session.defaultSession;
+  // Bluetooth pairing: MeshCore radios ask for a PIN (123456 unless it was changed). Windows asks the app, so the page shows the question.
+  if (s.setBluetoothPairingHandler) s.setBluetoothPairingHandler((details, callback) => {
+    pairCallback = callback;
+    if (win) win.webContents.send('jr-ble-pair', { kind: details.pairingKind, pin: details.pin || '' });
+  });
+  ipcMain.removeAllListeners('jr-ble-pair-answer');
+  ipcMain.on('jr-ble-pair-answer', (e, ans) => { if (pairCallback) { const cb = pairCallback; pairCallback = null; cb(ans && ans.confirmed ? { confirmed: true, pin: String(ans.pin || '') } : { confirmed: false }); } });
   // the radio (USB serial and Bluetooth) and notifications, only for this app's own site
   s.setPermissionCheckHandler((wc, permission, origin) => ours(origin || '') && ['serial', 'bluetooth', 'notifications', 'geolocation', 'clipboard-sanitized-write'].includes(permission));
   s.setPermissionRequestHandler((wc, permission, cb, details) => cb(ours(details.requestingUrl || '') && ['notifications', 'geolocation', 'clipboard-sanitized-write', 'media'].includes(permission)));

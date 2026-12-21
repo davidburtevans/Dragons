@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('jrDesktop', {
   // the first time: the list of radios found, and the one the person picked
   onBleDevices: (cb) => { ipcRenderer.removeAllListeners('jr-ble-devices'); ipcRenderer.on('jr-ble-devices', (e, list) => cb(list)); },
   chooseBle: (id) => ipcRenderer.send('jr-ble-choose', String(id || '')),
+  // pairing: Windows asks for the radio's PIN (or to confirm one)
+  onBlePair: (cb) => { ipcRenderer.removeAllListeners('jr-ble-pair'); ipcRenderer.on('jr-ble-pair', (e, d) => cb(d)); },
+  answerPair: (confirmed, pin) => ipcRenderer.send('jr-ble-pair-answer', { confirmed: !!confirmed, pin: String(pin || '') }),
   // USB: remember which radio to pick next time
   preferUsb: (vid, pid) => ipcRenderer.send('jr-usb-prefer', Number(vid) || 0, Number(pid) || 0),
   setStartWithWindows: (on) => ipcRenderer.send('jr-login-item', !!on),
