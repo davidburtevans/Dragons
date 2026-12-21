@@ -1,0 +1,39 @@
+# Builds the Windows app (Jackrabbit-Setup.exe) whenever the desktop-app folder changes, and publishes it as a download.
+# The Windows app shows the Jackrabbit site itself, so normal app updates reach it without a new installer:
+# this only needs to run when the Windows wrapper changes.
+name: Build Windows app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop-app/**', '.github/workflows/build-windows.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Icon
+        shell: bash
+        run: cp icon-512.png desktop-app/icon.png
+      - name: Build the installer
+        shell: bash
+        working-directory: desktop-app
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist
+      - name: Version
+        shell: bash
+        run: echo "WINV=$(node -p "require('./desktop-app/package.json').version")" >> $GITHUB_ENV
+      - name: Publish the download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-v${{ env.WINV }}
+          name: Jackrabbit for Windows, version ${{ env.WINV }}
+          body: Download Jackrabbit-Setup.exe on the computer and run it. Windows may say "Windows protected your PC" (the installer isn't signed); click More info, then Run anyway.
+          files: desktop-app/dist/Jackrabbit-Setup.exe
+          make_latest: false
