@@ -5178,7 +5178,11 @@ function nativeReq(url, method, body) {
   return NHTTP.request({ url: url, method: method, headers: method === 'POST' ? { 'Content-Type': 'text/plain' } : {}, data: body, responseType: 'text', connectTimeout: 15000, readTimeout: 20000 })
     .then(function (r) { return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: { get: function (h) { var hs = r.headers || {}; return hs[h] || hs[h.toLowerCase()] || null; } }, text: function () { return Promise.resolve(typeof r.data === 'string' ? r.data : JSON.stringify(r.data || '')); } }; });
 }
-function relayFetch(url, method, body) {
+function relayFetch(url, method, body) {   // gives up after 20 s (a weak cell signal can otherwise hang for minutes)
+  var to = new Promise(function (_, no) { setTimeout(function () { no(new Error('timed out')); }, 20000); });
+  return Promise.race([relayFetch0(url, method, body), to]);
+}
+function relayFetch0(url, method, body) {
   var web = function () { return fetch(url, method === 'POST' ? { method: 'POST', body: body } : {}); };
   if (!NHTTP) return web();
   if (RELAY.native) return nativeReq(url, method, body);
@@ -6045,7 +6049,7 @@ function dmRadioSend(c, m) {
     if (r && r.expectedAckCrc != null) {
       DMACK[r.expectedAckCrc] = [c.id, m.i];
       var wait = Math.max(15000, (r.estTimeout || 0) + 15000);
-      setTimeout(function () { if (DMACK[r.expectedAckCrc]) { delete DMACK[r.expectedAckCrc]; dmMark(c.id, m.i, function (y) { if (y.st === 'sent') y.st = 'noreply'; }); dmMaybeBridge(c, m.i); } }, wait);
+      setTimeout(function () { if (DMACK[r.expectedAckCrc]) { delete DMACK[r.expectedAckCrc]; dmMark(c.id, m.i, function (y) { if (y.st === 'sent') y.st = 'noreply'; }); dmMaybeBridge(c, m.i, true); } }, wait);
     }
     return r;
   });
@@ -6164,7 +6168,7 @@ function brAckGot(env) {   // (phone) the bridge says my message reached their r
   l.forEach(function (y) { if (y.me && y.bmid === env.mid && y.st !== 'read') { y.st = 'delivered'; y.via = 'bridge'; hit = true; } });
   if (hit) { dmMsgsSave(c.id, l); dmRefresh(); }
 }
-function dmViaBridge(c, mi) {   // (phone) send one of my messages again, through the home bridge
+function dmViaBridge(c, mi, byRadio) {   // (phone) send one of my messages again, through the home bridge
   if (!BRIDGE || !rmSealOk(c) || !ME) return Promise.reject();
   var m = dmFind(c, mi); if (!m || m.bv || m.st === 'delivered' || m.st === 'read') return Promise.reject();
   var body = ((m.x || '') + (m.la != null ? ' #pos ' + m.la + ',' + m.lo : '')).trim().slice(0, 200) + (m.rt ? ' ~' + m.rt : '');
@@ -6173,23 +6177,32 @@ function dmViaBridge(c, mi) {   // (phone) send one of my messages again, throug
   return rmSeal(c.pk, body, ME.id, c.id).then(function (parts) {
     pm = parts.mid;
     var chain = Promise.resolve();
-    if (netUp()) {
+    if (!byRadio && netUp()) {
       parts.forEach(function (pt) { chain = chain.then(function () { return relayPost('jrm' + BRIDGE.id, JSON.stringify({ v: 1, k: 'rx', e: pt })); }); });
       return chain.then(function () { mark('sent'); });
     }
     if (MC && BRIDGE.mc) {
       var last = null;
-      parts.forEach(function (pt) { chain = chain.then(function () { return dmRadioOnce({ mc: BRIDGE.mc, adv: BRIDGE.adv }, pt).then(function (r) { last = r; }); }); });
+      parts.forEach(function (pt) { chain = chain.then(function () { var bc = { mc: BRIDGE.mc, adv: BRIDGE.adv }; return dmRadioOnce(bc, pt).catch(function (e) { if (e && e.code === 2 && BRIDGE.adv) return MC.importContact(b64u8(BRIDGE.adv)).then(function () { return dmRadioOnce(bc, pt); }); throw e; }).then(function (r) { last = r; }); }); });
       return chain.then(function () {
         mark('sent');
         if (last && last.expectedAckCrc != null) DMACK[last.expectedAckCrc] = function () { dmMark(c.id, mi, function (y) { if (y.st === 'sent') { y.st = 'athome'; } }); };
       });
     }
-    throw new Error('no way to the bridge');
+    throw new Error(byRadio ? (MC ? 'no radio for the bridge' : 'radio off') : 'no way to the bridge');
   }).catch(function (e) { mark('failed', 'couldn\u2019t reach the home bridge either'); throw e; });
 }
-function dmMaybeBridge(c, mi) {   // the direct way didn't confirm: try the bridge, once
-  var m = dmFind(c, mi); if (!m || m.bv || !BRIDGE || !rmSealOk(c) || m.st === 'delivered' || m.st === 'read') return;
+function dmMaybeBridge(c, mi, fromRadio) {   // the direct way didn't confirm: try another way, once
+  var m = dmFind(c, mi); if (!m || m.bv || m.st === 'delivered' || m.st === 'read') return;
+  if (fromRadio) {   // their radio didn't answer (off, or out of range): their phone may still have internet
+    if (m.nv || !netUp() || !c.pk || c.radioOnly) { if (BRIDGE && rmSealOk(c)) dmViaBridge(c, mi, true).catch(function () {}); return; }
+    dmMark(c.id, mi, function (y) { y.nv = 1; y.st = 'sending'; y.why = ''; });
+    var body = { k: 'm', i: m.i, rt: m.rt, t: m.t, x: m.x, la: m.la, lo: m.lo, n: myName(), mc: MYRADIO && MYRADIO.mc };
+    dmNetSend(c, body).then(function () { dmMark(c.id, mi, function (y) { if (y.st === 'sending') { y.st = 'sent'; y.via = 'net'; } }); },
+      function () { dmMark(c.id, mi, function (y) { if (y.st === 'sending') y.st = 'noreply'; }); if (BRIDGE && rmSealOk(c)) dmViaBridge(c, mi, true).catch(function () {}); });
+    return;
+  }
+  if (!BRIDGE || !rmSealOk(c)) return;
   dmViaBridge(c, mi).catch(function () {});
 }
 function brRadioNow() {   // the radio just connected: make sure the bridge and its phones know each other's radios
@@ -6323,7 +6336,7 @@ function dmSend(c, x, withLoc) {
     var mm = dmFind(c, m.i); if (mm && mm.via === 'net' && BRIDGE) setTimeout(function () { var m2 = dmFind(c, m.i); if (m2 && m2.st === 'sent') dmMaybeBridge(c, m.i); }, 45000);
   }, function () {
     mark(DMQ.some(function (q) { return q.body.i === m.i; }) ? 'waiting' : 'failed');
-    if (BRIDGE && MC && !netUp()) dmMaybeBridge(c, m.i);
+    if (BRIDGE && MC && !netUp()) dmMaybeBridge(c, m.i, true);
   });
 }
 setInterval(function () {   // messages that waited for a signal
@@ -7399,7 +7412,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 61, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 62, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
