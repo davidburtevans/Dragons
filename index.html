@@ -3329,6 +3329,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'brdel') { delete BRD[e.target.getAttribute('data-k')]; save('jr.brdir', BRD); showSettings(); return; }
   if (a === 'brreg') { brAdvert(true).catch(function () {}); brRegister().then(function () { showSettings(); }); return; }
   if (a === 'brtest') { brTest(); return; }
+  if (a === 'brrelaytest') { relayTest('brRelayOut'); return; }
   if (a === 'bradv') { brAdvert(true).then(function () { e.target.textContent = 'Announced \u2713'; }, function () { e.target.textContent = 'Radio not connected'; }); return; }
   if (a === 'brforget') { if (BRIDGE && CTS[BRIDGE.id]) { delete CTS[BRIDGE.id]; ctsSave(); } BRIDGE = null; try { localStorage.removeItem('jr.bridge'); } catch (x) {} showSettings(); return; }
   if (a === 'locclear') { var lb = e.target; if (lb.textContent !== 'Tap again to delete everything') { lb.textContent = 'Tap again to delete everything'; return; } locClearAll(); lb.textContent = 'Deleted'; setTimeout(function () { lb.textContent = 'Delete all location history'; }, 2500); return; }
@@ -5174,7 +5175,11 @@ var RELAY = { hold: 0, last: '' };
 /* In the Android app, if the web view can't reach the relay (it refuses the connection the browser way), the same
    request goes out through Android itself, which doesn't have the browser's cross-site rules. Once that's needed,
    the app keeps using it, and checks for new messages every 30 seconds instead of holding a connection open. */
-var NHTTP = NATIVE && capacitorExports.CapacitorHttp ? capacitorExports.CapacitorHttp : null;
+var NHTTP = NATIVE && capacitorExports.CapacitorHttp ? capacitorExports.CapacitorHttp : null, NHTTP_NAME = 'Android';
+if (!NHTTP && window.jrDesktop && window.jrDesktop.http) {   // the Windows app (1.0.2 and later) can reach the relay itself too
+  NHTTP_NAME = 'Windows app';
+  NHTTP = { request: function (o) { return window.jrDesktop.http(o.url, o.method, o.data).then(function (r) { if (!r || !r.status) throw new Error(r && r.error || 'failed'); return { status: r.status, headers: r.headers || {}, data: r.text }; }); } };
+}
 RELAY.native = !!load('ddd.relaynative');
 function nativeReq(url, method, body) {
   return NHTTP.request({ url: url, method: method, headers: method === 'POST' ? { 'Content-Type': 'text/plain' } : {}, data: body, responseType: 'text', connectTimeout: 15000, readTimeout: 20000 })
@@ -5227,8 +5232,8 @@ function relayTest(out) {
   var e0 = el(); if (e0) e0.innerHTML = '<p class="hint">Testing\u2026</p>';
   var url = NTFY + 'v1/health';
   fetch(url).then(function (r) { return r.text().then(function (t) { add(r.ok, 'Web view: ' + r.status + ' ' + t.slice(0, 40)); }); }, function (e) { add(false, 'Web view: ' + (e && e.message || e)); })
-    .then(function () { if (!NHTTP) return; return nativeReq(url, 'GET').then(function (r) { return r.text().then(function (t) { add(r.ok, 'Android: ' + r.status + ' ' + t.slice(0, 40)); }); }, function (e) { add(false, 'Android: ' + (e && e.message || e)); }); })
-    .then(function () { return relayPost('jrtest' + DEV.slice(0, 8), 'test').then(function () { add(true, 'Sending a test message worked' + (RELAY.native ? ' (through Android)' : '')); }, function (e) { add(false, 'Sending a test message: ' + relayWhy(e) + (RELAY.err ? ' [' + RELAY.err + ']' : '')); }); })
+    .then(function () { if (!NHTTP) return; return nativeReq(url, 'GET').then(function (r) { return r.text().then(function (t) { add(r.ok, NHTTP_NAME + ': ' + r.status + ' ' + t.slice(0, 40)); }); }, function (e) { add(false, NHTTP_NAME + ': ' + (e && e.message || e)); }); })
+    .then(function () { return relayPost('jrtest' + DEV.slice(0, 8), 'test').then(function () { add(true, 'Sending a test message worked' + (RELAY.native ? ' (through ' + (NHTTP_NAME === 'Android' ? 'Android' : 'the Windows app') + ')' : '')); }, function (e) { add(false, 'Sending a test message: ' + relayWhy(e) + (RELAY.err ? ' [' + RELAY.err + ']' : '')); }); })
     .then(function () { if (RELAY.hold > Date.now()) add(false, 'The relay asked the app to wait until ' + clock(RELAY.hold)); return relayWebBack(); })
     .then(function (back) { if (back) add(true, 'The web view works again, so messages use the fast connection again'); });
 }
@@ -6121,7 +6126,19 @@ var BRIDGE = load('jr.bridge') || null;   // on a phone: the bridge it uses { id
 var BRD = load('jr.brdir') || {};         // on the bridge: registered phones, by the first 12 characters of their id
 var BRS = load('jr.brstats') || { gu: 0, gd: 0, du: 0, dd: 0, last: 0, since: Date.now() };
 var BRSEEN = {}, BRPOS = {};
-var BRLOG = load('jr.brlog') || [];
+var BRLOG = load('jr.brlog') || [], BRQ = load('jr.brq') || [];
+function brPost(topic, body, ok, label) {   // (bridge) post to the relay; if it can't right now, keep it and try again
+  return relayPost(topic, body).then(ok, function (e) {
+    BRQ.push({ topic: topic, body: body, label: label || '', t: Date.now() }); BRQ = BRQ.slice(-100); save('jr.brq', BRQ);
+    brLog('\u23f3 ' + (label || 'Message') + ': waiting for the internet relay (' + relayWhy(e) + ')');
+  });
+}
+setInterval(function () {   // try the waiting ones again, oldest first, a few at a time; give up after 30 minutes
+  if (!BRQ.length || !netUp()) return;
+  BRQ = BRQ.filter(function (q) { return Date.now() - q.t < 1800000; });
+  var batch = BRQ.splice(0, 4); save('jr.brq', BRQ);
+  batch.reduce(function (ch, q) { return ch.then(function () { return relayPost(q.topic, q.body).then(function () { brStat('du'); brLog('\u2705 ' + (q.label || 'Message') + ': sent after waiting'); }, function () { BRQ.unshift(q); save('jr.brq', BRQ); }); }); }, Promise.resolve());
+}, 15000);
 function brLog(t) { BRLOG.push([Date.now(), t]); BRLOG = BRLOG.slice(-15); save('jr.brlog', BRLOG); }
 setInterval(function () { if (SET.bridge && MC) meshDrain(); }, 20000);   // Windows can miss the radio's "message waiting" signal: check anyway
 function brStat(k) { BRS[k] = (BRS[k] || 0) + 1; BRS.last = Date.now(); save('jr.brstats', BRS); brStatus(); }
@@ -6147,8 +6164,7 @@ function brRadioIn(rp, pre) {   // a locked message with from/to on the outside 
   if (!SET.bridge) return;
   var to = BRD[rp.to], from = BRD[rp.from], pn = ' (part ' + (rp.idx + 1) + ' of ' + rp.n + ')';
   if (!to || !from) { brLog('\u274c Radio message dropped: ' + (!from ? 'the sender' : 'the recipient') + ' isn\u2019t registered with this bridge'); return; }   // only between registered phones
-  relayPost('jrm' + to.id, JSON.stringify({ v: 1, k: 'rx', e: rp.raw })).then(function () { brStat('du'); brLog('\u2705 ' + from.n + ' \u2192 ' + to.n + ': radio \u2192 internet' + pn); },
-    function (e) { brLog('\u274c ' + from.n + ' \u2192 ' + to.n + ': couldn\u2019t post to the internet (' + relayWhy(e) + ')' + pn); });
+  brPost('jrm' + to.id, JSON.stringify({ v: 1, k: 'rx', e: rp.raw }), function () { brStat('du'); brLog('\u2705 ' + from.n + ' \u2192 ' + to.n + ': radio \u2192 internet' + pn); }, from.n + ' \u2192 ' + to.n + pn);
 }
 function brNetIn(env) {   // a locked message with from/to on the outside arrived by internet
   var rp = rmParse(env && env.e); if (!rp || !rp.br || !ME) return;
@@ -6160,7 +6176,7 @@ function brNetIn(env) {   // a locked message with from/to on the outside arrive
     brStat('dd'); brLog('\u2705 ' + from.n + ' \u2192 ' + to.n + ': internet \u2192 radio');
     if (rp.idx !== rp.n - 1 || !r || r.expectedAckCrc == null) return;
     DMACK[r.expectedAckCrc] = function () {   // their radio confirmed: tell the sender
-      relayPost('jrm' + from.id, JSON.stringify({ v: 1, k: 'bk', to: rp.to, mid: rp.mid })).catch(function () {});
+      brPost('jrm' + from.id, JSON.stringify({ v: 1, k: 'bk', to: rp.to, mid: rp.mid }), function () {}, 'Delivered note for ' + from.n);
     };
     setTimeout(function () { delete DMACK[r.expectedAckCrc]; }, 60000);
   }, function () {});
@@ -6323,11 +6339,13 @@ function brGotReg(env, p, id) {   // (bridge) a phone registered
 }
 function brStatus() {   // the bridge's status card, if it's on screen
   var el = $('brStatus'); if (!el) return;
+  var keep = $('brRelayOut') ? $('brRelayOut').innerHTML : '';
+  setTimeout(function () { var o = $('brRelayOut'); if (o && keep && !o.innerHTML) o.innerHTML = keep; }, 0);
   var ok = function (b, t) { return (b ? '\u2705 ' : '\u274c ') + t; };
   var n = Object.keys(BRD).length, groups = Object.keys(GROUPS).filter(function (g) { return GROUPS[g].on; }).length;
   el.innerHTML = '<div class="card" style="text-align:left">' +
     ok(!!MC, 'Radio: ' + (MC ? esc(MC.name || 'connected') + (MYRADIO && MYRADIO.rp ? ' <span class="hint">(' + rpTxt(MYRADIO.rp) + ')</span>' : '') : 'not connected')) + '<br>' +
-    ok(navigator.onLine !== false && !RELAY.last, 'Internet relay' + (RELAY.last ? ': ' + esc(RELAY.last) : '')) + '<br>' +
+    ok(navigator.onLine !== false && !RELAY.last && Date.now() >= RELAY.hold, 'Internet relay' + (navigator.onLine === false ? ': no internet' : RELAY.hold > Date.now() ? ': asked to wait until ' + clock(RELAY.hold) + ' (too many requests from this Wi-Fi)' : RELAY.last ? ': ' + esc(RELAY.last) : '')) + (BRQ.length ? ' <span class="hint">(' + BRQ.length + ' waiting to send)</span>' : '') + ' <button class="small" data-ov="brrelaytest">Test</button><div id="brRelayOut"></div>' +
     '<span class="hint">Groups carried: ' + groups + ' \u00b7 phones registered: ' + n + '</span><br>' +
     '<b>Passed along</b> (since ' + clock(BRS.since) + '):<br>Groups: ' + BRS.gu + ' up to the internet, ' + BRS.gd + ' down to the radio<br>' +
     'Direct messages: ' + BRS.du + ' up, ' + BRS.dd + ' down<br><span class="hint">Last: ' + (BRS.last ? clock(BRS.last) : 'nothing yet') + '</span>' +
@@ -7520,7 +7538,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 67, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 69, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
