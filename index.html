@@ -3389,7 +3389,15 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'setsound') { SET.name = ($('setName').value || '').trim(); SET.sound = !SET.sound; setSave(); showSettings(); return; }
   if (a === 'setdone') { var nm = $('setName'); if (nm) { SET.name = nm.value.trim(); setSave(); } $('ov').classList.add('hidden'); return; }
   if (a === 'meshon') { SET.name = ($('setName').value || '').trim(); setSave(); meshConnect(); return; }
-  if (a === 'blepick') { if (DESK) DESK.chooseBle(e.target.getAttribute('data-id') || ''); return; }
+  if (a === 'blepick') {
+    var bid = e.target.getAttribute('data-id') || ''; BLESIG = '';
+    if (DESK) DESK.chooseBle(bid);
+    if (!bid) { meshCancel(); return; }
+    var bl = $('bleList'); if (bl) bl.innerHTML = '<p class="hint">Connecting to ' + esc(e.target.textContent) + '\u2026</p>';
+    return;
+  }
+  if (a === 'blepair') { var ok = !!e.target.getAttribute('data-ok'), pin = ($('blePin') || {}).value || ''; if (DESK && DESK.answerPair) DESK.answerPair(ok, pin.trim()); var bp = $('blePair'); if (bp) bp.innerHTML = ok ? '<p class="hint">Pairing\u2026</p>' : ''; if (!ok) meshCancel(); return; }
+  if (a === 'meshcancel') { meshCancel(); return; }
   if (a === 'meshusb') { SET.name = ($('setName') && $('setName').value || SET.name || '').trim(); setSave(); meshConnectUsb(); return; }
   if (a === 'meshoff') { meshWant = false; save('jr.lastradio', null); if (MC) MC.close(); MC = null; MCH = {}; showSettings(); return; }
   if (a === 'hkinvite' && SET.loc.hike && SET.loc.hike !== 'ask') { hikeInvite(SET.loc.hike); return; }
@@ -5618,11 +5626,12 @@ function meshConnect(after) {
   var back = typeof after === 'function' ? after : showSettings;
   if (!window.MeshCore) { back('The radio part of the app didn’t load.'); return; }
   if (!NATIVE && !navigator.bluetooth) { back('This browser can’t use Bluetooth radios. Use the Android app, the Jackrabbit Windows app, or Chrome or Edge.' + (navigator.serial ? ' Or connect the radio by USB.' : '')); return; }
-  overlay('<h2>Connecting…</h2><p>Pick your MeshCore radio from the list.</p>' + (DESK ? '<div id="bleList" class="row" style="flex-wrap:wrap;gap:6px"><p class="hint">Looking for radios\u2026</p></div><button data-ov="blepick" data-id="">Cancel</button>' : ''));
-  meshWant = true;
+  overlay('<h2>Connecting…</h2><p>Pick your MeshCore radio from the list.</p>' + (DESK ? '<div id="bleList" class="row" style="flex-wrap:wrap;gap:6px"><p class="hint">Looking for radios\u2026</p></div>' : '') + '<div id="blePair"></div><button data-ov="meshcancel">Cancel</button>');
+  meshWant = true; var myTry = meshConnect.n = (meshConnect.n || 0) + 1; meshConnect.back = back;
+  setTimeout(function () { if (meshConnect.n === myTry && !MC && !$('ov').classList.contains('hidden') && /Connecting/.test($('ov').textContent)) { meshConnect.n++; if (DESK) DESK.chooseBle(''); back('The radio didn\u2019t connect within a minute. Make sure it\u2019s on and close by, that no other app (like MeshCore on a phone) is connected to it, and try again.'); } }, 60000);
   var lastR = load('jr.lastradio');
-  (lastR && lastR.id && MeshCore.BleConnection.release ? MeshCore.BleConnection.release(lastR.id) : Promise.resolve()).then(function () { return MeshCore.BleConnection.open(); }).then(function (c) { return meshSetup(c); }).then(function () { back(); })
-    .catch(function (e) { MC = null; back('Couldn’t connect to the radio' + (e && e.message ? ' (' + e.message + ')' : '') + '. Make sure it’s on, nearby, and not connected to another app.'); });
+  (lastR && lastR.id && MeshCore.BleConnection.release ? MeshCore.BleConnection.release(lastR.id) : Promise.resolve()).then(function () { return MeshCore.BleConnection.open(); }).then(function (c) { if (meshConnect.n !== myTry && MC) { try { c.close(); } catch (x) {} return; } return meshSetup(c); }).then(function () { back(); })
+    .catch(function (e) { if (meshConnect.n !== myTry) return; MC = null; back('Couldn’t connect to the radio' + (e && e.message ? ' (' + e.message + ')' : '') + '. Make sure it’s on, nearby, and not connected to another app.'); });
 }
 /* after any connection: listen to the radio, set up channels and Messages, and remember it for next time */
 var meshWant = !!load('jr.lastradio'), meshTries = 0;
@@ -5659,9 +5668,18 @@ function meshDrop(why) {   // the link is stuck: close it and connect again
    and ">" + 2-byte length + data coming back, at 115200 baud. */
 var DESK = window.jrDesktop || null;   // the Windows app's helpers, when running inside it
 window.__jrBleOpen = function () { return MeshCore.BleConnection.open().then(meshSetup).then(function () { return true; }); };   // (the Windows app calls this to reconnect)
+var BLESIG = '';
 if (DESK && DESK.onBleDevices) DESK.onBleDevices(function (list) {   // the Windows app has no radio list of its own: show it here
   var el = $('bleList'); if (!el) return;
+  var sig = JSON.stringify(list); if (sig === BLESIG) return; BLESIG = sig;   // redraw only when the list changes, so taps land
   el.innerHTML = list.length ? list.map(function (d) { return '<button class="small" data-ov="blepick" data-id="' + esc(d.id) + '">' + esc(d.name) + '</button>'; }).join('') : '<p class="hint">Looking for radios\u2026</p>';
+});
+if (DESK && DESK.onBlePair) DESK.onBlePair(function (d) {   // Windows wants to pair with the radio
+  var box = $('blePair'); if (!box || $('ov').classList.contains('hidden')) { overlay('<h2>Radio</h2><div id="blePair"></div>'); box = $('blePair'); }
+  box.innerHTML = '<div class="card" style="text-align:left;margin-top:10px"><b>Pair with the radio</b>' +
+    (d.kind === 'providePin' ? '<p class="hint">Type the radio\u2019s Bluetooth PIN. MeshCore radios use <b>123456</b> unless you changed it (some show it on their screen).</p><input id="blePin" inputmode="numeric" value="123456" style="font-size:20px;width:10em">'
+      : '<p class="hint">Check that the radio shows <b>' + esc(d.pin || '') + '</b> (if it has a screen), then pair.</p>') +
+    '<div class="row"><button class="primary" data-ov="blepair" data-ok="1">Pair</button><button data-ov="blepair" data-ok="">Cancel</button></div></div>';
 });
 function meshUsbClass() {
   if (meshUsbClass.C || !window.MeshCore || !MeshCore.Connection) return meshUsbClass.C;
@@ -5693,6 +5711,10 @@ function meshUsbClass() {
   meshUsbClass.C = SerialRadio; return SerialRadio;
 }
 function meshOpenPort(port) { var C = meshUsbClass(); var c = new C(port); return c.init().then(function () { return c; }); }
+function meshCancel() {   // stop trying to connect, whatever state it's in
+  meshConnect.n = (meshConnect.n || 0) + 1; if (DESK) DESK.chooseBle('');
+  var back = meshConnect.back || showSettings; meshConnect.back = null; back();
+}
 function meshConnectUsb(after) {
   var back = typeof after === 'function' ? after : showSettings;
   if (!navigator.serial || !meshUsbClass()) { back('This device can\u2019t use a USB radio. Use Chrome or Edge on a computer, or the Jackrabbit Windows app.'); return; }
@@ -7360,7 +7382,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 59, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 60, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
