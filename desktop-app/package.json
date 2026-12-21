@@ -1,7 +1,7 @@
 {
   "name": "jackrabbit-desktop",
   "productName": "Jackrabbit",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Jackrabbit for Windows: the same app, plus a home bridge between MeshCore radios and the internet",
   "main": "main.js",
   "author": "Jackrabbit",

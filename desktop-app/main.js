@@ -3,7 +3,7 @@
 // plus what a home bridge needs and a browser tab can't do:
 //  - picks the remembered MeshCore radio by itself (Bluetooth or USB), so it reconnects after a restart
 //  - starts with Windows, keeps running in the tray when the window is closed, and keeps the computer awake
-const { app, BrowserWindow, Tray, Menu, ipcMain, powerSaveBlocker, shell, session, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, powerSaveBlocker, shell, session, nativeImage, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -57,6 +57,21 @@ function createWindow() {
   ipcMain.on('jr-ble-choose', (e, id) => { bleSent = ''; if (bleCallback) { const cb = bleCallback; bleCallback = null; clearTimeout(bleTimer); cb(id || ''); } });
 }
 
+// The message relay, reached from the app itself instead of the web page. The page's own requests can fail
+// ("Failed to fetch") when the relay answers without the headers a browser needs, for example when it asks to slow down.
+// Only the relay's address is allowed here.
+ipcMain.handle('jr-http', async (e, o) => {
+  const url = String(o && o.url || '');
+  if (!/^https:\/\/ntfy\.sh\//.test(url)) return { status: 0, error: 'not allowed', headers: {}, text: '' };
+  const method = o.method === 'POST' ? 'POST' : 'GET';
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await net.fetch(url, { method, body: method === 'POST' ? String(o.body || '') : undefined, headers: method === 'POST' ? { 'Content-Type': 'text/plain' } : {}, signal: ctl.signal });
+    const text = (await r.text()).slice(0, 2000000);
+    return { status: r.status, headers: { 'retry-after': r.headers.get('retry-after') || '' }, text };
+  } catch (err) { return { status: 0, error: String(err && err.message || err), headers: {}, text: '' }; }
+  finally { clearTimeout(t); }
+});
 ipcMain.handle('jr-ble-reconnect', async (e, name) => {
   // ask the page to open the radio "as if tapped" (Bluetooth needs that), and pick the one with this name
   bleWanted = name || '';

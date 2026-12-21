@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('jrDesktop', {
   // the first time: the list of radios found, and the one the person picked
   onBleDevices: (cb) => { ipcRenderer.removeAllListeners('jr-ble-devices'); ipcRenderer.on('jr-ble-devices', (e, list) => cb(list)); },
   chooseBle: (id) => ipcRenderer.send('jr-ble-choose', String(id || '')),
+  // the message relay, reached by the app (see main.js)
+  http: (url, method, body) => ipcRenderer.invoke('jr-http', { url: String(url), method: String(method || 'GET'), body: body == null ? '' : String(body) }),
   // pairing: Windows asks for the radio's PIN (or to confirm one)
   onBlePair: (cb) => { ipcRenderer.removeAllListeners('jr-ble-pair'); ipcRenderer.on('jr-ble-pair', (e, d) => cb(d)); },
   answerPair: (confirmed, pin) => ipcRenderer.send('jr-ble-pair-answer', { confirmed: !!confirmed, pin: String(pin || '') }),
