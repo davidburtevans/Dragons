@@ -94,6 +94,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .mapbar{position:absolute;left:8px;right:8px;top:8px;z-index:500;display:flex;gap:6px;flex-wrap:wrap}
 .mapbar button,.pmapbtns button{min-height:38px;font-size:15px;padding:3px 10px;background:var(--tint)}
 .mapbar button.on{background:var(--ink)}
+.mapbar button.watch,#addMode.watch{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
 .mapmsg{position:absolute;left:8px;right:56px;bottom:22px;z-index:500;background:var(--tint);border:1px solid var(--ink);padding:7px 12px;font-size:15px}
 .pin{background:#f6eedb;color:var(--sign);border:2px solid var(--sign);border-radius:50%;display:grid!important;place-items:center;font-family:Uncial,serif;font-size:14px}
 .pin.giver{border-color:var(--gold);color:var(--gold);border-radius:3px}
@@ -816,7 +817,8 @@ button .ico:only-child{vertical-align:-.22em}
     <div class="svset"><label for="sv_pen">Points lost each time they don't make it back</label><input id="sv_pen" type="number" min="0" inputmode="numeric"></div>
     <div class="svset"><label for="sv_brk">Break time each team can take (minutes, 0 = no breaks)</label><input id="sv_brk" type="number" min="0" inputmode="numeric"></div>
     <p class="hint">During a break the team's clock stops, the boundary isn't watched, and photos are off.</p>
-    <button id="svNewHunt" class="small" style="margin-top:14px">New hunt (keep the list, clear the results)</button>
+    <div class="row" style="margin-top:14px"><button id="svNewHunt" class="small">Start a brand-new hunt</button><button id="svAgainHunt" class="small">Run this hunt again</button></div>
+    <p class="hint" style="margin-top:4px">Brand-new clears the name, boundary, list, hidden spots and results. Run again keeps the list and boundary but starts fresh scoring, and players\u2019 phones start over too.</p>
   </main></div>
   <div class="panel hidden" id="svArea" style="display:flex;flex-direction:column">
     <div class="pmapwrap"><div id="svmap"></div></div>
@@ -1525,14 +1527,29 @@ function setLayer(k) {
 $('mapStyle').addEventListener('change', function () { setLayer(this.value); });
 function msg(t) { $('mapMsg').textContent = t; }
 
+var ADD_TXT = { stops: 'signs', quests: 'side quests', haz: 'obstacles & traps', off: 'nothing' };
+function setAddMode(m, quiet) {
+  addMode = m; pendingGiver = null;
+  var b = $('addMode');
+  b.textContent = m === 'watch' ? 'Watching the quest \u00b7 tap to edit' : 'Tap adds: ' + ADD_TXT[m];
+  b.classList.toggle('on', m !== 'off'); b.classList.toggle('watch', m === 'watch');
+  $('hazType').classList.toggle('hidden', m !== 'haz');
+  if (map) drawStops();   // signs can't be dragged while watching
+  if (quiet) return;
+  msg(m === 'watch' ? 'Watching: taps on the map won\u2019t add or move anything. Tap the button above to edit the quest.' :
+    m === 'stops' ? 'Tap the map to drop the next dragon sign.' : m === 'quests' ? 'Tap where the side quest should pop up.' : m === 'haz' ? 'Pick an obstacle or trap from the list, then tap the map to place it.' : 'Tapping the map won\u2019t add anything.');
+}
 $('addMode').addEventListener('click', function () {
-  addMode = { stops: 'quests', quests: 'haz', haz: 'off', off: 'stops' }[addMode]; pendingGiver = null;
-  this.textContent = 'Tap adds: ' + { stops: 'signs', quests: 'side quests', haz: 'obstacles & traps', off: 'nothing' }[addMode];
-  this.classList.toggle('on', addMode !== 'off');
-  $('hazType').classList.toggle('hidden', addMode !== 'haz');
-  msg(addMode === 'stops' ? 'Tap the map to drop the next dragon sign.' : addMode === 'quests' ? 'Tap where the side quest should pop up.' : addMode === 'haz' ? 'Pick an obstacle or trap from the list, then tap the map to place it.' : 'Tapping the map adds nothing now. Drag markers to move them.');
+  setAddMode(addMode === 'watch' ? 'stops' : { stops: 'quests', quests: 'haz', haz: 'off', off: 'stops' }[addMode]);
 });
+function questWatching() {   // trackers have reported in the last 20 minutes: a quest is under way
+  var g = hunt.g && GROUPS[hunt.g]; if (!g) return false;
+  return Object.keys(g.members || {}).some(function (k) { var m = g.members[k]; return m && m.lt && Date.now() - m.lt < 20 * 60000; });
+}
+var watchAuto = false;   // switch to watching once per session; after that the leader decides
+function watchCheck() { if (!watchAuto && map && addMode !== 'watch' && questWatching()) { watchAuto = true; setAddMode('watch'); } }
 function onMapTap(e) {
+  if (addMode === 'watch') { msg('Watching the quest: tap \u201cWatching the quest\u201d above to edit signs.'); return; }
   var la = e.latlng.lat, lo = e.latlng.lng;
   if (addMode === 'stops') { addStop(la, lo, 0); msg('Added sign ' + hunt.stops.length + '. Tap again for the next one, or write its hint on the Setup tab.'); }
   else if (addMode === 'haz') {
@@ -1558,7 +1575,7 @@ function drawStops() {
   hunt.stops.forEach(function (s, i) {
     line.push([s.lat, s.lon]);
     L.circle([s.lat, s.lon], { radius: parseFloat(s.r) || 12, color: '#1f5fa8', weight: 1, fillOpacity: 0.12 }).addTo(stopLayer);
-    var m = L.marker([s.lat, s.lon], { draggable: true, icon: pinIcon('', String(i + 1)) }).addTo(stopLayer);
+    var m = L.marker([s.lat, s.lon], { draggable: addMode !== 'watch', icon: pinIcon('', String(i + 1)) }).addTo(stopLayer);
     m.bindTooltip(esc(s.name || 'Sign ' + (i + 1)), { direction: 'top', offset: [0, -14] });
     m.bindPopup(function () { return editPopup('stop', i); }, { minWidth: 200 });
     m.on('dragend', function () { var p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; s.acc = 0; if (i === 0) autoDecl(); persistHunt(); drawStops(); msg('Moved sign ' + (i + 1) + '.'); });
@@ -1567,8 +1584,8 @@ function drawStops() {
   hunt.quests.forEach(function (q, i) {
     L.polyline([[q.glat, q.glon], [q.ilat, q.ilon]], { color: '#7a3fc0', weight: 2, dashArray: '3 6' }).addTo(stopLayer);
     L.circle([q.glat, q.glon], { radius: 15, color: '#6a3d9a', weight: 1, fillOpacity: 0.1 }).addTo(stopLayer);
-    var g = L.marker([q.glat, q.glon], { draggable: true, icon: pinIcon('qstart', '?', 24) }).addTo(stopLayer);
-    var it = L.marker([q.ilat, q.ilon], { draggable: true, icon: pinIcon('item', '<span>' + (i + 1) + '</span>', 26) }).addTo(stopLayer);
+    var g = L.marker([q.glat, q.glon], { draggable: addMode !== 'watch', icon: pinIcon('qstart', '?', 24) }).addTo(stopLayer);
+    var it = L.marker([q.ilat, q.ilon], { draggable: addMode !== 'watch', icon: pinIcon('item', '<span>' + (i + 1) + '</span>', 26) }).addTo(stopLayer);
     g.bindTooltip('Quest ' + (i + 1) + ' starts here: ' + esc(QUESTS[q.type].name), { direction: 'top', offset: [0, -14] });
     it.bindTooltip('Quest ' + (i + 1) + ' item: ' + esc(QUESTS[q.type].item), { direction: 'top', offset: [0, -14] });
     g.bindPopup(function () { return editPopup('quest', i); }, { minWidth: 200 }); it.bindPopup(function () { return editPopup('quest', i); }, { minWidth: 200 });
@@ -2340,11 +2357,11 @@ function drawHazards(layer) {
     var circ = L.circle([h.lat, h.lon], { radius: +h.r || 10, color: HAZ_RED, weight: 1.5, dashArray: trap ? '2 6' : '6 6', fillColor: HAZ_RED, fillOpacity: trap ? 0.04 : 0.08 }).addTo(layer);
     // the small dot on the circle's edge: drag it to make the area bigger or smaller
     var edge = function (r) { return [h.lat, h.lon + r / (111320 * Math.cos(h.lat * Math.PI / 180))]; };
-    var rh = L.marker(edge(+h.r || 10), { draggable: true, icon: L.divIcon({ className: 'rhandle', iconSize: [18, 18] }) }).addTo(layer);
+    var rh = L.marker(edge(+h.r || 10), { draggable: addMode !== 'watch', icon: L.divIcon({ className: 'rhandle', iconSize: [18, 18] }) }).addTo(layer);
     rh.bindTooltip('Drag to resize', { direction: 'right', offset: [10, 0] });
     rh.on('drag', function () { var r = Math.max(2, dist({ lat: h.lat, lon: h.lon }, { lat: rh.getLatLng().lat, lon: rh.getLatLng().lng })); circ.setRadius(r); rh.setTooltipContent('Radius ' + lenTxt(r)); });
     rh.on('dragend', function () { var r = Math.max(2, dist({ lat: h.lat, lon: h.lon }, { lat: rh.getLatLng().lat, lon: rh.getLatLng().lng })); h.r = Math.round(r * 10) / 10; persistHunt(); renderHazards(); drawStops(); msg(HAZ[h.type].name + ' radius is now ' + lenTxt(h.r) + '.'); });
-    var m = L.marker([h.lat, h.lon], { draggable: true, icon: hazIcon(h.type, trap) }).addTo(layer);
+    var m = L.marker([h.lat, h.lon], { draggable: addMode !== 'watch', icon: hazIcon(h.type, trap) }).addTo(layer);
     m.bindTooltip(esc(HAZ[h.type].name) + (trap ? ' (hidden trap)' : ''), { direction: 'top', offset: [0, -18] });
     m.bindPopup(function () { return editPopup('haz', i); }, { minWidth: 200 });
     m.on('dragend', function () { var p = m.getLatLng(); h.lat = p.lat; h.lon = p.lng; persistHunt(); drawStops(); });
@@ -2754,7 +2771,13 @@ function beeps(pattern) {
   } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {}
 }
-function keepAwake() { try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { wake = w; }, function () {}); } catch (e) {} }
+function keepAwake() {
+  try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { wake = w; }, function () {}); } catch (e) {}
+  // the Android app: keep following the GPS with the screen off or the phone in a pocket (Android shows a notification while it runs),
+  // so the trail keeps growing out of Wi-Fi range and goes to the Quest Leader when there's a way to send it
+  if (NATIVE && game && game.active) hBgStart('Tracking your quest. Tap to open the app.');
+}
+setTimeout(function () { if (game && game.active) keepAwake(); }, 3000);   // a quest that was running when the app closed
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && game && game.active) keepAwake(); });
 
 function startGame(player) {
@@ -2903,11 +2926,14 @@ function step() {
   }
   navDisplay(); updatePlayMap();
   if (!game.paused && !game.recall && (hunt.hazards || []).length && hazardStep()) { game.inCount = 0; save(K.game, game); return; }
-  if (game.paused || !$('ov').classList.contains('hidden')) { game.inCount = 0; save(K.game, game); return; }
+  var ovOpen = !$('ov').classList.contains('hidden');
+  // messages and map peeks don't stop you finding a sign: only the game's own screens (clues, challenges, codes) do
+  var ovSoft = ovOpen && !!$('ov').querySelector('.chat, .dmhome, #peekMap');
+  if (game.paused || (ovOpen && !ovSoft)) { game.inCount = 0; save(K.game, game); return; }
   var r = (parseFloat(s.r) || 12) * (s.kind === 'base' ? 1 : game.rmult);
   var d = dist(fix, s);
   if (d <= r && fix.acc <= Math.max(r * 1.5, 15)) game.inCount++; else game.inCount = 0;
-  if (game.inCount >= 2) { game.inCount = 0; arrive(s); save(K.game, game); return; }
+  if (game.inCount >= 2) { game.inCount = 0; if (ovSoft) { chatOpen = null; dmOpenId = null; $('ov').classList.add('hidden'); } arrive(s); save(K.game, game); return; }
   // side quests pop up when you walk near their spot (only when not already on one)
   if (game.aq < 0 && !game.recall) {
     for (var i = 0; i < hunt.quests.length; i++) {
@@ -3089,6 +3115,8 @@ function finish(result) {
   game.active = false; wayShow(null);
   var won = result === 'Finished', d = dragon();
   try { if (wake) wake.release(); } catch (e) {}
+  if (!hk.rec) hBgStop();
+  setTimeout(function () { trFlush(true); }, 1500);   // the last of the trail, straight away
   beep(won ? [523, 659, 784, 1047, 784, 1047] : [880, 660, 440]);
   logEv({ k: 'end', won: won, e: result });
   var code = routeCode(result, won); save(K.last, code); save(K.game, game);
@@ -4072,21 +4100,21 @@ function hNavFlag(f) { if (hk.nav) { hk.follow = null; hk.nav = null; hDrawAll()
 
 /* ---- recording your own track ---- */
 var hBgId = null;
-function hBgStart() {   // Android app: keep recording with the screen off (Android shows a notification while it runs)
-  if (!BGGeo || hBgId) return;
+function hBgStart(msg) {   // Android app: keep following the GPS with the screen off (Android shows a notification while it runs)
+  if (!BGGeo || hBgId || hBgStart.busy) return; hBgStart.busy = true;
   (NNotif ? NNotif.requestPermissions().catch(function () {}) : Promise.resolve()).then(function () {
-    return BGGeo.addWatcher({ backgroundMessage: 'Recording your track. Tap to open the app.', backgroundTitle: 'Jackrabbit', requestPermissions: true, stale: false, distanceFilter: 3 }, function (loc, err) {
+    return BGGeo.addWatcher({ backgroundMessage: msg || 'Recording your track. Tap to open the app.', backgroundTitle: 'Jackrabbit', requestPermissions: true, stale: false, distanceFilter: 3 }, function (loc, err) {
       if (err) { if (err.code === 'NOT_AUTHORIZED') overlay('<h2>Location is off for this app</h2><p>Recording needs location permission.</p><button class="primary" data-ov="locsettings">Open settings</button><button data-ov="close">Not now</button>'); return; }
       if (loc) { gpsErr = 0; onFix({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy, altitude: loc.altitude } }); }
     });
-  }).then(function (id) { hBgId = id; }, function () {});
+  }).then(function (id) { hBgId = id; hBgStart.busy = false; }, function () { hBgStart.busy = false; });
 }
 function hBgStop() { if (BGGeo && hBgId) { try { BGGeo.removeWatcher({ id: hBgId }); } catch (e) {} } hBgId = null; }
 function hWakeOn() {
   // the Android app records with the screen off, so there's no need to keep it lit
   if (NATIVE) { if (hk.rec) hBgStart(); return; }
   try { if (navigator.wakeLock && !hWake) navigator.wakeLock.request('screen').then(function (w) { hWake = w; w.addEventListener('release', function () { hWake = null; }); }).catch(function () {}); } catch (e) {} }
-function hWakeOff() { hBgStop();
+function hWakeOff() { if (!(game && game.active)) hBgStop();
   if (NATIVE) return; try { if (hWake) hWake.release(); } catch (e) {} hWake = null; }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && hk.rec) hWakeOn(); });
 function hToggleRec() {
@@ -4738,10 +4766,20 @@ $('svName').addEventListener('input', function () { SV.name = this.value; svSave
 ['back', 'pen', 'lim', 'brk'].forEach(function (k) {
   $('sv_' + k).addEventListener('change', function () { var v = Math.max(0, Math.round(+this.value || 0)); if (k === 'back') v = Math.max(10, v); SV[k] = v; this.value = v; svSave(); });
 });
+function svRestart(fresh) {   // a new hunt id, so players' phones treat it as a different hunt (old photos and progress stay behind)
+  var keep = fresh ? { back: SV.back, pen: SV.pen, lim: SV.lim, brk: SV.brk } :
+    { area: SV.area, items: SV.items.map(function (it) { return Object.assign({}, it); }), back: SV.back, pen: SV.pen, lim: SV.lim, brk: SV.brk, name: SV.name };
+  SV = Object.assign(svNew(), keep); svSave(); svRenderSetup(); svDrawArea(); if (typeof svHidDraw === 'function') svHidDraw();
+  msgToastLocal(fresh ? 'New hunt: draw its boundary and add things to find' : 'Same list and boundary, fresh start', 4000);
+  if (svMap && fresh && fix && fix.lat) try { svMap.setView([fix.lat, fix.lon], 17); } catch (e) {}
+}
 $('svNewHunt').addEventListener('click', function () {
+  if (this.textContent !== 'Tap again to clear everything') { this.textContent = 'Tap again to clear everything'; return; }
+  this.textContent = 'Start a brand-new hunt'; svRestart(true);
+});
+$('svAgainHunt').addEventListener('click', function () {
   if (this.textContent !== 'Tap again to start over') { this.textContent = 'Tap again to start over'; return; }
-  var keep = { area: SV.area, items: SV.items, back: SV.back, pen: SV.pen, lim: SV.lim, brk: SV.brk, name: SV.name };
-  SV = Object.assign(svNew(), keep); svSave(); this.textContent = 'New hunt (keep the list, clear the results)'; svRenderSetup();
+  this.textContent = 'Run this hunt again'; svRestart(false);
 });
 
 /* ---- the boundary map ---- */
@@ -5050,6 +5088,7 @@ function svpClock() {
 var svLastSt = null;
 setInterval(function () {
   if (!SP || !SP.h || !SP.joined) return;
+  if (role !== 'scavplay') { $('svRed').classList.add('hidden'); return; }   // the hunt waits while the phone is in another mode
   var st = svState();
   if (st === 'done' && !SP.done) { SP.done = svNow(); svOutClear(); spSave(); beep([784, 659, 523, 392]); svWake(false); if (!$('scavp').classList.contains('hidden')) svDoneMsg('Time\u2019s up!'); }
   if (st !== svLastSt) { var was = svLastSt; svLastSt = st; if (!$('scavp').classList.contains('hidden')) svpRender(); if (st === 'play' && was === 'wait') { beep([523, 659, 784, 1047]); svWake(true); overlay('<h2>Go!</h2><p>The hunt has started. Find everything on the list and take a photo of each.</p><button class="ember" data-ov="close">Let’s go</button>'); } }
@@ -5131,6 +5170,8 @@ document.addEventListener('visibilitychange', function () { if (document.visibil
 /* ---- each GPS fix: distance walked, and the boundary ---- */
 function svOnFix() {
   if (!SP || !SP.h || !SP.joined) return;
+  // only while this phone is in On the Hunt: a hunt left open must not set off its boundary alarm during a quest or a hike
+  if (role !== 'scavplay') { if (SP.out) svOutClear(); return; }
   if (svpMap && !$('scavp').classList.contains('hidden')) {
     if (!svpMe) svpMe = L.marker([fix.lat, fix.lon], { interactive: false, icon: L.divIcon({ className: 'me', iconSize: [16, 16] }) }).addTo(svpMap); else svpMe.setLatLng([fix.lat, fix.lon]);
   }
@@ -5561,7 +5602,7 @@ function livePositions() {
     var m = t[0], g = GROUPS[t[1]], key = t[2];
     if (!liveL[key] || liveL[key]._map !== m) { if (liveL[key]) try { liveL[key].remove(); } catch (e) {} liveL[key] = L.layerGroup().addTo(m); }
     liveL[key].clearLayers();
-    if (key === 'lead') trDraw(t[1], liveL[key]);
+    if (key === 'lead') { trDraw(t[1], liveL[key]); watchCheck(); }
     Object.keys(g.members || {}).forEach(function (k) {
       var p = g.members[k]; if (p.la == null || Date.now() - p.lt > 3 * 3600000) return;
       var age = Math.round((Date.now() - p.lt) / 60000);
@@ -7538,7 +7579,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 69, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 70, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
