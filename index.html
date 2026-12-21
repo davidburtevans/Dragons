@@ -5925,7 +5925,7 @@ function dmRadioSetup() {   // after the radio connects: learn its key and conta
   return MC.getSelfInfo(8000).then(function (info) {
     var mc = info && info.publicKey ? u8hex(info.publicKey) : null;
     return MC.exportContact(null).then(function (r) { return r && r.advertPacketBytes ? u8b64(r.advertPacketBytes) : null; }, function () { return null; })
-      .then(function (adv) { if (mc) { MYRADIO = { mc: mc, adv: adv || (MYRADIO && MYRADIO.mc === mc ? MYRADIO.adv : null), name: info.name || '' }; save(K.myradio, MYRADIO); } });
+      .then(function (adv) { if (mc) { MYRADIO = { mc: mc, adv: adv || (MYRADIO && MYRADIO.mc === mc ? MYRADIO.adv : null), name: info.name || '', rp: { f: info.radioFreq, bw: info.radioBw, sf: info.radioSf, cr: info.radioCr, man: info.manualAddContacts } }; save(K.myradio, MYRADIO); } });
   }).catch(function () {}).then(function () {
     var chain = Promise.resolve();
     Object.keys(CTS).forEach(function (id) { var c = CTS[id]; if (c.adv && !c.inRadio) chain = chain.then(function () { return MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; }, function () {}); }); });
@@ -6226,6 +6226,18 @@ function brRadioNow() {   // the radio just connected: make sure the bridge and 
   if (SET.bridge && MYRADIO && MYRADIO.mc) Object.keys(BRD).forEach(function (k) { brTellRadio(BRD[k]); });
   if (BRIDGE && MYRADIO && MYRADIO.mc && BRIDGE.regmc !== MYRADIO.mc) brRegister();
 }
+function rpClean(r) { if (!r || typeof r !== 'object') return null; return { f: sNum(r.f, 0, 3e6), bw: sNum(r.bw, 0, 1e6), sf: sNum(r.sf, 0, 20), cr: sNum(r.cr, 0, 20), man: r.man ? 1 : 0 }; }
+function rpTxt(r) { return r && r.f ? (r.f / 1000).toFixed(3) + ' MHz, ' + (r.bw / 1000) + ' kHz, SF' + r.sf + ', CR' + r.cr : 'unknown'; }
+function rpSame(a, b) { return !a || !b || !a.f || !b.f || (Math.abs(a.f - b.f) < 2 && a.bw === b.bw && a.sf === b.sf && a.cr === b.cr); }
+function brDiag() {   // why can't my radio see the bridge's? plain checks
+  var me = MYRADIO && MYRADIO.rp, br = BRIDGE && BRIDGE.rp, l = [];
+  if (me && br && !rpSame(me, br)) l.push('\u274c <b>The radios are on different settings</b>, so they can\u2019t hear each other at all.<br>Yours: ' + rpTxt(me) + '<br>Bridge: ' + rpTxt(br) + '<br><span class="hint">Set them the same in the MeshCore app (Settings \u2192 Radio settings), usually the preset everyone else uses, then reconnect.</span>');
+  else if (me && br) l.push('\u2705 Same radio settings (' + rpTxt(me) + ')');
+  else l.push('\u2754 Radio settings: yours ' + rpTxt(me) + ', bridge ' + rpTxt(br) + (br ? '' : ' (tap Register again with internet to fetch them)'));
+  if (me && me.man) l.push('\u26a0\ufe0f Your radio is set to <b>add contacts manually</b>, so it ignores announcements. ' + (BRIDGE && BRIDGE.adv ? 'The app added the bridge from its code.' : 'Turn on auto-add in the MeshCore app, or tap Register again with internet.'));
+  if (BRIDGE && !BRIDGE.adv) l.push('\u2754 This phone doesn\u2019t have the bridge radio\u2019s contact card (tap Register again with internet).');
+  return l.join('<br>');
+}
 function brTest() {   // (phone) can my radio reach the bridge's radio? Says what's wrong in plain words
   var out = $('brTestOut'); if (!out) return;
   var say = function (h) { out.innerHTML = '<div class="card" style="text-align:left">' + h + '</div>'; };
@@ -6244,21 +6256,21 @@ function brTest() {   // (phone) can my radio reach the bridge's radio? Says wha
       say('\u274c Your radio sent the test, but the bridge\u2019s radio didn\u2019t answer.<br><span class="hint">Most likely the bridge\u2019s radio doesn\u2019t know your radio yet. Both radios just announced themselves; wait a minute and test again. Also check the laptop is connected to its radio, and that the radios are in range (try closer).</span>');
       brAdvert(true).catch(function () {}); }, Math.max(20000, (r.estTimeout || 0) + 8000));
   }, function (e) {
-    if (e && e.code === 2) { brAdvert(true).catch(function () {}); say('\u274c Your radio hasn\u2019t heard the bridge\u2019s radio yet, so it can\u2019t send to it.<br><span class="hint">Your radio just announced itself. On the laptop, open Settings \u2192 Home bridge and tap <b>Announce the bridge radio</b>, wait a minute, then test again. Or tap Register again here with internet on.</span>'); return; }
+    if (e && e.code === 2) { brAdvert(true).catch(function () {}); say('\u274c Your radio hasn\u2019t heard the bridge\u2019s radio yet, so it can\u2019t send to it' + (imported ? ' (even after adding it from the bridge code)' : '') + '.<br>' + brDiag() + '<br><span class="hint">If the settings match: on the laptop tap <b>Announce the bridge radio</b>, wait a minute, test again.</span>'); return; }
     say('\u274c ' + esc(brWhy(e)) + '.');
   });
 }
 function brTellRadio(ph) {   // (bridge) send a registered phone my radio's details, so it can reach me by radio too
   if (!ph || !ph.id || !ph.pk || !MYRADIO || !MYRADIO.mc || !ME) return;
-  dmNetSend({ id: ph.id, pk: ph.pk }, { k: 'bi', n: myName(), mc: MYRADIO.mc, adv: MYRADIO.adv || '' }).catch(function () {});
+  dmNetSend({ id: ph.id, pk: ph.pk }, { k: 'bi', n: myName(), mc: MYRADIO.mc, adv: MYRADIO.adv || '', rp: MYRADIO.rp || null }).catch(function () {});
 }
 function brRegister() {   // (phone) tell the bridge about this phone and its radio, so it will pass messages for me
   if (!BRIDGE) return Promise.resolve();
   var bc = CTS[BRIDGE.id]; if (!bc) return Promise.resolve();
-  return dmNetSend(bc, { k: 'reg', n: myName(), mc: MYRADIO && MYRADIO.mc, adv: MYRADIO && MYRADIO.adv }).then(function () { BRIDGE.reg = Date.now(); BRIDGE.regmc = (MYRADIO && MYRADIO.mc) || ''; save('jr.bridge', BRIDGE); }, function () {});
+  return dmNetSend(bc, { k: 'reg', n: myName(), mc: MYRADIO && MYRADIO.mc, adv: MYRADIO && MYRADIO.adv, rp: MYRADIO && MYRADIO.rp }).then(function () { BRIDGE.reg = Date.now(); BRIDGE.regmc = (MYRADIO && MYRADIO.mc) || ''; save('jr.bridge', BRIDGE); }, function () {});
 }
 function brGotReg(env, p, id) {   // (bridge) a phone registered
-  BRD[id.slice(0, 12)] = { id: id, n: sStr(p.n, 40) || 'Phone', pk: env.f, mc: /^[0-9a-f]{12,64}$/.test(p.mc || '') ? p.mc : '', adv: sStr(p.adv, 400), at: Date.now() };
+  BRD[id.slice(0, 12)] = { id: id, n: sStr(p.n, 40) || 'Phone', pk: env.f, mc: /^[0-9a-f]{12,64}$/.test(p.mc || '') ? p.mc : '', adv: sStr(p.adv, 400), rp: rpClean(p.rp), at: Date.now() };
   save('jr.brdir', BRD);
   if (p.k === 'reg') brTellRadio(BRD[id.slice(0, 12)]);   // answer with my radio's details
   if (MC && BRD[id.slice(0, 12)].adv) MC.importContact(b64u8(BRD[id.slice(0, 12)].adv)).catch(function () {});
@@ -6269,7 +6281,7 @@ function brStatus() {   // the bridge's status card, if it's on screen
   var ok = function (b, t) { return (b ? '\u2705 ' : '\u274c ') + t; };
   var n = Object.keys(BRD).length, groups = Object.keys(GROUPS).filter(function (g) { return GROUPS[g].on; }).length;
   el.innerHTML = '<div class="card" style="text-align:left">' +
-    ok(!!MC, 'Radio: ' + (MC ? esc(MC.name || 'connected') : 'not connected')) + '<br>' +
+    ok(!!MC, 'Radio: ' + (MC ? esc(MC.name || 'connected') + (MYRADIO && MYRADIO.rp ? ' <span class="hint">(' + rpTxt(MYRADIO.rp) + ')</span>' : '') : 'not connected')) + '<br>' +
     ok(navigator.onLine !== false && !RELAY.last, 'Internet relay' + (RELAY.last ? ': ' + esc(RELAY.last) : '')) + '<br>' +
     '<span class="hint">Groups carried: ' + groups + ' \u00b7 phones registered: ' + n + '</span><br>' +
     '<b>Passed along</b> (since ' + clock(BRS.since) + '):<br>Groups: ' + BRS.gu + ' up to the internet, ' + BRS.gd + ' down to the radio<br>' +
@@ -6311,7 +6323,7 @@ function dmNetGot(env) {
     if (SET.bridge && (p.k === 'reg' || (p.k === 'h' && BRD[id.slice(0, 12)]))) { brGotReg(env, p, id); if (p.k === 'reg') return; }
     if (p.k === 'bi') {   // (phone) my bridge sent its radio's details
       if (BRIDGE && id === BRIDGE.id && /^[0-9a-f]{12,64}$/.test(p.mc || '')) {
-        BRIDGE.mc = p.mc; BRIDGE.adv = sStr(p.adv, 400); save('jr.bridge', BRIDGE);
+        BRIDGE.mc = p.mc; BRIDGE.adv = sStr(p.adv, 400); BRIDGE.rp = rpClean(p.rp); save('jr.bridge', BRIDGE);
         if (MC && BRIDGE.adv) MC.importContact(b64u8(BRIDGE.adv)).catch(function () {});
         if ($('brStatus')) brStatus();
       }
@@ -7451,7 +7463,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 63, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 64, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
