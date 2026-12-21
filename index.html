@@ -3327,7 +3327,9 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'cardshare') { cardShare(); return; }
   if (a === 'relaytest') { relayTest('relayOut'); return; }
   if (a === 'brdel') { delete BRD[e.target.getAttribute('data-k')]; save('jr.brdir', BRD); showSettings(); return; }
-  if (a === 'brreg') { brRegister().then(function () { showSettings(); }); return; }
+  if (a === 'brreg') { brAdvert(true).catch(function () {}); brRegister().then(function () { showSettings(); }); return; }
+  if (a === 'brtest') { brTest(); return; }
+  if (a === 'bradv') { brAdvert(true).then(function () { e.target.textContent = 'Announced \u2713'; }, function () { e.target.textContent = 'Radio not connected'; }); return; }
   if (a === 'brforget') { if (BRIDGE && CTS[BRIDGE.id]) { delete CTS[BRIDGE.id]; ctsSave(); } BRIDGE = null; try { localStorage.removeItem('jr.bridge'); } catch (x) {} showSettings(); return; }
   if (a === 'locclear') { var lb = e.target; if (lb.textContent !== 'Tap again to delete everything') { lb.textContent = 'Tap again to delete everything'; return; } locClearAll(); lb.textContent = 'Deleted'; setTimeout(function () { lb.textContent = 'Delete all location history'; }, 2500); return; }
   if (a === 'mapsold' || a === 'mapsall') {
@@ -6190,7 +6192,15 @@ function dmViaBridge(c, mi, byRadio) {   // (phone) send one of my messages agai
       });
     }
     throw new Error(byRadio ? (MC ? 'no radio for the bridge' : 'radio off') : 'no way to the bridge');
-  }).catch(function (e) { mark('failed', 'couldn\u2019t reach the home bridge either'); throw e; });
+  }).catch(function (e) { mark('failed', 'couldn\u2019t reach the home bridge: ' + brWhy(e)); throw e; });
+}
+function brWhy(e) {   // a plain reason the bridge couldn't be reached by radio
+  var m = e && e.message;
+  if (m === 'radio off' || (e && e.code === 'none')) return 'your radio isn\u2019t connected';
+  if (m === 'no radio for the bridge') return 'this phone doesn\u2019t know the bridge\u2019s radio (tap Register again with internet)';
+  if (e && e.code === 2) return 'your radio hasn\u2019t heard the bridge\u2019s radio yet (Settings \u2192 Home bridge \u2192 Test the bridge)';
+  if (e && e.code === 'timeout') return 'your radio didn\u2019t answer';
+  return RADIO_ERR[e && e.code] || (m || 'radio error ' + (e && e.code));
 }
 function dmMaybeBridge(c, mi, fromRadio) {   // the direct way didn't confirm: try another way, once
   var m = dmFind(c, mi); if (!m || m.bv || m.st === 'delivered' || m.st === 'read') return;
@@ -6205,9 +6215,38 @@ function dmMaybeBridge(c, mi, fromRadio) {   // the direct way didn't confirm: t
   if (!BRIDGE || !rmSealOk(c)) return;
   dmViaBridge(c, mi).catch(function () {});
 }
+function brAdvert(force) {   // announce my radio over the air, so the other radios add it to their contacts (needed for direct messages)
+  if (!MC || !MC.sendFloodAdvert) return Promise.reject({ code: 'none' });
+  var last = load('jr.bradv') || 0; if (!force && Date.now() - last < (SET.bridge ? 3 : 12) * 3600000) return Promise.resolve();
+  return MC.sendFloodAdvert().then(function () { save('jr.bradv', Date.now()); });
+}
+setInterval(function () { if (MC && (SET.bridge || BRIDGE)) brAdvert().catch(function () {}); }, 1800000);
 function brRadioNow() {   // the radio just connected: make sure the bridge and its phones know each other's radios
+  if (SET.bridge || BRIDGE) setTimeout(function () { brAdvert().catch(function () {}); }, 3000);
   if (SET.bridge && MYRADIO && MYRADIO.mc) Object.keys(BRD).forEach(function (k) { brTellRadio(BRD[k]); });
   if (BRIDGE && MYRADIO && MYRADIO.mc && BRIDGE.regmc !== MYRADIO.mc) brRegister();
+}
+function brTest() {   // (phone) can my radio reach the bridge's radio? Says what's wrong in plain words
+  var out = $('brTestOut'); if (!out) return;
+  var say = function (h) { out.innerHTML = '<div class="card" style="text-align:left">' + h + '</div>'; };
+  if (!MC) { say('\u274c Your radio isn\u2019t connected. Connect it first (Settings \u2192 Radio).'); return; }
+  if (!BRIDGE || !BRIDGE.mc) { say('\u274c This phone doesn\u2019t know the bridge\u2019s radio yet. With internet on, tap Register again (the bridge\u2019s radio must be connected).'); return; }
+  say('Sending a test to the bridge\u2019s radio\u2026');
+  var bc = { mc: BRIDGE.mc, adv: BRIDGE.adv }, imported = false;
+  var once = function () { return dmRadioOnce(bc, '#ping').catch(function (e) {
+    if (e && e.code === 2 && !imported && BRIDGE.adv) { imported = true; return MC.importContact(b64u8(BRIDGE.adv)).then(once); }
+    throw e; }); };
+  once().then(function (r) {
+    if (!r || r.expectedAckCrc == null) { say('\u2754 Your radio sent it but can\u2019t check for an answer.'); return; }
+    var t0 = Date.now(), done = false;
+    DMACK[r.expectedAckCrc] = function () { done = true; say('\u2705 The bridge\u2019s radio answered in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s' + (r.result === 1 ? ' (found by flooding)' : '') + '. Messages can go through the bridge by radio.'); };
+    setTimeout(function () { if (done) return; delete DMACK[r.expectedAckCrc];
+      say('\u274c Your radio sent the test, but the bridge\u2019s radio didn\u2019t answer.<br><span class="hint">Most likely the bridge\u2019s radio doesn\u2019t know your radio yet. Both radios just announced themselves; wait a minute and test again. Also check the laptop is connected to its radio, and that the radios are in range (try closer).</span>');
+      brAdvert(true).catch(function () {}); }, Math.max(20000, (r.estTimeout || 0) + 8000));
+  }, function (e) {
+    if (e && e.code === 2) { brAdvert(true).catch(function () {}); say('\u274c Your radio hasn\u2019t heard the bridge\u2019s radio yet, so it can\u2019t send to it.<br><span class="hint">Your radio just announced itself. On the laptop, open Settings \u2192 Home bridge and tap <b>Announce the bridge radio</b>, wait a minute, then test again. Or tap Register again here with internet on.</span>'); return; }
+    say('\u274c ' + esc(brWhy(e)) + '.');
+  });
 }
 function brTellRadio(ph) {   // (bridge) send a registered phone my radio's details, so it can reach me by radio too
   if (!ph || !ph.id || !ph.pk || !MYRADIO || !MYRADIO.mc || !ME) return;
@@ -6994,10 +7033,10 @@ function showSettings(msg) {
     sec('bridge', '<svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> Home bridge',
       (SET.bridge ? '<div id="brStatus"></div>' +
         '<p class="hint">This device passes messages between its MeshCore radio and the internet. Keep it on, online and connected to the radio. Phones that should use it scan its code once (Messages \u2192 Add a contact).</p>' +
-        '<button class="small primary" data-ov="dmmycode">Show the bridge code</button>' +
+        '<div class="row"><button class="small primary" data-ov="dmmycode">Show the bridge code</button><button class="small" data-ov="bradv">Announce the bridge radio</button></div>' +
         (Object.keys(BRD).length ? '<p style="margin:10px 0 4px"><b>Registered phones</b></p>' + Object.keys(BRD).map(function (k) { var b = BRD[k]; return '<div class="row" style="justify-content:space-between;align-items:center"><span>' + esc(b.n) + (b.mc ? ' \u00b7 radio' : '') + ' <span class="hint">since ' + esc(new Date(b.at).toLocaleDateString()) + '</span></span><button class="small" data-ov="brdel" data-k="' + esc(k) + '">Remove</button></div>'; }).join('') : '<p class="hint">No phones registered yet.</p>') +
         '<p class="hint">Groups: this device must be in each group it carries (scan the quest, hunt or hike invitation here too).</p>'
-      : (BRIDGE ? '<p>Using <b>' + esc(BRIDGE.n || 'Home bridge') + '</b></p><p style="text-align:left">' + (BRIDGE.reg ? '\u2705 Registered with it' : '\u274c Not registered yet (needs internet once)') + '<br>' + (BRIDGE.mc ? '\u2705 Knows its radio, so it can be reached by radio' : '\u274c Doesn\u2019t know its radio yet: connect the bridge to its radio, then tap Register again here with internet') + '<br>' + (MYRADIO && MYRADIO.mc ? (BRIDGE.regmc === MYRADIO.mc ? '\u2705 The bridge knows your radio' : '\u274c The bridge doesn\u2019t know your radio yet: tap Register again with internet') : '\u2754 Connect your radio once so the bridge learns it') + '</p><p class="hint">To reach someone through the bridge, they must have registered with it too.</p><div class="row"><button class="small" data-ov="brreg">Register again</button><button class="small danger" data-ov="brforget">Stop using it</button></div>'
+      : (BRIDGE ? '<p>Using <b>' + esc(BRIDGE.n || 'Home bridge') + '</b></p><p style="text-align:left">' + (BRIDGE.reg ? '\u2705 Registered with it' : '\u274c Not registered yet (needs internet once)') + '<br>' + (BRIDGE.mc ? '\u2705 Knows its radio, so it can be reached by radio' : '\u274c Doesn\u2019t know its radio yet: connect the bridge to its radio, then tap Register again here with internet') + '<br>' + (MYRADIO && MYRADIO.mc ? (BRIDGE.regmc === MYRADIO.mc ? '\u2705 The bridge knows your radio' : '\u274c The bridge doesn\u2019t know your radio yet: tap Register again with internet') : '\u2754 Connect your radio once so the bridge learns it') + '</p><p class="hint">To reach someone through the bridge, they must have registered with it too.</p><div class="row"><button class="small primary" data-ov="brtest">Test the bridge by radio</button></div><div id="brTestOut"></div><div class="row"><button class="small" data-ov="brreg">Register again</button><button class="small danger" data-ov="brforget">Stop using it</button></div>'
         : '<p class="hint">A home bridge passes messages between radio and internet, so someone out of cell range can still reach someone away from home. To use one: on the bridge, Settings \u2192 Home bridge \u2192 <b>Show the bridge code</b>; here, Messages \u2192 <b>Add a contact</b> and scan it.</p>')) +
       setChk('bridge', 'This device is the home bridge', 'For a computer or phone that stays at home, online, with a radio connected.')) +
     sec('loc', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Location sharing (defaults)',
@@ -7412,7 +7451,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 62, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 63, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
