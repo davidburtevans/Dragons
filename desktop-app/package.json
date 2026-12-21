@@ -1,0 +1,24 @@
+{
+  "name": "jackrabbit-desktop",
+  "productName": "Jackrabbit",
+  "version": "1.0.0",
+  "description": "Jackrabbit for Windows: the same app, plus a home bridge between MeshCore radios and the internet",
+  "main": "main.js",
+  "author": "Jackrabbit",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.davidburtevans.jackrabbit",
+    "productName": "Jackrabbit",
+    "artifactName": "Jackrabbit-Setup.exe",
+    "files": ["main.js", "preload.js", "icon.png"],
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true }
+  }
+}
