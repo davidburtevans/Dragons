@@ -579,7 +579,7 @@ button .ico:only-child{vertical-align:-.22em}
     <div class="mapbar">
       <select id="mapStyle" aria-label="Map style"></select>
       <button class="small" id="addMode">Tap adds: signs</button>
-      <select id="hazType" class="hidden" aria-label="Obstacle or trap to add"><optgroup label="Obstacles (shown on map)"><option value="bog">Bog</option><option value="web">Spider web</option><option value="mist">Mist</option></optgroup><optgroup label="Traps (hidden)"><option value="spider">Spider sting</option><option value="wight">Wight</option><option value="cactus">Cactus</option></optgroup></select>
+      <button id="boundClr" class="small hidden">Clear boundary</button><select id="hazType" class="hidden" aria-label="Obstacle or trap to add"><optgroup label="Obstacles (shown on map)"><option value="bog">Bog</option><option value="web">Spider web</option><option value="mist">Mist</option></optgroup><optgroup label="Traps (hidden)"><option value="spider">Spider sting</option><option value="wight">Wight</option><option value="cactus">Cactus</option></optgroup></select>
       <button class="small" id="mapMark">Add at my spot</button>
       <button class="small" id="fitBtn">Fit</button>
       <button class="small" id="saveTiles">Save map offline</button>
@@ -1527,20 +1527,21 @@ function setLayer(k) {
 $('mapStyle').addEventListener('change', function () { setLayer(this.value); });
 function msg(t) { $('mapMsg').textContent = t; }
 
-var ADD_TXT = { stops: 'signs', quests: 'side quests', haz: 'obstacles & traps', off: 'nothing' };
+var ADD_TXT = { stops: 'signs', quests: 'side quests', haz: 'obstacles & traps', bound: 'boundary corners', off: 'nothing' };
 function setAddMode(m, quiet) {
   addMode = m; pendingGiver = null;
   var b = $('addMode');
   b.textContent = m === 'watch' ? 'Watching the quest \u00b7 tap to edit' : 'Tap adds: ' + ADD_TXT[m];
   b.classList.toggle('on', m !== 'off'); b.classList.toggle('watch', m === 'watch');
-  $('hazType').classList.toggle('hidden', m !== 'haz');
+  $('hazType').classList.toggle('hidden', m !== 'haz'); $('boundClr').classList.toggle('hidden', m !== 'bound' || !(hunt.area || []).length);
   if (map) drawStops();   // signs can't be dragged while watching
   if (quiet) return;
   msg(m === 'watch' ? 'Watching: taps on the map won\u2019t add or move anything. Tap the button above to edit the quest.' :
+    m === 'bound' ? 'Tap the map at each corner of the area trackers must stay inside. Drag a corner to move it.' :
     m === 'stops' ? 'Tap the map to drop the next dragon sign.' : m === 'quests' ? 'Tap where the side quest should pop up.' : m === 'haz' ? 'Pick an obstacle or trap from the list, then tap the map to place it.' : 'Tapping the map won\u2019t add anything.');
 }
 $('addMode').addEventListener('click', function () {
-  setAddMode(addMode === 'watch' ? 'stops' : { stops: 'quests', quests: 'haz', haz: 'off', off: 'stops' }[addMode]);
+  setAddMode(addMode === 'watch' ? 'stops' : { stops: 'quests', quests: 'haz', haz: 'bound', bound: 'off', off: 'stops' }[addMode]);
 });
 function questWatching() {   // trackers have reported in the last 20 minutes: a quest is under way
   var g = hunt.g && GROUPS[hunt.g]; if (!g) return false;
@@ -1551,6 +1552,11 @@ function watchCheck() { if (!watchAuto && map && addMode !== 'watch' && questWat
 function onMapTap(e) {
   if (addMode === 'watch') { msg('Watching the quest: tap \u201cWatching the quest\u201d above to edit signs.'); return; }
   var la = e.latlng.lat, lo = e.latlng.lng;
+  if (addMode === 'bound') {
+    hunt.area = hunt.area || []; hunt.area.push([r6(la), r6(lo)]); persistHunt(); drawStops(); $('boundClr').classList.remove('hidden');
+    msg(hunt.area.length < 3 ? 'Corner ' + hunt.area.length + '. Keep tapping corners (3 or more).' : 'Boundary has ' + hunt.area.length + ' corners (' + svAcres(hunt.area).toFixed(1) + ' acres). Tap to add more, drag to adjust.');
+    return;
+  }
   if (addMode === 'stops') { addStop(la, lo, 0); msg('Added sign ' + hunt.stops.length + '. Tap again for the next one, or write its hint on the Setup tab.'); }
   else if (addMode === 'haz') {
     var ht = $('hazType').value; hunt.hazards = hunt.hazards || []; hunt.hazards.push(newHazard(ht, la, lo)); persistHunt(); drawStops(); renderHazards();
@@ -1566,6 +1572,21 @@ function onMapTap(e) {
     }
   }
 }
+$('boundClr').addEventListener('click', function () {
+  if (this.textContent !== 'Tap again to clear') { this.textContent = 'Tap again to clear'; return; }
+  this.textContent = 'Clear boundary'; hunt.area = []; persistHunt(); drawStops(); this.classList.add('hidden'); msg('Boundary cleared. Tap corners to draw a new one.');
+});
+function drawBound(layer) {   // the quest's boundary on the leader's map: a red dashed line, corners draggable while editing
+  var a = hunt.area || []; if (!a.length) return;
+  svPoly(map, a, layer);
+  if (addMode !== 'bound') return;
+  a.forEach(function (p, i) {
+    L.marker(p, { icon: L.divIcon({ className: 'svcorner', html: String(i + 1), iconSize: [22, 22] }), draggable: true }).addTo(layer)
+      .on('dragend', function (ev) { var ll = ev.target.getLatLng(); a[i] = [r6(ll.lat), r6(ll.lng)]; persistHunt(); drawStops(); })
+      .on('click', function () { if (a.length && confirmCorner(i)) { a.splice(i, 1); persistHunt(); drawStops(); } });
+  });
+}
+function confirmCorner(i) { if (confirmCorner.last === i && Date.now() - confirmCorner.t < 3000) { confirmCorner.last = -1; return true; } confirmCorner.last = i; confirmCorner.t = Date.now(); msg('Tap corner ' + (i + 1) + ' again to remove it.'); return false; }
 function pinIcon(cls, html, size) { return L.divIcon({ className: 'pin ' + cls, html: html, iconSize: [size || 30, size || 30] }); }
 function drawStops() {
   clearTimeout(offBadge.t); offBadge.t = setTimeout(offBadge, 1500);
@@ -1593,7 +1614,7 @@ function drawStops() {
     it.on('dragend', function () { var p = it.getLatLng(); q.ilat = p.lat; q.ilon = p.lng; persistHunt(); drawStops(); });
   });
   if (pendingGiver) L.marker(pendingGiver, { icon: pinIcon('qstart', '?', 24) }).addTo(stopLayer);
-  drawHazards(stopLayer);
+  drawHazards(stopLayer); drawBound(stopLayer);
 }
 /* tap a marker on the Quest Leader map: change what it is, or delete it */
 var KIND_OPTS = '<option value="stop">Dragon sign</option><optgroup label="Obstacles (shown on map)"><option value="bog">Bog</option><option value="web">Spider web</option><option value="mist">Mist</option></optgroup><optgroup label="Traps (hidden)"><option value="spider">Spider sting</option><option value="wight">Wight</option><option value="cactus">Cactus</option></optgroup>';
@@ -1870,7 +1891,7 @@ function huntCode(team) {
     q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon), q.p || {}]; }),
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
-    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), gk: grpKeyOf(hunt.g), lt: hunt.live ? 1 : 0, or: hunt.offR || 0 };
+    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), gk: grpKeyOf(hunt.g), lt: hunt.live ? 1 : 0, or: hunt.offR || 0, ba: (hunt.area || []).length >= 3 ? hunt.area.map(function (p) { return [r6(p[0]), r6(p[1])]; }) : 0 };
   return packCode(c);
 }
 function qrSvg(text) {
@@ -1958,7 +1979,7 @@ function importCode(txt) {
       quests: sArr(o.q, 50).filter(function (a) { return Array.isArray(a) && QUESTS.hasOwnProperty(a[0]) && okPt([a[1], a[2]]) && okPt([a[3], a[4]]); }).map(function (a) { return { type: a[0], glat: a[1], glon: a[2], ilat: a[3], ilon: a[4], p: a[5] || {} }; }),
       hazards: sArr(o.hz, 100).filter(function (a) { return Array.isArray(a) && HAZ.hasOwnProperty(a[0]) && okPt([a[1], a[2]]); }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } if (a[0] === 'wight') { h.mode = ['spin', 'mirror', 'flip'][a[10]] || 'spin'; if (a[11]) h.turn = a[11]; } return h; }),
       teams: keep.teams || 2, finale: !!keep.finale, teamNames: keep.teamNames || DEF.teamNames.slice(),
-      startMode: o.a ? 'time' : 'tap', startAt: sNum(o.a, 0, 9e15, 0), limit: sNum(o.lm, 0, 1440, 0), roster: Array.isArray(o.r) ? sArr(o.r, 40).map(function (x) { return sStr(x, 40); }).filter(Boolean) : (keep.roster || []), live: !!o.lt, offR: sNum(o.or, 0, 5000, 0) };
+      startMode: o.a ? 'time' : 'tap', startAt: sNum(o.a, 0, 9e15, 0), limit: sNum(o.lm, 0, 1440, 0), roster: Array.isArray(o.r) ? sArr(o.r, 40).map(function (x) { return sStr(x, 40); }).filter(Boolean) : (keep.roster || []), live: !!o.lt, offR: sNum(o.or, 0, 5000, 0), area: sArr(o.ba, 60).filter(okPt).map(function (a) { return [+a[0], +a[1]]; }) };
     if (o.g) { hunt.g = o.g; grpJoin({ gid: o.g, k: typeof o.gk === 'string' ? o.gk : '', name: hunt.name || 'Dragon quest', kind: 'quest', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.quest }); }
     if (Array.isArray(o.o) && o.o.length) hunt.myTeam = { name: o.tn, color: o.tc, order: sArr(o.o, 200).map(function (x) { return sNum(x, 0, 199, 0); }).filter(function (x) { return x < hunt.stops.length; }) };
     var off = o.z ? o.z - Date.now() : 0; hunt.clockOffset = Math.abs(off) < 3000 ? 0 : off;
@@ -2847,6 +2868,8 @@ function updatePlayMap() {
   else if (pMe) { pmap.removeLayer(pMe); pMe = null; }
   if (pmLoc) pmLoc.style.display = lvl < 2 ? 'none' : '';
   $('pmTarget').classList.toggle('hidden', !t);
+  var bk = JSON.stringify(hunt.area || []);
+  if (bk !== updatePlayMap.bk) { updatePlayMap.bk = bk; if (updatePlayMap.bl) pmap.removeLayer(updatePlayMap.bl); updatePlayMap.bl = L.layerGroup().addTo(pmap); svPoly(pmap, hunt.area || [], updatePlayMap.bl); }
   // obstacles are always shown; traps appear only after they have been sprung
   var hz = hunt.hazards || [], key = hz.map(function (h, i) { return HAZ[h.type].kind === 'obstacle' || (game.hz && game.hz[i] && game.hz[i].done) ? i : ''; }).join(',');
   if (key !== pHazKey) {
@@ -2924,7 +2947,7 @@ function step() {
       else { var mv = dist(game.last, fix); if (mv > Math.max(8, fix.acc)) { game.legWalk += mv; game.last = { lat: fix.lat, lon: fix.lon }; } }
     }
   }
-  navDisplay(); updatePlayMap();
+  navDisplay(); updatePlayMap(); boundStep();
   if (!game.paused && !game.recall && (hunt.hazards || []).length && hazardStep()) { game.inCount = 0; save(K.game, game); return; }
   var ovOpen = !$('ov').classList.contains('hidden');
   // messages and map peeks don't stop you finding a sign: only the game's own screens (clues, challenges, codes) do
@@ -2945,6 +2968,23 @@ function step() {
   }
   save(K.game, game);
 }
+function boundStep() {   // the quest's boundary: warn when a tracker walks out, and tell the Quest Leader
+  var a = hunt.area || []; if (a.length < 3 || !fix || fix.acc > 40 || !game || !game.active) return;
+  var out = !svInside(a, fix.lat, fix.lon) && svEdgeDist(a, fix.lat, fix.lon) > Math.max(5, Math.min(fix.acc, 15));
+  if (out && !game.outB) {
+    game.outB = Date.now(); game.outN = (game.outN || 0) + 1; save(K.game, game);
+    beep([880, 440, 880, 440]); try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {}
+    $('svRedTxt').innerHTML = '<b>Outside the quest area!</b><br>Head back inside the red line.<br><span class="hint">The arrow at the top points the way.</span>';
+    $('svRed').classList.remove('hidden'); setTimeout(function () { $('svRed').classList.add('hidden'); }, 6000);
+    var wp = svEdgePt(a, fix.lat, fix.lon); if (wp) wayShow(wp, 'Back inside the red line', 'out');
+    boundTell('\u26a0\ufe0f ' + (game.player || myName()) + ' left the quest area');
+  } else if (!out && game.outB && svInside(a, fix.lat, fix.lon)) {
+    var gone = Math.round((Date.now() - game.outB) / 1000); game.outB = 0; save(K.game, game);
+    $('svRed').classList.add('hidden'); beep([523, 784]); if (wayTo && wayTo.why === 'out') wayShow(null);
+    boundTell('\u2705 ' + (game.player || myName()) + ' is back inside the quest area (' + fmtTime(gone) + ' outside)');
+  }
+}
+function boundTell(text) { if (hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on) msgSend(hunt.g, { k: 'm', x: text }).catch(function () {}); }
 function arrive(s) {
   if (s.kind === 'base') { finish("Time's up: back at the start"); return; }
   if (s.kind === 'quest') { completeQuest(); return; }
@@ -3116,6 +3156,7 @@ function finish(result) {
   var won = result === 'Finished', d = dragon();
   try { if (wake) wake.release(); } catch (e) {}
   if (!hk.rec) hBgStop();
+  if (game.outB) { game.outB = 0; $('svRed').classList.add('hidden'); }
   setTimeout(function () { trFlush(true); }, 1500);   // the last of the trail, straight away
   beep(won ? [523, 659, 784, 1047, 784, 1047] : [880, 660, 440]);
   logEv({ k: 'end', won: won, e: result });
@@ -5436,8 +5477,9 @@ function msgGot(m, via) {
   if (m.b && m.rn && MYRADIO && MYRADIO.name && m.rn === MYRADIO.name) return;   // my own radio message, passed up by the bridge
   m.rt = sStr(m.rt, 4);
   if (SET.bridge && via === 'data' && !m.b) brGroupDown(m);
-  var g = GROUPS[m.g], who = m.d || m.f;
+  var g = GROUPS[m.g];
   g.members = g.members || {};
+  var who = memKey(m.g, g, m);
   if (m.k === 'x') { delete g.members[who]; grpSave(); chatRefresh(m.g); return; }
   var mem = g.members[who] = Object.assign(g.members[who] || {}, { n: m.f, d: m.d, seen: m.t || Date.now() });
   if (m.k === 'tr') { trGot(m.g, who, m, mem); grpSave(); livePositions(); return; }
@@ -5452,6 +5494,25 @@ function msgGot(m, via) {
     if (SET.notif && SET.notif !== 'off' && document.visibilityState === 'hidden') notify(m.f + (m.to ? ' (to you)' : '') + ' \u00b7 ' + g.name, m.x || '', m.g);
   }
   grpSave(); chatRefresh(m.g); chatBtns(); livePositions();
+}
+function dev4(d) { return String(d || '').slice(-4).replace(/[^0-9a-z]/g, 'x').padStart(4, 'x'); }
+/* One person, one entry: a phone's internet messages carry its full id, its radio messages a short tag (or, from older
+   versions, only the radio's name). Match them up, and fold an earlier entry into the right one, trail and all. */
+function memKey(gid, g, m) {
+  var d = m.d || m.f, ms = g.members, keys = Object.keys(ms);
+  var full = function (d4) { return keys.filter(function (k) { return k.indexOf(':') < 0 && dev4(k) === d4; })[0]; };
+  if (d.indexOf('dv:') === 0) return full(d.slice(3)) || d;
+  if (d.indexOf('mc:') === 0) { var byName = keys.filter(function (k) { return k.indexOf('mc:') !== 0 && ms[k] && ms[k].n === m.f; })[0]; return byName || d; }
+  // a full id: anything filed under its short tag or its name over radio belongs here
+  [ 'dv:' + dev4(d), 'mc:' + m.f ].forEach(function (old) { if (old !== d && ms[old]) memMerge(gid, g, old, d); });
+  return d;
+}
+function memMerge(gid, g, from, to) {
+  var a = g.members[from], b = g.members[to] || {};
+  if ((a.lt || 0) > (b.lt || 0)) { b.la = a.la; b.lo = a.lo; b.lt = a.lt; }
+  g.members[to] = Object.assign({}, a, b); delete g.members[from];
+  var T = trails(gid);
+  if (T[from]) { var t = T[to] = T[to] || { n: T[from].n, p: [] }; if (!t.c && T[from].c) t.c = T[from].c; t.p = t.p.concat(T[from].p).sort(function (x, y) { return x[2] - y[2]; }); delete T[from]; save('ddd.trail.' + gid, T); }
 }
 var ES = {};   // one open connection per group
 function msgListen() {
@@ -5847,6 +5908,7 @@ function meshSend(gid, m) {
   var txt = m.k === 'tr' ? trEncode(m.pts) : m.k === 'p' ? '#pos ' + m.la + ',' + m.lo : m.k === 'h' ? '#hi' : m.k === 'x' ? '#bye' : (m.to ? '@' + (((GROUPS[gid].members || {})[m.to] || {}).n || m.to) + ' ' : '') + (m.x || '') + (m.la != null ? ' #pos ' + m.la + ',' + m.lo : '');
   // passed along by the home bridge: "^Name#dev4: ..." so everyone sees who really wrote it
   var pre = m.bf ? '^' + String(m.bf).replace(/[:#^]/g, '').slice(0, 20) + '#' + (m.bd || '0000') + ': ' : '', tag = m.k === 'm' && m.rt ? ' ~' + m.rt : '';
+  if (!pre) tag = ' ^' + dev4(DEV) + tag;   // which phone: so its radio and internet messages count as the same person
   var room = 140 - pre.length - tag.length;
   if (txt.length > room) txt = txt.slice(0, room - 1) + '\u2026';
   txt = pre + txt + tag;
@@ -5867,6 +5929,7 @@ function meshDrain() {
         m.f = bb[1]; m.d = 'dv:' + bb[2]; m.bb = 1; body = bb[3];
       }
       var gtg = body.match(/ ~([a-z0-9]{4})$/); if (gtg) { m.rt = gtg[1]; m.i = 'g' + gtg[1]; body = body.slice(0, -6); }
+      var dtg = body.match(/ \^([0-9a-z]{4})$/); if (dtg) { if (!bb) m.d = 'dv:' + dtg[1]; body = body.slice(0, -6); }
       if (body.indexOf('#tr ') === 0) { m.k = 'tr'; m.pts = trDecode(body); m.i += 'tr'; m.re = 1; if (SET.bridge && !m.bb) brGroupUp(m); msgGot(m, 'mesh'); return; }
       var pos = body.match(/#pos (-?\d+\.\d+),(-?\d+\.\d+)/); if (pos) { m.la = +pos[1]; m.lo = +pos[2]; body = body.replace(pos[0], '').trim(); }
       if (body === '#hi') m.k = 'h'; else if (body === '#bye') m.k = 'x'; else if (!body && pos) m.k = 'p';
@@ -7579,7 +7642,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 70, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 71, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
