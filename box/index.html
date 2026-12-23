@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build and load a Dragon Box</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+@font-face{font-family:Uncial;src:url(../lib/fonts/uncial.woff2) format('woff2')}
+@font-face{font-family:Fell;src:url(../lib/fonts/fell.woff2) format('woff2')}
+body{margin:0;background:#efe3c4;color:#2b2118;font:18px/1.5 Fell,Georgia,serif;padding:24px 16px}
+main{max-width:640px;margin:0 auto}
+h1,h2{font-family:Uncial,Georgia,serif;font-weight:400}
+h1{font-size:36px;margin:0 0 4px;text-align:center}
+.sub{text-align:center;font-style:italic;color:#5e4e3b;margin:0 0 18px}
+.box{border:4px double #2b2118;background:#f6eedb;padding:16px 18px;margin:16px 0}
+ol li{margin:6px 0}
+esp-web-install-button button,button{font:inherit;font-size:20px;background:#8e2b1c;color:#f6eedb;border:0;border-radius:3px;padding:12px 26px;cursor:pointer}
+.center{text-align:center}
+code{background:#fff8e8;padding:1px 5px}
+.warn{border-color:#8e2b1c}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #c9b78e;padding:5px 6px;text-align:left;vertical-align:top}
+small,.hint{color:#5e4e3b}
+</style>
+</head>
+<body>
+<main>
+  <h1>The Dragon Box</h1>
+  <p class="sub">A small Bluetooth sound box to hide along a quest (ESP32-C3 SuperMini)</p>
+
+  <div class="box warn">
+    <b>Switch the box OFF before you plug in the ESP32's own USB port.</b> Its 5V pin is wired to the battery, and on some boards USB power would go straight into the battery, around the charger. Charge only through the charger board's USB-C port, indoors, with the box switched off. On a finished box, put tape over the ESP32's port.
+  </div>
+
+  <div class="box center">
+    <p>Use <b>Chrome or Edge on a computer</b>. Box switched off, plug the ESP32 in with a USB data cable, then:</p>
+    <esp-web-install-button manifest="manifest.json">
+      <span slot="unsupported">This browser can't install firmware. Please open this page in Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">This page must be opened from its https:// address.</span>
+    </esp-web-install-button>
+    <p class="hint">Choose the port that appears (often "USB JTAG/serial"), and tick <b>Erase device</b> the first time. If no port shows up, hold BOOT, tap RESET, let go of BOOT, and try again. When it's done, tap RESET or unplug it.</p>
+  </div>
+
+  <h2>Wiring</h2>
+  <table>
+    <tr><th>From</th><th>To</th></tr>
+    <tr><td>Battery + and -</td><td>Charger (TP4056 with protection) B+ and B-</td></tr>
+    <tr><td>Charger OUT+</td><td>Power switch. The other side of the switch goes to ESP32 5V, amp VIN, and the top of R1 (100k)</td></tr>
+    <tr><td>Charger OUT-</td><td>ESP32 GND, amp GND, amp A-, bottom of R2 (100k), sensor GND</td></tr>
+    <tr><td>Where R1 meets R2</td><td>GPIO 0, and nothing else</td></tr>
+    <tr><td>GPIO 3</td><td>Amp A+</td></tr>
+    <tr><td>GPIO 4</td><td>Amp SD</td></tr>
+    <tr><td>GPIO 1</td><td>Motion sensor OUT, or infrared receiver OUT</td></tr>
+    <tr><td>GPIO 5</td><td>Infrared LED through a resistor (100 to 150 ohm) to GND, only for a beam</td></tr>
+    <tr><td>3V3</td><td>Sensor VCC</td></tr>
+  </table>
+  <p class="hint">For a beam, the LED and the receiver must face each other across the path, so one of them needs a long wire. For more than a metre or two, drive the LED through a small NPN transistor.</p>
+
+  <h2>First use</h2>
+  <ol>
+    <li>Unplug USB and switch the box on. It chimes.</li>
+    <li>In the Android app: <b>Settings</b>, <b>Dragon boxes</b>. The box shows up under New boxes nearby. Tap <b>Add this box</b>.</li>
+    <li>Give it a name, a volume, its awake hours, and its sensor if it has one. Changes go to the box by themselves.</li>
+    <li>On the quest map, tap a sign, side quest, obstacle or trap and choose the box. For a side quest, hide the box with the item. Then share the quest code again.</li>
+    <li>Choose <b>how close to find it</b>, and try it with your phone: the box's line in Settings shows the signal, and says when its sensor sees you move.</li>
+  </ol>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li><b>Switching it off clears its clock.</b> After you switch it back on it stays awake until a phone sets the time: open Settings, Dragon boxes near it.</li>
+    <li><b>Asleep</b>, it listens for about a second each minute, so it can take a minute to show up. It stays awake 10 minutes after you switch it on or change something.</li>
+    <li><b>Low battery:</b> it shuts down at about 3.4 V. Charge it, then switch it off and on.</li>
+    <li><b>New phone, or a box that belongs to another phone?</b> Hold the BOOT button for 5 seconds until it chimes. Then add it again.</li>
+    <li><b>Prefer Arduino?</b> The source is in <a href="source/DragonBox/DragonBox.ino">source/DragonBox</a> (3 files, kept in a folder named DragonBox). Board: Nologo ESP32C3 Super Mini, Partition Scheme: Huge APP, library NimBLE-Arduino 2.x.</li>
+  </ul>
+</main>
+</body>
+</html>
