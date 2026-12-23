@@ -152,6 +152,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .pips span.on{background:#6e1610}
 .pips span.pop{animation:pip .5s ease-out}
 @keyframes pip{0%{transform:scale(2.2)}100%{transform:scale(1)}}
+.hotbox{text-align:center}#hotTxt{font-size:30px;font-weight:700;line-height:1.2}.hotbar{height:16px;border:2px solid currentColor;border-radius:9px;margin:4px 0 6px;overflow:hidden}.hotbar div{height:100%;width:0;transition:width .4s,background .4s}
 .legbar{height:14px;border:2px solid #6e1610;border-radius:8px;max-width:280px;margin:6px auto;overflow:hidden}
 .legbar div{height:100%;width:0;background:#6e1610;transition:width .4s}
 .cnext{font-size:17px;min-height:2.4em}
@@ -625,6 +626,7 @@ button .ico:only-child{vertical-align:-.22em}
       <label for="teamCount">Number of teams</label>
       <select id="teamCount"><option value="1">1 (everyone same order)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
       <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin-top:12px"><input type="checkbox" id="finale" style="width:22px;height:22px"> Everyone finishes at the last sign (the dragon's lair)</label>
+      <label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:16px;margin-top:12px"><input type="checkbox" id="hotLeg" style="width:22px;height:22px;flex:0 0 auto"><span>Find the dragon by “hot or cold”<br><small class="hint">On the last leg the map and arrow go away. The phone beeps faster as they get warmer. Make sure the clue before it brings them close.</small></span></label>
       <div id="teamEdit"></div>
       <p class="hint">Team 1 goes forward, team 2 in reverse, teams 3 and 4 start from the middle, so nobody can just follow another team.</p>
     </div>
@@ -757,6 +759,7 @@ button .ico:only-child{vertical-align:-.22em}
       <div><div class="bearing" id="pBear"></div><div class="card16" id="pCard"></div></div>
       <div><div class="dist" id="pDist"></div><div class="sub" id="pSub"></div></div>
     </div>
+    <div class="hotbox hidden" id="hotBox"><div id="hotTxt"></div><div class="hotbar"><div id="hotBar"></div></div></div>
     <div class="pbot"><span id="pTime">0:00</span><span><button id="wayBtn" class="small" title="Arrow back to where you started">Way back</button> <button id="journalBtn">Journal</button> <button id="parentBtn">Parent</button></span></div>
   </div>
 </div>
@@ -895,6 +898,7 @@ button .ico:only-child{vertical-align:-.22em}
 <script src="lib/pako.js"></script>
 <script src="lib/capacitor.js"></script>
 <script src="lib/meshcore.js"></script>
+<script src="lib/boxes.js"></script>
 <script>
 {
 /* ================= storage & helpers ================= */
@@ -1623,7 +1627,7 @@ function editPopup(kind, i) {
   if (kind === 'stop') { title = 'Sign ' + (i + 1) + (hunt.stops[i].name && hunt.stops[i].name !== 'Sign ' + (i + 1) ? ': ' + hunt.stops[i].name : ''); sel = KIND_OPTS.replace('value="stop"', 'value="stop" selected'); }
   else if (kind === 'haz') { var t = hunt.hazards[i].type; title = HAZ[t].name; sel = KIND_OPTS.replace('value="' + t + '"', 'value="' + t + '" selected'); }
   else { var qt = hunt.quests[i].type; title = 'Side quest ' + (i + 1); sel = QUEST_KEYS.map(function (k) { return '<option value="' + k + '"' + (k === qt ? ' selected' : '') + '>' + esc(QUESTS[k].name) + '</option>'; }).join(''); }
-  return '<div class="mpop" data-kind="' + kind + '" data-i="' + i + '"><b>' + esc(title) + '</b><label>' + (kind === 'quest' ? 'Quest type' : 'Change to') + '</label><select class="mpType">' + sel + '</select>' +
+  return '<div class="mpop" data-kind="' + kind + '" data-i="' + i + '"><b>' + esc(title) + '</b><label>' + (kind === 'quest' ? 'Quest type' : 'Change to') + '</label><select class="mpType">' + sel + '</select>' + (window.BX ? BX.selHtml(kind, i) : '') +
     '<button class="small danger mpDel">Delete' + (kind === 'quest' ? ' quest (both pins)' : '') + '</button></div>';
 }
 function onEditPopup(e) {
@@ -1758,7 +1762,7 @@ function renderStops() {
       '<label>Hint shown while tracking for this sign</label><textarea data-f="clue" placeholder="Look near the big split rock">' + esc(s.clue) + '</textarea>' +
       '<div class="row"><div><label>Capture radius (meters)</label><input data-f="r" type="number" inputmode="decimal" value="' + esc(s.r) + '"></div>' +
       '<div><label>Lat, lon</label><input data-f="ll" value="' + s.lat.toFixed(6) + ', ' + s.lon.toFixed(6) + '"></div></div>' +
-      '<p class="coords">' + (s.acc ? 'Marked on site at ±' + Math.round(s.acc) + ' m' : 'Placed on map') + esc(leg) + '</p>' +
+      (window.BX ? BX.selHtml('stop', i) : '') + '<p class="coords">' + (s.acc ? 'Marked on site at ±' + Math.round(s.acc) + ' m' : 'Placed on map') + esc(leg) + '</p>' +
       '<div class="row"><button class="small" data-a="up"' + (i ? '' : ' disabled') + '>Move up</button><button class="small" data-a="down"' + (i < hunt.stops.length - 1 ? '' : ' disabled') + '>Move down</button><button class="small danger" data-a="del">Delete</button></div></div>';
   }).join('');
 }
@@ -1788,7 +1792,7 @@ function renderQuests() {
     return '<div class="card" data-q="' + i + '"><div class="stopHead"><span class="num q">Q' + (i + 1) + '</span><select data-qf="type">' + opts + '</select></div>' +
       '<p class="hint" style="margin:8px 0 4px">Reward: ' + esc(rewardText(q)) + '</p>' +
       '<div class="row">' + (QPARAMS[q.type] || []).map(function (p) { return '<div><label>' + esc(p.label) + '</label><input type="number" inputmode="decimal" data-qp="' + p.k + '" value="' + esc(qp(q, p.k)) + '"></div>'; }).join('') + '</div>' +
-      '<p class="coords" style="margin:0">Item is ' + fmtDist(dist({ lat: q.glat, lon: q.glon }, { lat: q.ilat, lon: q.ilon })) + ' from where the quest pops up. Drag the markers on the map to move them.</p>' +
+      (window.BX ? BX.selHtml('quest', i) : '') + '<p class="coords" style="margin:0">Item is ' + fmtDist(dist({ lat: q.glat, lon: q.glon }, { lat: q.ilat, lon: q.ilon })) + ' from where the quest pops up. Drag the markers on the map to move them.</p>' +
       '<button class="small danger" data-qa="del" style="margin-top:8px">Delete</button></div>';
   }).join('');
 }
@@ -1865,7 +1869,7 @@ function teamOrder(k) {
 function orderLen(o) { var t = 0; for (var i = 1; i < o.length; i++) t += dist(hunt.stops[o[i - 1]], hunt.stops[o[i]]); return t; }
 function teamCount() { return Math.max(1, Math.min(4, +hunt.teams || 1)); }
 function renderTeams() {
-  $('teamCount').value = teamCount(); $('finale').checked = !!hunt.finale; $('liveTrail').checked = !!hunt.live;
+  $('teamCount').value = teamCount(); $('finale').checked = !!hunt.finale; $('liveTrail').checked = !!hunt.live; $('hotLeg').checked = !!hunt.hot;
   var html = '';
   for (var k = 0; k < teamCount(); k++) {
     var o = teamOrder(k);
@@ -1877,6 +1881,7 @@ function renderTeams() {
 }
 $('teamCount').addEventListener('change', function () { hunt.teams = +this.value; persistHunt(); renderTeams(); });
 $('finale').addEventListener('change', function () { hunt.finale = this.checked; persistHunt(); renderTeams(); });
+$('hotLeg').addEventListener('change', function () { hunt.hot = this.checked; persistHunt(); });
 $('liveTrail').addEventListener('change', function () { hunt.live = this.checked; persistHunt(); });
 $('teamEdit').addEventListener('change', function (e) { var k = e.target.getAttribute('data-team'); if (k != null) { hunt.teamNames[+k] = e.target.value || 'Team ' + (+k + 1); persistHunt(); } });
 
@@ -1892,6 +1897,7 @@ function huntCode(team) {
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
     a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), gk: grpKeyOf(hunt.g), lt: hunt.live ? 1 : 0, or: hunt.offR || 0, ba: (hunt.area || []).length >= 3 ? hunt.area.map(function (p) { return [r6(p[0]), r6(p[1])]; }) : 0 };
+  if (window.BX) BX.pack(c);   // which dragon boxes are where
   return packCode(c);
 }
 function qrSvg(text) {
@@ -1980,6 +1986,7 @@ function importCode(txt) {
       hazards: sArr(o.hz, 100).filter(function (a) { return Array.isArray(a) && HAZ.hasOwnProperty(a[0]) && okPt([a[1], a[2]]); }).map(function (a) { var h = newHazard(a[0], a[1], a[2]); h.r = a[3] || h.r; if (a[4]) h.secs = a[4]; if (a[5]) h.mult = a[5]; if (a[6]) h.times = a[6]; if (a[0] === 'cactus') { h.how = a[7] === 1 ? 'shake' : 'walk'; if (a[8]) h.len = a[8]; if (a[9]) h.shakes = a[9]; } if (a[0] === 'wight') { h.mode = ['spin', 'mirror', 'flip'][a[10]] || 'spin'; if (a[11]) h.turn = a[11]; } return h; }),
       teams: keep.teams || 2, finale: !!keep.finale, teamNames: keep.teamNames || DEF.teamNames.slice(),
       startMode: o.a ? 'time' : 'tap', startAt: sNum(o.a, 0, 9e15, 0), limit: sNum(o.lm, 0, 1440, 0), roster: Array.isArray(o.r) ? sArr(o.r, 40).map(function (x) { return sStr(x, 40); }).filter(Boolean) : (keep.roster || []), live: !!o.lt, offR: sNum(o.or, 0, 5000, 0), area: sArr(o.ba, 60).filter(okPt).map(function (a) { return [+a[0], +a[1]]; }) };
+    if (window.BX) BX.unpack(o, hunt);
     if (o.g) { hunt.g = o.g; grpJoin({ gid: o.g, k: typeof o.gk === 'string' ? o.gk : '', name: hunt.name || 'Dragon quest', kind: 'quest', lead: false, loc: (GROUPS[o.g] && GROUPS[o.g].loc) || SET.loc.quest }); }
     if (Array.isArray(o.o) && o.o.length) hunt.myTeam = { name: o.tn, color: o.tc, order: sArr(o.o, 200).map(function (x) { return sNum(x, 0, 199, 0); }).filter(function (x) { return x < hunt.stops.length; }) };
     var off = o.z ? o.z - Date.now() : 0; hunt.clockOffset = Math.abs(off) < 3000 ? 0 : off;
@@ -2355,7 +2362,7 @@ function renderHazards() {
         if (p.opts) return '<div><label>' + esc(p.label) + '</label><select data-hf="' + p.k + '">' + p.opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>';
         return '<div><label>' + esc(p.label) + (p.len ? ' (' + (ftUnits() ? 'feet' : 'meters') + ')' : '') + '</label><input type="number" inputmode="decimal" data-hf="' + p.k + '"' + (p.len ? ' data-len="1"' : '') + ' value="' + esc(p.len ? lenShow(+v) : v) + '"></div>';
       }).join('') + '</div>' +
-      '<p class="hint" style="margin:6px 0 0">Tip: drag the small dot on the edge of its circle on the map to resize it.</p>' +
+      (window.BX ? BX.selHtml('haz', i) : '') + '<p class="hint" style="margin:6px 0 0">Tip: drag the small dot on the edge of its circle on the map to resize it.</p>' +
       '<button class="small danger" data-ha="del" style="margin-top:8px">Delete</button></div>';
   }).join('');
 }
@@ -2537,7 +2544,7 @@ function triggerHazard(i) {
     if (h.type !== 'mist' || !st.seen) hazPopup(h.type, 'Your charms blaze with light! The ' + HAZ[h.type].name.replace(/^(Stung by a |Ensnared by a |Fell into a )/, '').toLowerCase() + ' cannot touch you, and you pass by unharmed.', 'Onward');
     st.seen = true; renderBadges(); save(K.game, game); return;
   }
-  beep([392, 330, 262]);
+  if (window.BX) BX.hazard(h); else beep([392, 330, 262]);
   if (h.type === 'bog') { var bm = 1 + ((+h.mult || 2) - 1) * f; game.bogUntil = now + (+h.secs || 60) * 1000; game.bogMult = bm; hazPopup('bog', HAZ.bog.text({ mult: Math.round(bm * 100) / 100, secs: h.secs }) + soft, 'Pull free'); }
   else if (h.type === 'web') {
     var held = game.held || [], steal = held.filter(function (x) { return f >= 1 || x.t !== 'ward'; }), nLose = f >= 1 ? steal.length : Math.ceil(steal.length * f), gone = [];
@@ -2854,10 +2861,10 @@ $('pmLayer').addEventListener('click', function () {
   for (var j = 0; j < STYLES.length; j++) if (STYLES[j].k === cur) i = j;
   pSetLayer(STYLES[(i + 1) % STYLES.length].k);
 });
-$('pmTarget').addEventListener('click', function () { var t = game && target(); if (t) pmap.setView([t.lat, t.lon], Math.max(pmap.getZoom(), 17)); });
+$('pmTarget').addEventListener('click', function () { var t = game && !(window.BX && BX.hotOn()) && target(); if (t) pmap.setView([t.lat, t.lon], Math.max(pmap.getZoom(), 17)); });
 function updatePlayMap() {
   if (!pmap) return;
-  var started = Date.now() >= game.start, t = started ? target() : null, lvl = effLevel();
+  var started = Date.now() >= game.start, t = started && !(window.BX && BX.hotOn()) ? target() : null, lvl = effLevel();   // hot or cold: the map doesn't give the dragon away
   if (t) {
     var cls = t.kind === 'quest' ? 'sign quest' : t.kind === 'base' ? 'sign base' : 'sign';
     var icon = L.divIcon({ className: '', html: '<div class="' + cls + '">' + (t.kind === 'quest' ? STAR : t.kind === 'base' ? FLAG : CLAW) + '</div>', iconSize: [40, 40], iconAnchor: [20, 20] });
@@ -2918,11 +2925,12 @@ function showPlay() {
   if (game.hz) restoreHazards();
   var s = target();
   $('pStep').textContent = game.recall ? "Time's up" : 'Sign ' + (game.idx + 1) + ' of ' + game.order.length;
-  $('pClue').textContent = game.recall ? 'Head back to where you started (the flag on your map).' : aq ? 'Follow the star on your map to ' + QUESTS[aq.type].item + '.' : ((s && s.clue) || 'Find the dragon sign on your map.');
+  $('pClue').textContent = game.recall ? 'Head back to where you started (the flag on your map).' : aq ? 'Follow the star on your map to ' + QUESTS[aq.type].item + '.' : ((s && s.clue) || (window.BX && BX.hotOn() ? 'The dragon is close, but no map can show it. Follow the heat!' : 'Find the dragon sign on your map.'));
   navDisplay();
 }
 function navDisplay() {
   var lvl = effLevel(), s = target();
+  if (window.BX && BX.hotDraw()) { $('pNav').classList.add('hidden'); return; }
   $('pNav').classList.toggle('hidden', lvl < 2);
   if (lvl < 2) { $('pSub').textContent = ''; return; }
   if (!fix || !s) { $('pBear').textContent = '---°'; $('pCard').textContent = 'waiting for GPS'; $('pDist').textContent = ''; $('pSub').textContent = ''; return; }
@@ -2955,7 +2963,8 @@ function step() {
   if (game.paused || (ovOpen && !ovSoft)) { game.inCount = 0; save(K.game, game); return; }
   var r = (parseFloat(s.r) || 12) * (s.kind === 'base' ? 1 : game.rmult);
   var d = dist(fix, s);
-  if (d <= r && fix.acc <= Math.max(r * 1.5, 15)) game.inCount++; else game.inCount = 0;
+  var here = d <= r && fix.acc <= Math.max(r * 1.5, 15);
+  if (window.BX ? BX.found(s, here) : here) game.inCount++; else game.inCount = 0;
   if (game.inCount >= 2) { game.inCount = 0; if (ovSoft) { chatOpen = null; dmOpenId = null; $('ov').classList.add('hidden'); } arrive(s); save(K.game, game); return; }
   // side quests pop up when you walk near their spot (only when not already on one)
   if (game.aq < 0 && !game.recall) {
@@ -2996,7 +3005,7 @@ function arrive(s) {
   var next = target();
   if (!next) { finish('Finished'); return; }
   var c = nextClue();
-  beep([660, 880, 1100]);
+  if (window.BX) BX.reward([660, 880, 1100]); else beep([660, 880, 1100]);
   game.readPause = true;   // the timer waits while they read; it starts again when they ask for the next clue
   overlay('<h2>Dragon sign!</h2><span class="clueTag">' + esc(c.k) + '</span><p>' + esc(c.t) + '</p><p class="hint" style="margin-top:14px">The timer is paused while you read.</p><button class="ember" data-ov="nextclue">Show the next clue</button>');
   ovClockShow();
@@ -3021,7 +3030,7 @@ function nextClue() {
 function offerQuest(i) {
   game.qs[i] = 'offered'; game.qIn[i] = 0; game.graceUntil = Date.now() + 5000; save(K.game, game);
   var Q = QUESTS[hunt.quests[i].type];
-  beep([523, 784]);
+  if (window.BX) BX.sideStart(); else beep([523, 784]);
   overlay('<div class="offer"><h2>Side quest!</h2><p><b>' + esc(Q.name) + '</b></p><p>' + esc(Q.giver) + '</p><div class="reward">Reward: ' + esc(rewardText(hunt.quests[i])) + '</div>' +
     '<p class="hint">You have 5 seconds before the timer starts again.</p><button class="primary" data-ov="qaccept" data-q="' + i + '">Accept the quest</button><button data-ov="qdecline" data-q="' + i + '">No thanks, keep tracking</button></div>');
   ovClockShow();
@@ -3031,7 +3040,7 @@ function completeQuest() {
   var text = applyReward(type, hunt.quests[i]);
   var lastH = (game.held || []).slice(-1)[0];
   logEv({ k: 'quest', q: type === 'spyglass' && lastH && lastH.t === 'ward' ? 'spyward' : type, mimic: (game.rw || []).slice(-1)[0] === 'Mimic bite' });
-  beep([784, 988, 1175, 1568]);
+  if (window.BX) BX.sideFound(hunt.quests[i]); else beep([784, 988, 1175, 1568]);
   overlay('<h2>Quest complete!</h2><p><b>' + esc(QUESTS[type].name) + '</b></p><p>' + esc(text) + '</p><button class="ember" data-ov="go">Back to the dragon</button>');
   save(K.game, game); showPlay();
 }
@@ -3158,7 +3167,7 @@ function finish(result) {
   if (!hk.rec) hBgStop();
   if (game.outB) { game.outB = 0; $('svRed').classList.add('hidden'); }
   setTimeout(function () { trFlush(true); }, 1500);   // the last of the trail, straight away
-  beep(won ? [523, 659, 784, 1047, 784, 1047] : [880, 660, 440]);
+  if (won && window.BX) BX.caught(function () { beep([523, 659, 784, 1047, 784, 1047]); }); else beep(won ? [523, 659, 784, 1047, 784, 1047] : [880, 660, 440]);
   logEv({ k: 'end', won: won, e: result });
   var code = routeCode(result, won); save(K.last, code); save(K.game, game);
   if (game.from === 'leader') importCode(code);
@@ -3538,7 +3547,7 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'nextclue' && game.active) {   // step 2: the next sign's clue, and the timer runs again
     game.readPause = false; game.lastT = Date.now(); save(K.game, game);
     var nx = target();
-    overlay('<h2>Next sign</h2><p>' + esc(nx && nx.clue || 'Find the next sign on your map.') + '</p><button class="ember" data-ov="go">Keep tracking</button>');
+    overlay('<h2>Next sign</h2><p>' + esc(nx && nx.clue || (window.BX && BX.hotOn() ? 'The dragon is close! No map can show it now. The faster the beeps, the warmer you are.' : 'Find the next sign on your map.')) + '</p><button class="ember" data-ov="go">Keep tracking</button>');
     ovClockShow(); return;
   }
   if (a === 'shakeok' && game.cactus) {
@@ -3546,7 +3555,7 @@ $('ov').addEventListener('click', function (e) {
   }
   if (a === 'note' && game.active) { showPlay(); firstClue(); }
 });
-setInterval(tick, 1000);
+setInterval(tick, 1000); if (window.BX) setInterval(BX.tick, 1000);
 
 /* ================= start-up ================= */
 function movedNote(mv) {
@@ -5740,6 +5749,7 @@ function meshConnect(after) {
   if (!window.MeshCore) { back('The radio part of the app didn’t load.'); return; }
   if (!NATIVE && !navigator.bluetooth) { back('This browser can’t use Bluetooth radios. Use the Android app, the Jackrabbit Windows app, or Chrome or Edge.' + (navigator.serial ? ' Or connect the radio by USB.' : '')); return; }
   overlay('<h2>Connecting…</h2><p>Pick your MeshCore radio from the list.</p>' + (DESK ? '<div id="bleList" class="row" style="flex-wrap:wrap;gap:6px"><p class="hint">Looking for radios\u2026</p></div>' : '') + '<div id="blePair"></div><button data-ov="meshcancel">Cancel</button>');
+  if (window.BX) BX.hold(65000);   // one Bluetooth search at a time
   meshWant = true; var myTry = meshConnect.n = (meshConnect.n || 0) + 1; meshConnect.back = back;
   setTimeout(function () { if (meshConnect.n === myTry && !MC && !$('ov').classList.contains('hidden') && /Connecting/.test($('ov').textContent)) { meshConnect.n++; if (DESK) DESK.chooseBle(''); back('The radio didn\u2019t connect within a minute. Make sure it\u2019s on and close by, that no other app (like MeshCore on a phone) is connected to it, and try again.'); } }, 60000);
   var lastR = load('jr.lastradio');
@@ -7241,6 +7251,7 @@ function showSettings(msg) {
         names.map(function (p) { return '<label class="setchk"><input type="checkbox" data-lairp="' + esc(p) + '"' + (lairHidden(p) ? '' : ' checked') + '><span>' + esc(p) + '\u2019s dragons</span></label>'; }).join('')
         : '<p class="hint">No dragons on this phone yet.</p>');
     })() +
+    (window.BX ? sec('box', '<svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Dragon boxes', BX.settings()) : '') +
     sec('lochist', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Location history',
       '<label>Keep my recorded hikes, quest logs and collected routes</label><select data-set="locKeep">' + LOCKEEP.map(function (o) { return '<option value="' + o[0] + '"' + ((+SET.locKeep || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<p class="hint">Older ones are deleted automatically. Other people\u2019s live positions and trails are always deleted after 2 days.</p>' +
@@ -7271,7 +7282,7 @@ function showSettings(msg) {
     (msg ? '<p class="hint" style="color:#b3261e">' + esc(msg) + '</p>' : '') +
     '</div><button data-ov="setdone">Done</button>');
 }
-document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('setsec') && e.target.open) { setOpen = e.target.getAttribute('data-sec'); if (setOpen === 'maps') mapStoreInfo(); if (setOpen === 'bridge') brStatus(); } }, true);
+document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('setsec') && e.target.open) { setOpen = e.target.getAttribute('data-sec'); if (setOpen === 'maps') mapStoreInfo(); if (setOpen === 'bridge') brStatus(); if (setOpen === 'box' && window.BX) BX.uiDraw(); } }, true);
 document.addEventListener('change', function (e) {
   var lp = e.target.getAttribute && e.target.getAttribute('data-lairp');
   if (lp != null) { var hd = (SET.lairHide || []).filter(function (x) { return x !== lp; }); if (!e.target.checked) hd.push(lp); SET.lairHide = hd; setSave(); return; }
@@ -7642,8 +7653,8 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 71, APP_DATE = 'Dec 21, 2026';   // keep the same as version.json and the number in sw.js
-var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
+var APP_VERSION = 73, APP_DATE = 'Dec 22, 2026';   // keep the same as version.json and the number in sw.js
+var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/boxes.js', './lib/boxsounds.mp3', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
    Other people's live positions and trails always go after 2 days. Your own recorded hikes and quest logs
