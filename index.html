@@ -241,8 +241,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .hlist .card{margin:6px 0;text-align:left}
 .hlist .row{margin-top:6px;flex-wrap:wrap}
 .ver{color:#a39d92;font-size:12px;text-align:center;margin:22px 0 4px;font-style:normal}
+.verline{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}.vernote{display:block;padding:0 10px 4px}
+.verico{background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important;min-height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}.verico .ico{width:26px;height:26px}
+.verico .vchk{display:none}.verico.ok .vchk{display:inline}.verico.busy .ico{animation:verspin 1s linear infinite}@keyframes verspin{to{transform:rotate(360deg)}}
 .ver.vernew{color:#8e2b1c}
-.verbtn{margin-top:6px;font-size:13px;padding:4px 10px;min-width:0;width:auto;color:#6b6257;border-color:#b8afa2}
+.verbtn{margin-left:8px;font-size:13px;padding:4px 10px;min-width:0;width:auto;color:#6b6257;border-color:#b8afa2}
 .vernew .verbtn{color:#fff;background:#8e2b1c;border-color:#8e2b1c}
 .scanbox{position:relative;width:100%;max-width:340px;aspect-ratio:1/1;overflow:hidden;border:2px solid #6e1610;border-radius:10px;background:#1b1510;margin:6px auto}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
@@ -368,15 +371,16 @@ body.skyhome #home .hero{padding-top:calc(env(safe-area-inset-top,0px) + 4vh)}
 body.skyhome #home .hero h1{color:var(--skytop);transition:color 1.5s}
 body.skyhome #home .hero p,body.skyhome #heroRose,body.skyhome #hmModes .modehead,body.skyhome #setBtn,body.skyhome #phLibBtn,body.skyhome .homehint{display:none}
 body.skyhome #home main{flex:1;display:flex;flex-direction:column;justify-content:flex-end;width:100%;box-sizing:border-box;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
-body.skyhome #hmModes{margin-bottom:2vh}
-body.skyhome .mode{display:block;width:min(82vw,340px);margin:10px auto;padding:8px 10px;text-align:center;border:3px solid #fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-body.skyhome .mode>span{display:none}body.skyhome .mode b{margin:0;font-size:clamp(16px,5vw,24px);white-space:nowrap}
+body.skyhome #hmModes{margin-bottom:6px}
+body.skyhome .mode{display:block;width:min(82vw,340px);min-height:44px;margin:8px auto;padding:3px 4px;text-align:center;border:3px solid #fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+body.skyhome .mode>span{display:none}body.skyhome .mode b{margin:0;font-size:clamp(15px,4.7vw,22px);white-space:nowrap}
 body.skyhome .mode.mq{background:#b48a4f}body.skyhome .mode.mh{background:#4c9a3f}body.skyhome .mode.ms{background:#1563a8}
 #homeBar{display:none}
 body.skyhome #installBtn{width:auto!important;margin:0 auto 4px!important;display:block;min-height:34px;font-size:14px;padding:4px 14px;background:transparent;color:var(--skybot);border-color:var(--skybot)}body.skyhome #installBtn.hidden{display:none}
-body.skyhome #homeBar{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--skybot);transition:color 1.5s}
-body.skyhome #homeBar .ver{margin:0;color:var(--skybot);opacity:.85;flex:1}
-body.skyhome #homeBar .ver .verbtn{color:var(--skybot);border-color:var(--skybot);background:transparent;margin-top:4px}
+body.skyhome #homeBar{display:block;color:var(--skybot);transition:color 1.5s}
+.hbrow{display:flex;justify-content:space-evenly;width:min(82vw,340px);margin:0 auto}
+body.skyhome #homeBar .ver{margin:0;color:var(--skybot);opacity:.85}
+body.skyhome #homeBar .ver .verbtn{color:var(--skybot);border-color:var(--skybot);background:transparent}
 .hbico{background:transparent;border:0;box-shadow:none;color:inherit;min-height:48px;min-width:48px;padding:8px}.hbico .ico{width:28px;height:28px}
 body.skyhome{--skytop:#333333;--skybot:#efe3c4}
 body.skyhome.sky-night{--skytop:#efe3c4;--skybot:#333333}
@@ -564,10 +568,12 @@ button .ico:only-child{vertical-align:-.22em}
     <button id="installBtn" class="hidden" style="width:100%;margin-top:14px">Install this app on this phone</button>
     <p class="hint homehint" style="margin-top:14px">Works with no cell service once installed. Check the GPS badge at the top right of the next screen before you play.</p>
     <div id="homeBar">
-      <button id="hbSet" class="hbico" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
+      <div class="hbrow">
+        <button id="hbSet" class="hbico" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
+        <button id="hbPh" class="hbico" aria-label="Photo library"><svg class="ico" aria-hidden="true"><use href="#i-photos"/></svg></button>
+        <button id="hbMsg" class="hbico" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button>
+      </div>
       <p class="ver"></p>
-      <button id="hbPh" class="hbico" aria-label="Photo library"><svg class="ico" aria-hidden="true"><use href="#i-photos"/></svg></button>
-      <button id="hbMsg" class="hbico" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button>
     </div>
   </main>
 </div>
@@ -7724,7 +7730,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 74, APP_DATE = 'Dec 25, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 75, APP_DATE = 'Dec 25, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/boxes.js', './lib/boxsounds.mp3', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
@@ -7789,31 +7795,42 @@ $('clearMaps').addEventListener('click', function () {
   (window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('ddd-tiles') === 0; }).map(function (k) { return caches.delete(k); })); }) : Promise.resolve())
     .then(function () { btn.textContent = 'Cleared'; try { localStorage.removeItem('ddd.tiles2'); } catch (e) {} setTimeout(function () { btn.textContent = 'Clear saved maps'; storageInfo(); }, 1200); });
 });
-function showVersion(note, newer) {
-  var t = 'Version ' + APP_VERSION + ' · ' + APP_DATE + (NATIVE ? ' · Android app' : '') + (newer ? ' · version ' + newer + ' is ready' : note ? ' · ' + note : '');
+/* One line: the version, then the update icon. st: 'busy' spins the icon, 'ok' puts a checkmark in it, 'fail' is a check that didn't work.
+   'ok' and 'fail' go back to the normal line after a few minutes. Short notes take the date's place; long ones go underneath. */
+var verTimer = 0, VER_BACK = 3 * 60000;
+function showVersion(note, newer, st) {
+  clearTimeout(verTimer);
+  var brief = newer ? 'version ' + newer + ' is ready' : note && note.length <= 34 ? note : '';
+  var t = 'Version ' + APP_VERSION + ' · ' + (brief || APP_DATE + (NATIVE ? ' · Android app' : ''));
+  var lab = st === 'ok' ? 'Up to date. Check for updates again' : st === 'busy' ? 'Checking for updates' : 'Check for updates';
+  var btn = newer ? '<button class="small verbtn" data-upd="go">Update now</button>'
+    : '<button class="verico' + (st === 'ok' || st === 'busy' ? ' ' + st : '') + '" data-upd="check" aria-label="' + lab + '" title="' + lab + '"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5a9.2 9.2 0 0 1 16.2-4.4L21 8M21 3v5h-5M21 13.5a9.2 9.2 0 0 1-16.2 4.4L3 16M3 21v-5h5"/><path class="vchk" d="M8.3 12.3l2.6 2.6 4.8-5.3"/></svg></button>';
   [].forEach.call(document.querySelectorAll('.ver'), function (el) {
-    el.innerHTML = esc(t) + '<br><button class="small verbtn" data-upd="' + (newer ? 'go' : 'check') + '">' + (newer ? 'Update now' : 'Check for updates') + '</button>';
+    el.innerHTML = '<span class="verline"><span>' + esc(t) + '</span>' + btn + '</span>' + (note && !brief ? '<span class="vernote">' + esc(note) + '</span>' : '');
     el.classList.toggle('vernew', !!(newer || /downloaded/.test(note || '')));
   });
+  if (st === 'ok' || st === 'fail') verTimer = setTimeout(function () { showVersion(); }, VER_BACK);
 }
 /* ask GitHub which version is newest (never from a saved copy) */
 function checkUpdate(byHand) {
-  if (byHand) showVersion('checking…');
+  if (byHand) showVersion('checking…', 0, 'busy');
   return fetch((NATIVE && SITE ? SITE : '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
-    if (!v || !v.version) { if (byHand) showVersion('couldn’t check right now'); return; }
+    if (!v || !v.version) { if (byHand) showVersion('couldn’t check right now', 0, 'fail'); return; }
     if (+v.version > APP_VERSION) {
       if (NATIVE && NUpd && !(+v.native > APP_NATIVE)) { liveUpdate(+v.version, byHand); return; }   // just new app files: the app updates itself
       showVersion('', v.version); if (byHand) startUpdate(v.version);
     }
-    else if (byHand) showVersion('up to date ✓');
-  }).catch(function () { if (byHand) showVersion('no internet, so it can’t check'); });
+    else if (byHand) showVersion('', 0, 'ok');
+  }).catch(function () { if (byHand) showVersion('no internet, so it can’t check', 0, 'fail'); });
 }
 /* The Android app updates its own files (like the website does) unless the app itself changed */
-var liveBusy = false;
+var liveBusy = false, liveHand = false, liveReady = '';   // liveHand: someone tapped the update icon; liveReady: downloaded, waiting for the next start
 function liveUpdate(ver, byHand) {
-  if (liveBusy) return; liveBusy = true;
+  if (byHand) liveHand = true;
+  if (liveBusy) { if (byHand) { if (liveReady) showVersion(liveReady); else showVersion('downloading version ' + ver + '\u2026', 0, 'busy'); } return; }
+  liveBusy = true;
   var url = APK.replace('latest/download/dragons.apk', 'download/app-v' + ver + '/web.zip');
-  if (byHand) showVersion('downloading version ' + ver + '\u2026');
+  if (byHand) showVersion('downloading version ' + ver + '\u2026', 0, 'busy');
   // the updater only takes a file whose fingerprint (SHA-256) it knows: GitHub writes it to update.json after each build
   var raw = APK.replace('https://github.com/', 'https://raw.githubusercontent.com/').replace(/releases\/latest\/download\/dragons\.apk$/, 'main/update.json');
   // backup: the build also puts the fingerprint next to the update file itself (web.sha256), in case update.json didn't get saved
@@ -7829,11 +7846,11 @@ function liveUpdate(ver, byHand) {
     return NUpd.download({ url: url, version: String(ver), checksum: String(u.sha256).toLowerCase() });
   }).then(function (b) {
     var busy = (game && game.active) || (hk && hk.rec) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done) || (typeof MC !== 'undefined' && !!MC);   // a connected radio counts: don't cut it off mid-use
-    if (busy && !byHand) { showVersion('version ' + ver + ' is ready: it starts next time you open the app'); return NUpd.next({ id: b.id }); }
-    showVersion('updating\u2026'); return NUpd.set({ id: b.id });
+    if (busy && !liveHand) { liveReady = 'version ' + ver + ' is ready: it starts next time you open the app'; showVersion(liveReady); return NUpd.next({ id: b.id }); }
+    showVersion('updating\u2026', 0, 'busy'); return NUpd.set({ id: b.id });
   }).catch(function (e) {
-    liveBusy = false;
-    if (byHand) showVersion(e && e.notReady ? 'version ' + ver + ' isn\u2019t ready to download yet (it takes about 10 minutes after an update). Try again soon.'
+    var hand = liveHand; liveBusy = liveHand = false; liveReady = '';
+    if (hand) showVersion(e && e.notReady ? 'version ' + ver + ' isn\u2019t ready to download yet (it takes about 10 minutes after an update). Try again soon.'
       : 'version ' + ver + ' didn\u2019t install (' + String(e && (e.message || e) || 'unknown').slice(0, 80) + '). Try again, or install the newest app file from the download link.');
   });
 }
@@ -7875,7 +7892,7 @@ function startUpdate(ver) {
     overlay('<h2>Update now?</h2><p>A quest is underway on this phone. After the update it picks up right where it left off.</p><button class="primary" data-ov="updnow">Update now</button><button data-ov="close">Later</button>');
     return;
   }
-  showVersion('updating… the app will restart');
+  showVersion('updating… the app will restart', 0, 'busy');
   // 1. download fresh copies of the app's files, 2. throw away the old saved app (never the dragons, quests or saved maps), 3. restart
   Promise.all(APP_FILES.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }))
     .then(function () { return window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('ddd-app') === 0; }).map(function (k) { return caches.delete(k); })); }) : null; })
@@ -7884,7 +7901,7 @@ function startUpdate(ver) {
     .then(function () { location.reload(); });
 }
 document.addEventListener('click', function (e) {
-  var u = e.target.getAttribute && e.target.getAttribute('data-upd'); if (!u) return;
+  var ub = e.target.closest && e.target.closest('[data-upd]'); if (!ub) return; var u = ub.getAttribute('data-upd');
   if (u === 'check') checkUpdate(true); else startUpdate();
 });
 showVersion();
