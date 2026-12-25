@@ -316,6 +316,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
 @keyframes svflash{0%,100%{background:rgba(200,0,0,.15)}50%{background:rgba(200,0,0,.55)}}
 .svredtxt{background:#fff;color:#b3261e;border:4px solid #b3261e;border-radius:12px;padding:14px 20px;text-align:center;font-size:19px;max-width:80%;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 .pgi.sel{outline:4px solid #1d6fe0;outline-offset:-4px}.pgi .pgck{position:absolute;top:4px;right:4px;background:#1d6fe0;color:#fff;border-radius:50%;width:22px;height:22px;font:bold 14px/22px sans-serif}.pgi{position:relative}
+.pgw{position:relative}.pgw .pgi{width:100%;min-width:0;margin:0;display:block}
+.overlay .pgpin{position:absolute;right:3px;bottom:3px;width:38px;height:38px;min-width:0;min-height:0;margin:0;padding:0;border:2px solid #fff;border-radius:50%;background:#b3261e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.plkinds{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;max-width:560px;margin:2px 0 4px}.overlay .plkinds button{min-width:0;margin:0;flex:0 1 auto}body.m-scav .overlay .plkinds .primary{background:#fff!important;color:#003f6e!important}
+.overlay button .ico{pointer-events:none}
+.phmk .phn{position:absolute;top:-8px;right:-8px;min-width:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;background:#b3261e;color:#fff;font:bold 12px/20px sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .chatbtn{position:relative;font-size:18px;padding:4px 10px}.js-chat{position:relative}
 .dmlist{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;text-align:left}
 .dmrow{display:block;width:100%;text-align:left;padding:10px 14px}.dmrow *{pointer-events:none}
@@ -361,7 +366,7 @@ body.skyhome #home{position:relative;z-index:1;min-height:100vh;min-height:100dv
 body.skyhome #home .hero,body.skyhome #home main{position:relative;z-index:1}
 body.skyhome #home .hero{padding-top:calc(env(safe-area-inset-top,0px) + 4vh)}
 body.skyhome #home .hero h1{color:var(--skytop);transition:color 1.5s}
-body.skyhome #home .hero p,body.skyhome #heroRose,body.skyhome #hmModes .modehead,body.skyhome #setBtn,body.skyhome .homehint{display:none}
+body.skyhome #home .hero p,body.skyhome #heroRose,body.skyhome #hmModes .modehead,body.skyhome #setBtn,body.skyhome #phLibBtn,body.skyhome .homehint{display:none}
 body.skyhome #home main{flex:1;display:flex;flex-direction:column;justify-content:flex-end;width:100%;box-sizing:border-box;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
 body.skyhome #hmModes{margin-bottom:2vh}
 body.skyhome .mode{display:block;width:min(82vw,340px);margin:10px auto;padding:8px 10px;text-align:center;border:3px solid #fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -458,12 +463,12 @@ button,.card,.setsec,input,select,textarea,.qr,.mapmsg,.replaybar,.msgtxt{border
 body.mm-quest:not(.bs-dark){--bgimg:url(art/backgrounds/B_DDD.png);--tex:none;--paper:#efe3c4;background-position:center bottom,0 0;min-height:100dvh}
 body.mm-scav:not(.bs-dark){--bgimg:url(art/backgrounds/B_H.png);--tex:none;--paper:#0064ab}
 body.mm-hike:not(.bs-dark){--bgimg:url(art/backgrounds/B_N.png);--tex:none;--paper:#49993f}
-body.mm-quest:not(.bs-dark) #hmQuest .role,body.mm-quest:not(.bs-dark) #home .hmback,body.mm-quest:not(.bs-dark) #setBtn,body.mm-quest:not(.bs-dark) #installBtn{background:transparent;border:2px solid #4a4234;border-radius:12px;color:#3b3428;box-shadow:none}
+body.mm-quest:not(.bs-dark) #hmQuest .role,body.mm-quest:not(.bs-dark) #home .hmback,body.mm-quest:not(.bs-dark) #setBtn,body.mm-quest:not(.bs-dark) #phLibBtn,body.mm-quest:not(.bs-dark) #installBtn{background:transparent;border:2px solid #4a4234;border-radius:12px;color:#3b3428;box-shadow:none}
 body.mm-quest:not(.bs-dark) #hmQuest .role b{color:#3b3428}body.mm-quest:not(.bs-dark) #hmQuest .role span{color:#4a4234}
 body.mm-quest:not(.bs-dark) #hmQuest .role.pressed,body.mm-quest:not(.bs-dark) #hmQuest .role:active{background:#4a4234;border-color:#4a4234}
 body.mm-quest:not(.bs-dark) #hmQuest .role.pressed b,body.mm-quest:not(.bs-dark) #hmQuest .role.pressed span,body.mm-quest:not(.bs-dark) #hmQuest .role:active b,body.mm-quest:not(.bs-dark) #hmQuest .role:active span{color:#f6efdc}
 body.mm-quest:not(.bs-dark) .modehead.mh-quest,body.mm-quest:not(.bs-dark) .homehint{color:#4a4234}
-body.mm-scav:not(.bs-dark) #hmScav .role,body.mm-scav:not(.bs-dark) #home .hmback,body.mm-scav:not(.bs-dark) #setBtn,body.mm-scav:not(.bs-dark) #installBtn{background:#003f6e!important;border:2px solid #fff!important;border-radius:10px;color:#fff;box-shadow:none}
+body.mm-scav:not(.bs-dark) #hmScav .role,body.mm-scav:not(.bs-dark) #home .hmback,body.mm-scav:not(.bs-dark) #setBtn,body.mm-scav:not(.bs-dark) #phLibBtn,body.mm-scav:not(.bs-dark) #installBtn{background:#003f6e!important;border:2px solid #fff!important;border-radius:10px;color:#fff;box-shadow:none}
 body.mm-scav:not(.bs-dark) #hmScav .role b{color:#fff}body.mm-scav:not(.bs-dark) #hmScav .role span{color:#d3e6f6}
 body.mm-scav:not(.bs-dark) #hmScav .role.pressed,body.mm-scav:not(.bs-dark) #hmScav .role:active{background:#fff!important}
 body.mm-scav:not(.bs-dark) #hmScav .role.pressed b,body.mm-scav:not(.bs-dark) #hmScav .role.pressed span,body.mm-scav:not(.bs-dark) #hmScav .role:active b,body.mm-scav:not(.bs-dark) #hmScav .role:active span{color:#003f6e}
@@ -498,7 +503,7 @@ button .ico:only-child{vertical-align:-.22em}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z" fill="currentColor"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6M8 20h8"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol><symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></symbol><symbol id="i-boot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h5v8l5.5 2.3A3 3 0 0 1 20.5 16v2.5h-16V13l2-2z"/><path d="M4.5 18.5v2h16v-2"/></symbol><symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M22 10.5v3"/><path d="M6 10v4" stroke-width="3"/></symbol><symbol id="i-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19v-3M10 19v-7M15 19V8M20 19V4"/></symbol><symbol id="i-snail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h13.5a4.5 4.5 0 0 0 4.5-4.5V10"/><circle cx="11" cy="12" r="5"/><path d="M11 12.5a1.8 1.8 0 1 1 1.8-1.8M18.5 13V8.5"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/></symbol><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 19-7-4.2L5 21z" fill="currentColor"/></symbol><symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10.5 4.5 6 4.5 6.6 7c.4 1.5 5.4 1.5 5.4 1.5zM12 8.5c1.5-4 6-4 5.4-1.5-.4 1.5-5.4 1.5-5.4 1.5z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-photos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 18l5.5-5.5 3.5 3.5 3-3 4.5 4.5"/></symbol><symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z" fill="currentColor"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 17h6M8 20h8"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol><symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></symbol><symbol id="i-boot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h5v8l5.5 2.3A3 3 0 0 1 20.5 16v2.5h-16V13l2-2z"/><path d="M4.5 18.5v2h16v-2"/></symbol><symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M22 10.5v3"/><path d="M6 10v4" stroke-width="3"/></symbol><symbol id="i-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19v-3M10 19v-7M15 19V8M20 19V4"/></symbol><symbol id="i-snail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h13.5a4.5 4.5 0 0 0 4.5-4.5V10"/><circle cx="11" cy="12" r="5"/><path d="M11 12.5a1.8 1.8 0 1 1 1.8-1.8M18.5 13V8.5"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/></symbol><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 19-7-4.2L5 21z" fill="currentColor"/></symbol><symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10.5 4.5 6 4.5 6.6 7c.4 1.5 5.4 1.5 5.4 1.5zM12 8.5c1.5-4 6-4 5.4-1.5-.4 1.5-5.4 1.5-5.4 1.5z"/></symbol></svg>
 <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <!-- Parchment: gamma darkens the thin contour lines and labels (white stays white), then the white is tinted to paper -->
@@ -554,12 +559,14 @@ button .ico:only-child{vertical-align:-.22em}
         <button class="role" data-role="scavplay"><b>Hunter</b><span>Join a hunt, photograph everything on the list, and stay inside the boundary.</span></button>
       </div>
     </div>
+    <button id="phLibBtn" style="width:100%;margin-top:14px"><svg class="ico" aria-hidden="true"><use href="#i-photos"/></svg> Photo library</button>
     <button id="setBtn" style="width:100%;margin-top:14px"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Settings</button>
     <button id="installBtn" class="hidden" style="width:100%;margin-top:14px">Install this app on this phone</button>
     <p class="hint homehint" style="margin-top:14px">Works with no cell service once installed. Check the GPS badge at the top right of the next screen before you play.</p>
     <div id="homeBar">
       <button id="hbSet" class="hbico" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
       <p class="ver"></p>
+      <button id="hbPh" class="hbico" aria-label="Photo library"><svg class="ico" aria-hidden="true"><use href="#i-photos"/></svg></button>
       <button id="hbMsg" class="hbico" aria-label="Messages"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></button>
     </div>
   </main>
@@ -773,7 +780,7 @@ button .ico:only-child{vertical-align:-.22em}
     <button class="role" data-hk="start"><b>Start a Hike</b><span>GPS on and your track recording, with trail navigation and flags.</span></button>
     <button class="role" data-hk="join"><b>Join a Hike</b><span>Scan another hiker's invite code to share messages, locations, trails and the map.</span></button>
     <button class="role" data-hk="log"><b>Hike Log</b><span>Your recorded hikes: distance, time and elevation. Look back at them, or delete them.</span></button>
-    <button class="role" data-hk="photos"><b>Photo Log</b><span>Photos from your hikes, by day and on a map. Save them to the phone or delete them.</span></button>
+    <button class="role" data-hk="photos"><b>Photo library</b><span>Your photos by day. See where each was taken, or all of them on one map. Save or delete them.</span></button>
   </div>
 </main></div>
 
@@ -1467,7 +1474,7 @@ function persistHunt() { save(K.hunt, hunt); bookSync(); }
 
 function openLeader() {
   show('leader');
-  if (!map) initMap();
+  if (!map) initMap(); else drawRoutes();   // another quest may have been loaded since: only its own routes and photos
   selTab('mapPanel');
   setTimeout(function () { map.invalidateSize(); if (huntPoints().length || routes.length) fit(); else if (fix) map.setView([fix.lat, fix.lon], 16); }, 60);
   renderStops(); renderQuests(); renderRoutes();
@@ -2817,7 +2824,7 @@ function startGame(player) {
   var now = Date.now(), mine = role === 'player' && hunt.myTeam;
   var order = mine ? hunt.myTeam.order.filter(function (i) { return i < hunt.stops.length; }) : teamOrder(0);
   var start = timedStart() ? localFromLeader(+hunt.startAt) : now;
-  game = { active: true, player: player, team: mine ? hunt.myTeam.name : '', color: mine ? hunt.myTeam.color : '', from: role, level: myLevel,
+  game = { active: true, born: now, player: player, team: mine ? hunt.myTeam.name : '', color: mine ? hunt.myTeam.color : '', from: role, level: myLevel,
     order: order, idx: 0, start: start, began: start <= now, gt: 0, lastT: now, legStartGt: 0, legWalk: 0, last: null, inCount: 0, legs: [], track: [],
     legFrom: null, base: fix && fix.acc <= 25 ? { lat: fix.lat, lon: fix.lon } : null, paused: 0, recall: false, limit: +hunt.limit || 0,
     dg: huntDragon().code, dn: hunt.dragonName || '', clueIdx: 0, journal: [], qs: hunt.quests.map(function () { return 'new'; }), qIn: hunt.quests.map(function () { return 0; }), aq: -1,
@@ -3386,9 +3393,9 @@ $('ov').addEventListener('click', function (e) {
   }
   var a = e.target.getAttribute('data-ov'); if (!a) return;
   if (a.indexOf('dm') === 0) return;   // Messages has its own handler
-  if (a === 'plmap') { var pl = PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike' && p.lat != null; }); peekMap('Photo Log map', plural(pl.length, 'photo') + ' with a location', function (m) { photoMarkers(m, pl); return pl.map(function (p) { return [p.lat, p.lon]; }); }, '<button class="small" data-ov="plback">Back to the Photo Log</button>'); return; }
+  if (a === 'plmap') { photoMapAll(); return; }
   if (a === 'plback') { photoLog(); return; }
-  if (a === 'plpick') { photoGallery(PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike'; }).sort(function (x, y) { return y.t - x.t; }), 'Photo Log'); pgSel = {}; pgRender(); return; }
+  if (a === 'plpick') { photoGallery(plList(), PLKINDS[plKind]); pgSel = {}; pgRender(); return; }
   if (a === 'hjpaste') { var hv = ($('hjCode').value || '').trim(); if (hv) useScanned(hv.indexOf('#') >= 0 ? hv : '#hike=' + hv); return; }
   if (a === 'hlren') { var ht = hk.tracks.filter(function (x) { return x.id === e.target.getAttribute('data-id'); })[0]; if (ht) { ht.name = ($('hlName').value || '').trim() || ht.name; hSave(); } hikeLog(); return; }
   if (a === 'svtoorg') { $('ov').classList.add('hidden'); role = 'scavorg'; save(K.role, role); openScavOrg(); svTabSel('svResults'); return; }
@@ -3451,11 +3458,15 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'phagain') { $('ov').classList.add('hidden'); takePhoto(camCtx); return; }
   if (a === 'camfile') { $('ov').classList.add('hidden'); $('camIn').value = ''; $('camIn').click(); return; }
   if (a === 'phnote') { var nid = e.target.getAttribute('data-id'), nt = ($('phNote') && $('phNote').value || '').trim(); $('ov').classList.add('hidden'); if (nt) pGet(nid).then(function (r) { if (r) { r.note = nt; return pPut(r); } }).then(photosChanged); return; }
-  if (a === 'pvprev' || a === 'pvnext') { photoView(pvList, (pvIdx + (a === 'pvnext' ? 1 : pvList.length - 1)) % pvList.length); return; }
-  if (a === 'pvopen') { var pi = +e.target.getAttribute('data-i'); if (pgSel) { var pid = pvList[pi].id; if (pgSel[pid]) delete pgSel[pid]; else pgSel[pid] = 1; pgRender(); return; } photoView(pvList, pi); return; }
-  if (a === 'pvclose') { if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = null; } $('ov').classList.add('hidden'); return; }
-  if (a === 'pvdel') { if (e.target.textContent !== 'Tap again to delete') { e.target.textContent = 'Tap again to delete'; return; } $('ov').classList.add('hidden'); pDel(e.target.getAttribute('data-id')).then(photosChanged); return; }
-  if (a === 'phgal') { var k = e.target.getAttribute('data-k'), aid = e.target.getAttribute('data-aid'); photoGallery(PHOTOS.filter(function (p) { return p.ctx && (aid ? p.ctx.aid === aid : p.ctx.kind === k); }), aid ? 'Photos from this quest' : 'Navigate photos'); return; }
+  if (a === 'pvprev' || a === 'pvnext') { photoView(pvList, (pvIdx + (a === 'pvnext' ? 1 : pvList.length - 1)) % pvList.length, pvBack); return; }
+  if (a === 'pvmap' || a === 'pvopen') plTop = e.target.getAttribute('data-from') ? plTop : $('ov').scrollTop;
+  if (a === 'pvmap') { photoWhere(e.target.getAttribute('data-id'), e.target.getAttribute('data-from') === 'view'); return; }
+  if (a === 'pvmapback') { if (pvMapBack) pvMapBack(); return; }
+  if (a === 'plkind') { photoLog(e.target.getAttribute('data-k')); return; }
+  if (a === 'pvopen') { var pi = +e.target.getAttribute('data-i'); if (pgSel) { var pid = pvList[pi].id; if (pgSel[pid]) delete pgSel[pid]; else pgSel[pid] = 1; pgRender(); return; } photoView(pvList, pi, pvHome); return; }
+  if (a === 'pvclose') { if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = null; } if (pvBack) pvBack(); else $('ov').classList.add('hidden'); return; }
+  if (a === 'pvdel') { if (e.target.textContent !== 'Tap again to delete') { e.target.textContent = 'Tap again to delete'; return; } $('ov').classList.add('hidden'); var ddid = e.target.getAttribute('data-id'), dbk = pvBack; pDel(ddid).then(function () { pvList = pvList.filter(function (p) { return p.id !== ddid; }); photosChanged(); if (dbk) dbk(); }); return; }
+  if (a === 'phgal') { var k = e.target.getAttribute('data-k'), aid = e.target.getAttribute('data-aid'); if (k === 'hike' && !aid) { photoLog('hike'); return; } photoGallery(PHOTOS.filter(function (p) { return p.ctx && (aid ? p.ctx.aid === aid : p.ctx.kind === k); }), aid ? 'Photos from this quest' : 'Navigate photos'); return; }
   if (a === 'phsend') { sendPhotos(e.target.getAttribute('data-k')); return; }
   if (a === 'rtcscan') { scanQR(); return; }
   if (a === 'dsgo') { $('ov').classList.add('hidden'); var dg = dsPending; dsPending = null; dsNo = null; if (dg) dg(); return; }
@@ -3631,10 +3642,12 @@ function openHike() {   // the Navigate menu (straight to the map if a hike is b
   hikeHome();
 }
 function hikeHome() {
+  if (!hk.rec) { hk.phFrom = Date.now(); hSave(); }   // back at the menu: the next time out starts with no photos on the map
   show('hikehome'); gpsUpdate();
   $('hhResume').innerHTML = hk.rec ? '<div class="card"><b>Hike in progress</b><br><span class="hint">' + fmtDist(pathLen(hk.rec.pts)) + ' recorded</span><div class="row"><button class="primary" data-hk="resume">Back to the map</button></div></div>' : '';
 }
 function hikeMap(mode) {
+  if (!hk.rec && !hk.phFrom) { hk.phFrom = Date.now(); hSave(); }
   if (mode === 'plan' && !hk.rec) gpsOff = true;
   if (mode === 'start' || mode === 'resume') gpsOff = false;
   setTimeout(function () { if (typeof photosChanged === 'function') photosChanged(); }, 400);
@@ -4499,7 +4512,7 @@ function camSave(f, ctx, here, inGallery) {
       }
       if (game && game.active && ctx.kind === 'quest') logEv({ k: 'photo' });
       photosChanged();
-      overlay('<h2>Photo saved!</h2><img class="pvthumb" src="' + rec.thumb + '" alt=""><p class="hint">' + (inGallery ? 'Also in the phone\u2019s Gallery. ' : '') + (here ? 'Pinned on the map where you took it.' : 'No GPS position yet, so it isn\u2019t on the map.') + (ctx.kind === 'hike' ? ' Find all your hiking photos in the Photo Log (Photos button, or the Navigate menu).' : '') + '</p>' +
+      overlay('<h2>Photo saved!</h2><img class="pvthumb" src="' + rec.thumb + '" alt=""><p class="hint">' + (inGallery ? 'Also in the phone\u2019s Gallery. ' : '') + (here ? 'Pinned on the map where you took it.' : 'No GPS position yet, so it isn\u2019t on the map.') + (ctx.kind === 'hike' ? ' It stays on this map until you go back to the Navigate menu.' : '') + ' You can always find it in the photo library.' + '</p>' +
         '<label for="phNote">Add a note (optional)</label><input id="phNote" placeholder="What did you see?" style="max-width:420px">' +
         '<button class="primary" data-ov="phnote" data-id="' + rec.id + '">Save</button><button data-ov="phagain">Take another</button>');
     });
@@ -4508,12 +4521,21 @@ function camSave(f, ctx, here, inGallery) {
 
 /* ---- looking at photos ---- */
 var pvList = [], pvIdx = 0, pvUrl = null;
-function photoView(list, idx) {
-  pvList = list; pvIdx = idx || 0;
+var pvBack = null, pvHome = null;   // where Close goes from a photo (nowhere = back to the screen), and the list the photos were opened from
+function photoWhat(p) {   // what a photo was taken for
+  var c = p.ctx || {}, t;
+  if (c.kind === 'quest') return 'Quest' + (c.qn ? ': ' + c.qn : '');
+  if (c.kind === 'scav') return 'Hunt' + (c.iname ? ': ' + c.iname : '');
+  t = hk.tracks.filter(function (x) { return p.t >= x.start && p.t <= x.end; })[0];
+  return t ? 'Hike: ' + t.name : 'Hike';
+}
+function photoView(list, idx, back) {
+  pvList = list; pvIdx = idx || 0; pvBack = back || null;
   var p = pvList[pvIdx]; if (!p) return;
   overlay('<div class="pview"><img id="pvImg" src="' + p.thumb + '" alt="' + esc(p.note || 'Photo') + '"></div>' +
     '<p class="pvcap">' + (p.note ? '<b>' + esc(p.note) + '</b><br>' : '') + '<span class="hint">' + esc(p.who || '') + ' · ' + esc(new Date(p.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) +
-    (p.lat != null && fix ? ' · ' + fmtDist(dist(fix, p)) + ' from you' : '') + (pvList.length > 1 ? ' · ' + (pvIdx + 1) + ' of ' + pvList.length : '') + '</span></p>' +
+    (p.lat != null && fix ? ' · ' + fmtDist(dist(fix, p)) + ' from you' : '') + (pvList.length > 1 ? ' · ' + (pvIdx + 1) + ' of ' + pvList.length : '') + '<br>' + esc(photoWhat(p)) + '</span></p>' +
+    (p.lat != null ? '<button class="primary" data-ov="pvmap" data-id="' + esc(p.id) + '" data-from="view"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> See where it was taken</button>' : '<p class="hint" style="margin:0">No location was saved with this photo.</p>') +
     '<div class="row" style="max-width:440px;width:100%">' + (pvList.length > 1 ? '<button data-ov="pvprev">&#8592; Back</button><button data-ov="pvnext">Next &#8594;</button>' : '') + '</div>' +
     '<button data-ov="pvclose">Close</button><button class="small" data-ov="pvsave" data-id="' + p.id + '">Save to this phone</button><button class="small danger" data-ov="pvdel" data-id="' + p.id + '">Delete this photo</button>');
   pGet(p.id).then(function (full) {
@@ -4522,7 +4544,7 @@ function photoView(list, idx) {
   });
 }
 var pgSel = null, pgTitle = '';
-function photoGallery(list, title) { pvList = list; pgTitle = title; pgSel = null; pgRender(); }
+function photoGallery(list, title) { pvList = list; pgTitle = title; pgSel = null; pvHome = pgRender; pgRender(); }
 function pgRender() {
   var list = pvList, n = pgSel ? Object.keys(pgSel).length : 0;
   if (!list.length) { overlay('<h2>' + esc(pgTitle) + '</h2><p>No photos.</p><button data-ov="close">Close</button>'); return; }
@@ -4557,24 +4579,26 @@ function savePhotos(recs) {
   });
   setTimeout(function () { overlay('<h2>Saved!</h2><p>' + plural(recs.length, 'photo') + ' saved to this phone’s <b>Downloads</b>. They stay there even if the app is removed. If the browser asks, allow it to download several files.</p><button data-ov="close">OK</button>'); }, recs.length * 350 + 200);
 }
-function photoIcon(p) { return L.divIcon({ className: 'phmk', html: '<img src="' + p.thumb + '" alt="">', iconSize: [34, 34], iconAnchor: [17, 17] }); }
+function photoIcon(p, n) { return L.divIcon({ className: 'phmk', html: '<img src="' + p.thumb + '" alt="">' + (n > 1 ? '<span class="phn">' + n + '</span>' : ''), iconSize: [34, 34], iconAnchor: [17, 17] }); }
 function photoMarkers(layer, list) {
   list.forEach(function (p, i) { if (p.lat == null) return; L.marker([p.lat, p.lon], { icon: photoIcon(p), zIndexOffset: 500 }).addTo(layer).on('click', function () { photoView(list, i); }); });
 }
 var pPhL = null, hPhL = null, lPhL = null;
+/* a time out in Navigate begins when you leave its menu for the map, or when the recording began if that was earlier */
+function hikeSince() { return Math.min(hk.rec ? hk.rec.start : Infinity, hk.phFrom || Infinity); }
 function photosChanged() {
   // the quest map: this quest's photos
   if (pmap && game && game.active) {
     if (!pPhL) pPhL = L.layerGroup().addTo(pmap); pPhL.clearLayers();
     var aid = game.start + '-' + game.player;
-    photoMarkers(pPhL, PHOTOS.filter(function (p) { return p.own && p.ctx && p.ctx.aid === aid; }));
+    photoMarkers(pPhL, PHOTOS.filter(function (p) { return p.own && p.ctx && p.ctx.aid === aid && p.t >= (game.born || 0); }));
   }
-  // Hiking: hiking photos
-  if (hmap) { if (!hPhL) hPhL = L.layerGroup().addTo(hmap); hPhL.clearLayers(); photoMarkers(hPhL, PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike'; })); }
-  // the Quest Leader's map: photos that came with routes shown on the map
+  // Hiking: only the photos from this time out (the rest are in the photo library)
+  if (hmap) { if (!hPhL) hPhL = L.layerGroup().addTo(hmap); hPhL.clearLayers(); photoMarkers(hPhL, PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike' && p.t >= hikeSince(); })); }
+  // the Quest Leader's map: photos that came with this quest's routes (older quests are on the Routes tab and in the photo library)
   if (map) {
     if (!lPhL) lPhL = L.layerGroup().addTo(map); lPhL.clearLayers();
-    var shown = {}; routes.forEach(function (r) { if (!r.hide) shown[r.id] = 1; });
+    var shown = {}; routes.forEach(function (r) { if (!r.hide && routeIsCurrent(r)) shown[r.id] = 1; });
     photoMarkers(lPhL, PHOTOS.filter(function (p) { return !p.own && p.ctx && shown[p.ctx.rid]; }));
   }
   if (typeof svPhotoLayer === 'function') svPhotoLayer();
@@ -4713,7 +4737,7 @@ function rtcReceiver(ch) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
       if (m.t === 'hello') { total = m.n; if (m.rep) { svGotReport(m.rep); if (RTC) RTC.sv = 1; } (m.routes || []).forEach(function (c) { try { var said = importCode(c); if (RTC) { RTC.rt = 1; if (/dragon/.test(said || '')) RTC.dr = 1; } } catch (x) {} }); rtcMsg(total ? 'Receiving ' + plural(total, 'photo') + '…' : 'Got their route.'); }
       if (m.t === 'p') { cur = m; parts = []; have = 0; }
-      if (m.t === 'done') saving.then(function () { var n = RTC ? RTC.got : 0, who = RTC ? RTC.from : '', rt = RTC && RTC.rt, gdr = RTC && RTC.dr, RTC_sv = RTC && RTC.sv; rtcClose(); photosChanged(); if (typeof renderRoutes === 'function') renderRoutes(); if (RTC_sv && !$('scav').classList.contains('hidden')) svTabSel('svResults'); overlay('<h2>Got them!</h2><p>' + plural(n, 'new photo') + ' from ' + esc(who) + (n && !RTC_sv ? '. They’re on the map where they were taken' : '') + '.' + (rt ? ' Their route is on the Routes tab.' : '') + (gdr ? ' A copy of their dragon is in your lair.' : '') + (RTC_sv ? ' Mark their photos on the Results tab.' : '') + '</p><button data-ov="close">Done</button>'); });
+      if (m.t === 'done') saving.then(function () { var n = RTC ? RTC.got : 0, who = RTC ? RTC.from : '', rt = RTC && RTC.rt, gdr = RTC && RTC.dr, RTC_sv = RTC && RTC.sv; rtcClose(); photosChanged(); if (typeof renderRoutes === 'function') renderRoutes(); if (RTC_sv && !$('scav').classList.contains('hidden')) svTabSel('svResults'); overlay('<h2>Got them!</h2><p>' + plural(n, 'new photo') + ' from ' + esc(who) + (n && !RTC_sv ? '. They’re in the photo library, where you can see each one on a map' : '') + '.' + (rt ? ' Their route is on the Routes tab.' : '') + (gdr ? ' A copy of their dragon is in your lair.' : '') + (RTC_sv ? ' Mark their photos on the Results tab.' : '') + '</p><button data-ov="close">Done</button>'); });
       return;
     }
     if (!cur) return;
@@ -6901,7 +6925,7 @@ function hikeJoin(o) {
   o.tr = sArr(o.tr, 30).filter(function (t) { return Array.isArray(t) && typeof t[1] === 'string'; }).map(function (t) { return [sStr(t[0], 80) || 'Trail', sStr(t[1], 200000)]; });
   o.fl = sArr(o.fl, 60).filter(function (f) { return Array.isArray(f) && sLat(f[1]) && sLon(f[2]); }).map(function (f) { return [sStr(f[0], 80), +f[1], +f[2], sColor(f[3], '#d9771b')]; });
   if (o.d === DEV) { overlay('<h2>That’s your own hike</h2><button data-ov="close">OK</button>'); return true; }
-  HKJOIN = o; role = 'hike'; save(K.role, role); hikeMap('resume');
+  HKJOIN = o; if (!hk.rec && role !== 'hike') hk.phFrom = Date.now(); role = 'hike'; save(K.role, role); hikeMap('resume');
   hk.group = o.g; hSave();
   grpJoin({ gid: o.g, k: typeof o.gk === 'string' ? o.gk : '', name: o.n || 'Hike', kind: 'hike', lead: false, from: o.f, fromDev: o.d });
   // trails and flags from the code
@@ -7397,7 +7421,7 @@ document.addEventListener('click', function (e) {
   if (k === 'plan' || k === 'start' || k === 'resume') { $('ov').classList.add('hidden'); hikeMap(k); }
   if (k === 'join') hikeJoinScreen();
   if (k === 'log') hikeLog();
-  if (k === 'photos') photoLog();
+  if (k === 'photos') photoLog('hike');
 });
 $('hBackMenu').addEventListener('click', function () {
   if (!hk.rec) { hikeHome(); return; }
@@ -7407,7 +7431,8 @@ $('hBackMenu').addEventListener('click', function () {
 });
 $('ov').addEventListener('click', function (e) { if (e.target.getAttribute('data-ov') === 'hkrecstop') { $('ov').classList.add('hidden'); if (hk.rec) hToggleRec(); hikeHome(); } });
 $('hTogether').addEventListener('click', hikeTogether);
-$('hPhotosBtn').addEventListener('click', photoLog);
+$('hPhotosBtn').addEventListener('click', function () { photoLog('hike'); });
+['phLibBtn', 'hbPh'].forEach(function (id) { $(id).addEventListener('click', function () { photoLog('all'); }); });
 function hikeJoinScreen() {
   overlay('<h2>Join a hike</h2><p>Scan the invite code on the other hiker’s phone (they open Navigate, then Hike together, then Invite).</p>' +
     '<button class="ember" data-ov="scan">Scan their code</button>' +
@@ -7465,18 +7490,64 @@ function hikeLog() {
     if (a === 'ren') { overlay('<h2>Rename this hike</h2><input id="hlName" value="' + esc(t.name) + '" style="max-width:440px"><button class="primary" data-ov="hlren" data-id="' + t.id + '">Save</button><button data-hk="log">Cancel</button>'); return; }
   });
 }
-function photoLog() {
-  var list = PHOTOS.filter(function (p) { return p.ctx && p.ctx.kind === 'hike'; }).sort(function (a, b) { return b.t - a.t; });
-  pvList = list;
-  if (!list.length) { overlay('<h2>Photo Log</h2><p>No hiking photos yet. Tap the camera button on the Navigate map to take one; it’s pinned where you took it.</p><button data-ov="close">Close</button>'); return; }
-  var html = '', day = '';
+/* the photo library: every photo on this phone, whatever it was taken for, by day and on a map */
+var PLKINDS = { all: 'All photos', quest: 'Quest photos', hike: 'Hiking photos', scav: 'Hunt photos' }, plKind = 'all', plTop = 0, pvMapBack = null;
+function plList(kind) {
+  kind = kind || plKind;
+  return PHOTOS.filter(function (p) { return kind === 'all' || (p.ctx && p.ctx.kind === kind); }).sort(function (a, b) { return b.t - a.t; });
+}
+function photoLog(kind) {
+  if (PLKINDS[kind]) { plKind = kind; plTop = 0; }   // otherwise it's coming back from a photo: same place in the list
+  var list = plList(), have = ['quest', 'hike', 'scav'].filter(function (k) { return plList(k).length; });
+  pvList = list; pvHome = photoLog;
+  var kinds = have.length > 1 || (have.length && !list.length) ? '<div class="plkinds">' + ['all'].concat(have).map(function (k) { return '<button class="small' + (k === plKind ? ' primary' : '') + '" data-ov="plkind" data-k="' + k + '" aria-pressed="' + (k === plKind) + '">' + { all: 'All', quest: 'Quests', hike: 'Hikes', scav: 'Hunts' }[k] + ' (' + plList(k).length + ')</button>'; }).join('') + '</div>' : '';
+  if (!list.length) { overlay('<h2>Photo library</h2>' + kinds + '<p>' + (plKind === 'hike' && have.length ? 'No hiking photos yet.' : 'No photos yet.') + ' Tap the camera button on a map to take one. It’s pinned where you took it.</p><button data-ov="close">Close</button>'); return; }
+  var html = '', day = '', placed = list.filter(function (p) { return p.lat != null; }).length;
   list.forEach(function (p, i) {
     var d = new Date(p.t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
     if (d !== day) { html += (day ? '</div>' : '') + '<h3 style="width:100%;max-width:560px;text-align:left;margin:12px 0 6px">' + esc(d) + '</h3><div class="pgrid">'; day = d; }
-    html += '<button class="pgi" data-ov="pvopen" data-i="' + i + '"><img src="' + p.thumb + '" alt="' + esc(p.note || 'Photo ' + (i + 1)) + '"></button>';
+    html += '<div class="pgw"><button class="pgi" data-ov="pvopen" data-i="' + i + '"><img src="' + p.thumb + '" alt="' + esc(p.note || photoWhat(p)) + '"></button>' +
+      (p.lat != null ? '<button class="pgpin" data-ov="pvmap" data-id="' + esc(p.id) + '" aria-label="See where it was taken"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg></button>' : '') + '</div>';
   });
-  overlay('<h2>Photo Log</h2>' + html + '</div><div class="row" style="max-width:480px;width:100%;margin-top:12px"><button class="primary" data-ov="plmap">See them on a map</button><button data-ov="plpick">Save or delete photos</button></div>' +
-    (list.some(function (p) { return p.own; }) ? '<button class="small" data-ov="phsend" data-k="hike">Send to another phone over Wi-Fi</button>' : '') + '<button data-ov="close">Close</button>');
+  overlay('<h2>Photo library</h2>' + kinds +
+    (placed ? '<button class="primary" data-ov="plmap">See ' + (placed === 1 ? 'it' : plKind === 'all' || have.length < 2 ? 'all of them' : 'these') + ' on a map</button><p class="hint" style="margin:6px 0 0">Or tap a photo’s pin to see where it was taken.</p>' : '') +
+    html + '</div><button data-ov="plpick" style="margin-top:16px">Save or delete photos</button>' +
+    ((plKind === 'hike' || (have.length === 1 && have[0] === 'hike')) && list.some(function (p) { return p.own; }) ? '<button class="small" data-ov="phsend" data-k="hike">Send to another phone over Wi-Fi</button>' : '') + '<button data-ov="close">Close</button>');
+  $('ov').scrollTop = plTop;
+}
+function photoMapAll() {   // everything the library is showing, on one map
+  var list = plList(), at = list.filter(function (p) { return p.lat != null; }), none = list.length - at.length;
+  pvMapBack = photoLog;
+  peekMap(PLKINDS[plKind], plural(at.length, 'photo') + (none ? ' · ' + none + ' more without a location' : '') + '. Tap one to open it.', function (m) {
+    photoPiles(m, at, photoMapAll); return at.map(function (p) { return [p.lat, p.lon]; });
+  }, '<button class="small" data-ov="plback">Back to the photo library</button>');
+}
+function photoWhere(id, fromView) {   // one photo's place on a map
+  var i = pvList.map(function (p) { return p.id; }).indexOf(id), p = pvList[i], list = pvList, home = pvHome, back = pvBack; if (!p || p.lat == null) return;
+  var again = function () { photoView(list, i, fromView ? back : home); };
+  pvMapBack = fromView ? again : home;
+  peekMap('Where it was taken', esc(photoWhat(p)) + ' · ' + esc(new Date(p.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })), function (m) {
+    L.marker([p.lat, p.lon], { icon: photoIcon(p) }).addTo(m).on('click', again); return [[p.lat, p.lon]];
+  }, '<button class="small" data-ov="pvmapback">' + (fromView ? 'Back to the photo' : 'Back to the photos') + '</button>');
+}
+/* photos close together on the screen share one marker with a count; tapping it zooms in, or opens them if they were taken in the same spot */
+function photoPiles(m, list, back) {
+  var lay = L.layerGroup().addTo(m);
+  var draw = function () {
+    lay.clearLayers();
+    var z = m.getZoom(), piles = [];
+    list.forEach(function (p) {
+      var q = m.project([p.lat, p.lon], z), near = piles.filter(function (g) { return Math.abs(g.q.x - q.x) < 36 && Math.abs(g.q.y - q.y) < 36; })[0];
+      if (near) near.ph.push(p); else piles.push({ q: q, ph: [p] });
+    });
+    piles.forEach(function (g) {
+      L.marker([g.ph[0].lat, g.ph[0].lon], { icon: photoIcon(g.ph[0], g.ph.length) }).addTo(lay).on('click', function () {
+        var b = L.latLngBounds(g.ph.map(function (p) { return [p.lat, p.lon]; })), nz = Math.min(18, m.getBoundsZoom(b, false, L.point(60, 60)));
+        if (g.ph.length > 1 && z < 18 && nz > z) m.setView(b.getCenter(), nz); else photoView(g.ph, 0, back);
+      });
+    });
+  };
+  m.on('zoomend', draw); m.whenReady(draw);
 }
 
 /* ================= the Quest Leader's routes: this quest on the map, older quests kept on the Routes tab ================= */
@@ -7630,7 +7701,7 @@ window.addEventListener('popstate', function () { backGuard(); backFresh = true;
 function handleBack() {
   var ov = $('ov');
   if (!ov.classList.contains('hidden')) {
-    var keys = ['scanstop', 'pvclose', 'rtccancel', 'chatclose', 'setdone', 'hkskip', 'advlist', 'close', 'ok', 'nextclue', 'go', 'note', 'done'];
+    var keys = ['scanstop', 'pvclose', 'rtccancel', 'chatclose', 'setdone', 'hkskip', 'advlist', 'pvmapback', 'plback', 'close', 'ok', 'nextclue', 'go', 'note', 'done'];
     for (var i = 0; i < keys.length; i++) { var b = ov.querySelector('[data-ov="' + keys[i] + '"]'); if (b) { b.click(); return; } }
     return;   // a popup that has to be dealt with (frozen by a spider, cactus spines): stay put
   }
@@ -7653,7 +7724,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 73, APP_DATE = 'Dec 22, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 74, APP_DATE = 'Dec 25, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/boxes.js', './lib/boxsounds.mp3', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
