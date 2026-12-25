@@ -2,4 +2,16 @@
 # One file name per line, optionally followed by " | Name | About story | Discovered by".
 # Lines starting with # are ignored. Example (remove the # to use it):
 # amphiptere_green_yellow_large_curious.png | Thistlewing | Thistlewing hatched in a thunderstorm and still chases lightning. | Grandpa Joe
-wyrm_purple_yellow_medium_playful.png | Splendor Polītus | This proud and playful dragon loves to play with the light as it sparkles off its scales. It favors well lit areas next to dark spaces like caves and cliffsides so it can create magnificent light shows on the dark stone walls. | David Evans
+
+drake_blue_orange_medium_curious.png | Azure Drake | The Azure Drake is a very athletic dragon that loves to explore and sometimes even get into trouble. They have excellent eyesight and are adaptable to many different climates. | Kelly Burt
+wyrm_purple_yellow_medium_playful.png | Splendor Politus | This proud and playful dragon loves to play with the light as it sparkles off its scales. It favors well lit areas next to dark spaces like caves and cliffsides so it can create magnificent light shows on the dark stone walls. | David Evans
+amphiptere_red_yellow_medium_playful.png | Great Aureate Amphitere | The Great Aureate Amphitere is most happy when it is showing off its dazzling flying skills. They are comfortable in the sky even in quite windy conditions. Pairs or groups will toss small objects to each other and try to catch them as close to the ground as possible. They are most commonly found on small islands in the Pacific Ocean and feed on fish. | Kelly Burt
+quetzalcoatl_green_orange_large_aggressive.png | Solitary Quetzalcoatl | The solitary Quetzalcoatl is very territorial and aggressively defends a domain that can be many square miles in area. There are fewer than 10 left in the world so are rarely seen. They also spend their entire lives high in the sky. They can control the weather, especially lightning. | Kelly Burt
+sea-serpent_green_yellow_small_calm.png | Emerald Marine Ophidian | Emerald Marine Ophidians live in the shallow tropical oceans. They are quite shy and difficult to find due to their excellent camouflage. They can defend themselves with a vicious venomous bite if necessary.   | Kelly Burt
+salamander_orange_black_small_curious.png | Amber Eft | Though no bigger than a child’s shoe the amber eft is one of the hottest dragons. They tend to live in very rocky environments so that they don’t burn up vegetation. They are great at discovering nooks and crannies to hide their rock collections. | Kelly Burt
+
+
+
+
+
+
