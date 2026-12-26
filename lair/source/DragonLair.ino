@@ -7,6 +7,8 @@
    - One dragon at a time is out of its den: its picture, bars and actions on one screen
    - Teaching (math, spelling, new words, Spanish, kindness) with grown-up-set levels
    - Games: bounce, number gates, fly, garden
+   - Remembers every Wi-Fi network it has joined, and joins whichever is in range
+   - Play timers: a grown-up can give each kid so many minutes a day, and add more
      Dragons never die. They level up, learn powers, find eggs and
      have babies. Any dragon can be reset to how it was when caught.
 
@@ -41,7 +43,7 @@ const ScrOpt SCR[] = {
   {0,1,false,false}, {0,3,false,false}, {0,5,false,false}, {0,7,false,false},
   {2,1,true,false},  {2,3,true,false} };
 const int NSCR = sizeof(SCR) / sizeof(SCR[0]);
-#define LAIR_VERSION "2.5"
+#define LAIR_VERSION "2.7"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _p41; lgfx::Panel_ILI9342 _p42; lgfx::Panel_ST7789 _p89; lgfx::Bus_SPI _bus; lgfx::Light_PWM _light;
 public:
@@ -73,6 +75,9 @@ JsonDocument lair;          // { "players":[{ "n":name, "d":[dragon...] }], "nex
 bool lairDirty = false;
 String tzString = "MST7MDT,M3.2.0,M11.1.0";
 bool wifiOK = false;
+bool sleeping = false;     // the resting screen is showing
+struct Net { String ssid, pass; };
+std::vector<Net> nets;     // Wi-Fi networks that have worked, the latest first
 
 /* ---------------- dragon tables ---------------- */
 struct TypeInfo { const char *key, *name, *food, *home; const char *powers[5]; };
@@ -112,20 +117,20 @@ const int NEXPLORE = 12;
 struct Parsed { int type = -1, body = -1, sec = -1, size = -1, pers = -1; bool img = false; };
 
 /* ---------------- UI state ---------------- */
-enum Screen { S_LEVELUP, S_HOME, S_BASE, S_GALLERY, S_INFO, S_SETTINGS, S_CAL, S_PIN, S_PINOFFER, S_TEACH, S_LESSON, S_RESULT, S_GAMES, S_GATES, S_GARDEN, S_PARENT, S_PARENTKID };
+enum Screen { S_LEVELUP, S_HOME, S_BASE, S_GALLERY, S_INFO, S_SETTINGS, S_CAL, S_PIN, S_PINOFFER, S_TEACH, S_LESSON, S_RESULT, S_GAMES, S_GATES, S_GARDEN, S_PARENT, S_PARENTKID, S_KIDTIME, S_MINUTES, S_TIMEUP };
 Screen screen = S_HOME;
 int homePage = 0, curP = 0, curD = 0, infoScroll = 0;
 std::vector<String> careMsg;
 bool needRedraw = true;
-unsigned long lastTouch = 0, pressStart = 0;
+unsigned long lastTouch = 0, pressStart = 0, lastActivity = 0;
 bool touching = false;
 /* secret codes: anyone can look, only the owner can care for or reset */
 int unlockedP = -1;                  // which kid's profile is unlocked right now
 int pinStep = 0;                     // 0 = enter code, 1 = choose a new code, 2 = type it again
 String pinEntry = "", pinFirst = "", pinNote = "";
 int pinFor = 0;                      // 0 = a kid's code, 1 = the grown-up code
-Screen afterPin = S_BASE, infoFrom = S_BASE;
-bool parentOK = false; int parentP = 0;
+Screen afterPin = S_BASE, pinBack = S_BASE, infoFrom = S_BASE;   // pinBack: where Cancel goes
+bool parentOK = false; int parentP = 0, parentPage = 0;
 int portraitId = -1; bool portraitEgg = false;   // the main screen's picture stays put between updates (no flicker)
 int lvlUpTo = 0; String lvlUpName, lvlUpNews; Screen lvlReturn = S_BASE;   // a level-up to celebrate
 
@@ -141,7 +146,8 @@ void setMoodLed(JsonObject d); void ledOff(); void drawPin(); void drawPinOffer(
 time_t nowSec() {
   time_t t = time(nullptr);
   if (t > 1700000000) return t;
-  return (time_t)prefs.getULong("lastT", 1735000000) + millis() / 1000;   // no clock yet: estimate
+  static const unsigned long base = prefs.getULong("lastT", 1735000000);   // read once: saving moves lastT on, and would count the time since starting twice
+  return (time_t)base + millis() / 1000;   // no clock yet: estimate
 }
 bool clockValid() { return time(nullptr) > 1700000000; }
 bool isNight() { if (!clockValid()) return false; time_t t = time(nullptr); struct tm lt; localtime_r(&t, &lt); return lt.tm_hour >= 21 || lt.tm_hour < 7; }
@@ -481,10 +487,92 @@ void resetDragon(JsonObject d) {
   careMsg.clear(); careMsg.push_back(d["n"].as<String>() + " is back to just how it was when it was first caught.");
 }
 
+/* ============================================================ play time
+   A grown-up can give each kid so many minutes a day (p["pt"]; no "pt" means no timer). p["pl"] is the
+   seconds left today, p["pd"] the day they are for. Time only runs while that kid's screens are open and
+   the lair is awake. If the kid has a secret code, it only runs once the code is in, so somebody else
+   looking at their dragons doesn't use it up. */
+const long PLAY_MAX = 24 * 3600L;
+const int CHIP_W = 100, CHIP_H = 28;
+unsigned long playT = 0, playMs = 0, playUnsaved = 0;
+String chipShown, upNote;                    // the time last drawn, and what a game or lesson earned just before time ran out
+int minP = 0, minMode = 0;                   // typing minutes: for which kid, and 0 = add time, 1 = minutes each day
+String minEntry, minNote; Screen minBack = S_BASE;
+bool hasTimer(JsonObject p) { return !p.isNull() && p["pt"].is<int>(); }
+long playLeft(JsonObject p) { return p["pl"] | 0L; }
+void setPlayLeft(JsonObject p, long sec) { p["pl"] = constrain(sec, 0L, PLAY_MAX); lairDirty = true; }
+bool playOut(JsonObject p) { return hasTimer(p) && playLeft(p) <= 0; }
+void playDay(JsonObject p) {   // a new day: a fresh set of minutes
+  if (!hasTimer(p)) return;
+  long today = dayNum(), was = p["pd"] | 0L;
+  if (today > was || (today < was && clockValid())) { p["pd"] = today; setPlayLeft(p, (long)(int)p["pt"] * 60); }
+}
+String minText(long m) { if (m < 60) return String(m) + " min"; if (m >= 600) return String(m / 60) + " h"; char b[16]; snprintf(b, sizeof b, "%ldh %02ldm", m / 60, m % 60); return b; }
+String leftText(JsonObject p) { return minText((playLeft(p) + 59) / 60); }
+bool playRunning() {
+  JsonObject p = curPlayer(); if (!hasTimer(p)) return false;
+  if (String(p["pin"] | "").length() && unlockedP != curP) return false;
+  switch (screen) {
+    case S_BASE: case S_GALLERY: case S_INFO: case S_TEACH: case S_LESSON: case S_RESULT: case S_GAMES: case S_GATES: case S_GARDEN: return true;
+    default: return false;
+  }
+}
+/* a clock with a plus next to it; (x, y) is the middle of the clock */
+void clockPlus(int x, int y, int r, uint16_t col) {
+  lcd.drawCircle(x, y, r, col); lcd.drawCircle(x, y, r - 1, col);
+  lcd.fillRect(x - 1, y - r + 4, 2, r - 3, col); lcd.fillRect(x - 1, y - 1, r - 4, 2, col);
+  int px = x + r + 6; lcd.fillRect(px - 4, y - 1, 9, 3, col); lcd.fillRect(px - 1, y - 4, 3, 9, col);
+}
+bool chipAt(int &x, int &y) {   // where the time left goes on each screen
+  if (!hasTimer(curPlayer())) return false;
+  switch (screen) {
+    case S_BASE: x = 11; y = 11; return true;
+    case S_TEACH: case S_GAMES: x = W - 88 - CHIP_W; y = 10; return true;
+    case S_GATES: x = W - 50 - CHIP_W; y = 5; return true;
+    case S_GARDEN: x = W - 14 - CHIP_W; y = 6; return true;
+    default: return false;
+  }
+}
+void drawPlayTime() {   // the time left, with the clock-and-plus to add more
+  JsonObject p = curPlayer(); if (!hasTimer(p)) return;
+  chipShown = leftText(p); uint16_t col = playLeft(p) <= 300 ? RUBRIC : INK;   // red for the last 5 minutes
+  int x, y;
+  if (chipAt(x, y)) {
+    lcd.fillRoundRect(x, y, CHIP_W, CHIP_H, 6, PAPER); lcd.drawRoundRect(x, y, CHIP_W, CHIP_H, 6, col);
+    clockPlus(x + 13, y + 14, 9, col);
+    lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(col); lcd.setTextDatum(middle_center); lcd.drawString(chipShown, x + 67, y + 14); lcd.setTextDatum(top_left);
+  } else if (screen == S_LESSON) {
+    lcd.fillRect(98, 11, 54, 18, PAPER); lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(playLeft(p) <= 300 ? RUBRIC : MUTED); lcd.drawString(chipShown, 98, 12);
+  }
+}
+void playTick(bool mayDraw = true) {   // called all the time, also from inside the games
+  unsigned long now = millis(), dt = now - playT; playT = now;
+  playMs += min(dt, 3000UL);           // a long gap is the resting screen or Wi-Fi setup, not play
+  if (playMs < 1000) return;
+  long sec = playMs / 1000; playMs %= 1000;
+  JsonObject p = curPlayer(); if (!hasTimer(p)) return;
+  playDay(p);
+  if (screen == S_TIMEUP && !playOut(p)) { screen = S_BASE; careMsg.clear(); needRedraw = true; return; }
+  if (!playRunning()) return;
+  long left = max(0L, playLeft(p) - sec); p["pl"] = left;
+  playUnsaved += sec; if (playUnsaved >= 60 || !left) { playUnsaved = 0; lairDirty = true; }   // the time used is saved about once a minute
+  if (!left) needRedraw = true;        // redraw() puts up the "time's up" screen
+  else if (mayDraw && !needRedraw && leftText(p) != chipShown) drawPlayTime();
+}
+/* The clock-and-plus: the grown-up code, then how many minutes to add. It asks for the code every time. */
+void openMinutes(int kid, int mode, Screen back) { minP = kid; minMode = mode; minBack = back; minEntry = ""; minNote = ""; }
+void openAddTime() {
+  openMinutes(curP, 0, screen == S_TIMEUP ? S_BASE : screen);
+  pinFor = 1; pinEntry = ""; pinNote = ""; pinStep = prefs.getString("ppin", "").length() ? 0 : 1;
+  pinBack = screen; afterPin = S_MINUTES; screen = S_PIN;
+}
+
 /* ============================================================ secret codes */
 /* Anyone can look; only the owner (or nobody, if they chose no code) can care for, teach or switch dragons */
 bool guard(Screen after) {
   JsonObject p = curPlayer(); if (p.isNull()) return false;
+  playDay(p); if (playOut(p)) { upNote = ""; screen = S_TIMEUP; return false; }
+  pinBack = S_BASE;
   String pin = p["pin"] | "";
   if (!pin.length()) { if (p["nopin"] | false) return true; afterPin = after; pinFor = 0; screen = S_PINOFFER; return false; }
   if (unlockedP == curP) return true;
@@ -492,7 +580,7 @@ bool guard(Screen after) {
 }
 void openParent() {
   String pp = prefs.getString("ppin", "");
-  pinFor = 1; pinEntry = ""; pinNote = ""; pinStep = pp.length() ? 0 : 1; afterPin = S_PARENT; screen = S_PIN;
+  pinFor = 1; pinEntry = ""; pinNote = ""; pinStep = pp.length() ? 0 : 1; afterPin = S_PARENT; pinBack = S_SETTINGS; screen = S_PIN;
 }
 void drawPinOffer() {
   JsonObject p = curPlayer();
@@ -565,7 +653,8 @@ void drawHome() {
       lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(INK); lcd.setTextDatum(top_center);
       lcd.drawString(p["n"].as<String>().substring(0, 14), x + 70, y + 5);
       lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
-      lcd.drawString(String(cnt) + (cnt == 1 ? " dragon" : " dragons"), x + 70, y + 24); lcd.setTextDatum(top_left);
+      playDay(p); if (playOut(p)) lcd.setTextColor(RUBRIC);
+      lcd.drawString(hasTimer(p) ? leftText(p) + " left" : String(cnt) + (cnt == 1 ? " dragon" : " dragons"), x + 70, y + 24); lcd.setTextDatum(top_left);
       if (String(p["pin"] | "").length()) { lcd.fillRoundRect(x + 122, y + 26, 12, 10, 2, MUTED); lcd.drawArc(x + 128, y + 26, 5, 3, 180, 360, MUTED); }
     }
     if (pages > 1) button(16, 198, 64, 30, "More", INK);
@@ -625,7 +714,7 @@ void drawBase() {
     lcd.fillScreen(PAPER); lcd.drawRect(2, 2, W - 4, H - 4, INK);
     drawPortrait(d, 8, 8, 160, 112); portraitId = d["id"]; portraitEgg = egg;
   } else { lcd.fillRect(170, 4, W - 174, 120, PAPER); lcd.fillRect(4, 123, W - 8, H - 127, PAPER); }
-  eggBadge(d, 98, 86);
+  eggBadge(d, 98, 86); drawPlayTime();
   int x = 176;
   lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit(d["n"].as<String>(), W - x - 8), x, 8);
   lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("is " + moodOf(d), x, 26);
@@ -745,21 +834,23 @@ void drawSettings() {
   lcd.setFont(&fonts::FreeSerif9pt7b);
   int y = 42;
   auto line = [&](const String &s) { lcd.drawString(s, 14, y); y += 18; };
-  line(wifiOK ? "Wi-Fi: " + WiFi.SSID() : String("Wi-Fi: not connected"));
+  line(wifiOK ? "Wi-Fi: " + WiFi.SSID() : String(nets.size() ? "Wi-Fi: looking for a saved network" : "Wi-Fi: not connected"));
   if (wifiOK) line("Address: http://" + WiFi.localIP().toString());
   line(String("Storage: ") + (usingSD ? "SD card" : "built-in memory") + "   Clock: " + (clockValid() ? "set" : "not set"));
-  line("Lair version " LAIR_VERSION);
+  line("Lair version " LAIR_VERSION "   Saved Wi-Fi: " + String(nets.size()));
   button(14, 124, 140, 30, "Wi-Fi setup", INK); button(166, 124, 140, 30, "Calibrate touch", INK);
-  button(14, 160, 292, 30, "Grown-ups: lessons and levels", RUBRIC, true);
+  button(14, 160, 292, 30, "Grown-ups: lessons and play time", RUBRIC, true);
   button(14, H - 44, 74, 30, "Back", INK);
   lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("Pictures: Twemoji, CC-BY 4.0", 98, H - 37);
 }
 /* ---------- grown-ups: which lessons each kid gets, and at what level ---------- */
 void drawParent() {
-  frame(); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString("Lessons and levels", 14, 12);
+  frame(); lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString("Lessons and play time", 14, 12);
   lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString("Choose a kid:", 14, 42);
   JsonArray ps = players();
-  for (int i = 0; i < 6 && i < (int)ps.size(); i++) button(14 + (i % 2) * 150, 66 + (i / 2) * 40, 142, 34, ps[i]["n"].as<String>().substring(0, 14).c_str(), INK);
+  if (parentPage * 6 >= (int)ps.size()) parentPage = 0;
+  for (int i = 0; i < 6 && parentPage * 6 + i < (int)ps.size(); i++) button(14 + (i % 2) * 150, 66 + (i / 2) * 40, 142, 34, ps[parentPage * 6 + i]["n"].as<String>().substring(0, 14).c_str(), INK);
+  if (ps.size() > 6) button(W - 88, H - 44, 74, 30, "More", INK);
   if (!ps.size()) lcd.drawString("No kids yet. Send a dragon from the app first.", 14, 70);
   button(14, H - 44, 74, 30, "Back", INK);
 }
@@ -770,15 +861,77 @@ void drawParentKid() {
   lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString("1 needs no reading, 3 for readers", 12, 28);
   const char *lab[] = { "Off", "1", "2", "3" };
   for (int s = 0; s < NSUBJ; s++) {
-    int y = 50 + s * 34, cur = subjLevel(p, s);
-    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString(SUBJ_NAMES[s], 12, y + 7);
-    for (int v = 0; v < 4; v++) button(112 + v * 50, y, 46, 28, lab[v], v == cur ? RUBRIC : INK, v == cur);
+    int y = 48 + s * 30, cur = subjLevel(p, s);
+    lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString(SUBJ_NAMES[s], 12, y + 6);
+    for (int v = 0; v < 4; v++) button(112 + v * 50, y, 46, 26, lab[v], v == cur ? RUBRIC : INK, v == cur);
   }
+  button(12, 200, W - 24, 30, (hasTimer(p) ? "Play time: " + minText((int)p["pt"]) + " a day" : String("Play time: no limit")).c_str(), QUEST, true);
+}
+/* ---------- grown-ups: play time for one kid ---------- */
+void drawKidTime() {
+  JsonObject p = players()[parentP]; playDay(p);
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(QUEST); lcd.drawString(fit(p["n"].as<String>() + "'s play time", 210), 14, 16);
+  button(W - 82, 10, 70, 28, "Back", INK);
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
+  if (!hasTimer(p)) {
+    lcd.drawString("No limit right now.", 14, 60);
+    button(14, 92, W - 28, 36, "Set minutes for each day", RUBRIC, true);
+  } else {
+    lcd.drawString("Each day: " + minText((int)p["pt"]), 14, 61); button(196, 52, 110, 34, "Change", INK);
+    lcd.drawString("Left today: " + leftText(p), 14, 105); button(196, 96, 110, 34, "Add time", RUBRIC, true);
+    button(196, 140, 110, 34, "No limit", MUTED);
+  }
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED);
+  int y = 186; for (auto &l : wrap("The minutes start fresh each day. Added time is for today only.", W - 30)) { lcd.drawString(l, 14, y); y += 18; }
+}
+void drawMinutes() {
+  JsonObject p = players()[minP];
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC);
+  int y = 14; for (auto &l : wrap(minMode ? String("Minutes each day for") : String("Add minutes for"), 128)) { lcd.drawString(l, 12, y); y += 18; }
+  lcd.drawString(fit(p["n"].as<String>(), 128), 12, y); y += 22;
+  if (!minMode) { lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(MUTED); lcd.drawString(leftText(p) + " left", 12, y); }
+  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(INK); lcd.drawString((minEntry.length() ? minEntry : String("__")) + " min", 14, 100);
+  lcd.setFont(&fonts::FreeSerifItalic9pt7b); lcd.setTextColor(RUBRIC); y = 126; for (auto &l : wrap(minNote, 128)) { lcd.drawString(l, 12, y); y += 16; }
+  const char *keys[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Clr", "0", "<" };
+  for (int i = 0; i < 12; i++) button(148 + (i % 3) * 56, 14 + (i / 3) * 50, 52, 44, keys[i], INK);
+  button(12, H - 78, 124, 32, minMode ? "Set" : "Add", RUBRIC, true);
+  button(12, H - 40, 90, 28, "Cancel", INK);
+}
+void minutesDone() {   // from a kid's own screens, the grown-up part closes again right away
+  screen = minBack; if (minBack != S_KIDTIME) parentOK = false;
+}
+void minutesKey(const String &k) {
+  minNote = "";
+  if (k == "Clr") minEntry = ""; else if (k == "<") { if (minEntry.length()) minEntry.remove(minEntry.length() - 1); }
+  else if (minEntry.length() < 3) { minEntry += k; if (minEntry.length() > 1 && minEntry[0] == '0') minEntry.remove(0, 1); }
+}
+void minutesOk() {
+  JsonObject p = players()[minP]; int m = minEntry.toInt();
+  if (!minEntry.length() || (!minMode && !m)) { minNote = "Type the minutes first."; return; }
+  if (minMode) { p["pt"] = m; p["pd"] = dayNum(); setPlayLeft(p, m * 60L); }
+  else if (hasTimer(p)) { playDay(p); setPlayLeft(p, playLeft(p) + m * 60L); }
+  minutesDone();
+}
+/* ---------- time's up ---------- */
+void drawTimeUp() {
+  JsonObject p = curPlayer(), d = activeDragon(); if (d.isNull()) { screen = S_HOME; drawHome(); return; }
+  ledOff(); frame();
+  lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); centerText("Time's up!", W / 2, 24);
+  lcd.drawFastHLine(60, 54, W - 120, INK);
+  lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
+  int y = 68;
+  if (upNote.length()) { for (auto &l : wrap(upNote, W - 40)) { if (y > 104) break; centerText(l, W / 2, y); y += 18; } y += 4; }
+  String t = d["n"].as<String>() + " is going to rest now. ";
+  t += (int)p["pt"] ? "Come back tomorrow, or ask a grown-up for more time." : "Ask a grown-up for more time.";
+  for (auto &l : wrap(t, W - 40)) { centerText(l, W / 2, y); y += 18; }
+  button(14, 184, 120, 40, "Home", INK);
+  lcd.fillRoundRect(146, 184, 160, 40, 4, PAPER2); lcd.drawRoundRect(146, 184, 160, 40, 4, RUBRIC); clockPlus(168, 204, 12, RUBRIC);
+  lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.setTextDatum(middle_center); lcd.drawString("Add time", 250, 205); lcd.setTextDatum(top_left);
 }
 void drawTeachMenu() {
   JsonObject d = activeDragon(), p = curPlayer();
-  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit("Teach " + d["n"].as<String>(), W - 110), 14, 14);
-  button(W - 82, 10, 70, 28, "Back", INK);
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(fit("Teach " + d["n"].as<String>(), hasTimer(p) ? W - 212 : W - 110), 14, 14);
+  button(W - 82, 10, 70, 28, "Back", INK); drawPlayTime();
   int row = 0;
   for (int s = 0; s < NSUBJ; s++) {
     int lv = subjLevel(p, s); if (!lv) continue;
@@ -793,8 +946,8 @@ void drawTeachMenu() {
 int teachRowSubject(int row) { JsonObject p = curPlayer(); int r = 0; for (int s = 0; s < NSUBJ; s++) { if (!subjLevel(p, s)) continue; if (r == row) return s; r++; } return -1; }
 void drawGamesMenu() {
   JsonObject d = activeDragon();
-  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(QUEST); lcd.drawString(fit("Play with " + d["n"].as<String>(), W - 110), 14, 14);
-  button(W - 82, 10, 70, 28, "Back", INK);
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(QUEST); lcd.drawString(hasTimer(curPlayer()) ? fit("Play: " + d["n"].as<String>(), W - 212) : fit("Play with " + d["n"].as<String>(), W - 110), 14, 14);
+  button(W - 82, 10, 70, 28, "Back", INK); drawPlayTime();
   const char *names[] = { "Bounce", "Number gates", "Fly", "Garden" };
   const char *subs[] = { "keep the ball up", "pick gates, beat the number", "fly through the cliffs", "grow food for your dragon" };
   const int pics[] = { P_table_tennis_paddle_and_ball, P_door, P_wind_blowing_face, P_seedling };
@@ -1026,7 +1179,7 @@ void drawLesson() {
   // top: subject, progress, quit
   lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(L.title, 10, 12);
   for (int i = 0; i < QPER; i++) { int x = 160 + i * 18; if (i < L.qn) lcd.fillCircle(x, 20, 6, L.res[i] ? GOOD : RUBRIC); else lcd.drawCircle(x, 20, 6, i == L.qn ? INK : MUTED); }
-  button(W - 44, 8, 36, 26, "X", MUTED);
+  button(W - 44, 8, 36, 26, "X", MUTED); drawPlayTime();
   bool fb = L.phase == 2;
   int y = 32;
   if (L.kind == K_LETTERS) {
@@ -1186,6 +1339,8 @@ void hud(LGFX_Sprite &b, int oy, const String &left) {   // the top bar: score a
   b.fillRect(0, 0, W, 34, PAPER); b.drawFastHLine(0, 34, W, INK);
   b.setFont(&fonts::FreeSerifBold9pt7b); b.setTextColor(INK); b.setTextDatum(top_left); b.drawString(left, 10, 10);
   b.fillRoundRect(W - 44, 6, 36, 24, 4, PAPER2); b.drawRoundRect(W - 44, 6, 36, 24, 4, MUTED); b.setTextColor(MUTED); b.drawString("X", W - 31, 10);
+  JsonObject p = curPlayer();
+  if (hasTimer(p)) { b.setFont(&fonts::FreeSerifItalic9pt7b); if (playLeft(p) <= 300) b.setTextColor(RUBRIC); b.setTextDatum(top_right); b.drawString(leftText(p), W - 50, 10); b.setTextDatum(top_left); }
 }
 bool quitTap(int x, int y) { return inBox(x, y, W - 56, 0, 56, 40); }
 void gameOver(JsonObject d, const String &what, int want, int energy) {
@@ -1195,7 +1350,9 @@ void gameOver(JsonObject d, const String &what, int want, int energy) {
   if (got) say("+" + String(got) + " bond points.");
   else if (want > 0) say("It had fun! Games have given all their bond points for today. Teaching gives the most.");
   else say("It had fun! Play again to earn bond points.");
+  upNote = ""; if (playOut(curPlayer())) for (auto &m : careMsg) upNote += m + " ";   // shown on the "time's up" screen
   screen = S_BASE; needRedraw = true; waitRelease();
+  lastTouch = lastActivity = millis();   // a long game isn't being away: don't rest or lock right after it
 }
 void runBounce() {
   JsonObject d = activeDragon();
@@ -1205,7 +1362,7 @@ void runBounce() {
   float bx = W / 2, by = 80, vx = 2.0, vy = 2.2; int px = W / 2 - 34, hits = 0, lives = 3; const int PW = 68, PY = 206;
   bool started = false; unsigned long last = millis();
   while (true) {
-    server.handleClient();
+    server.handleClient(); playTick(false); if (playOut(curPlayer())) break;
     int x, y; bool down = touchPoint(x, y);
     if (down && quitTap(x, y)) break;
     if (down && y > 100) { px = constrain(x - PW / 2, 6, W - PW - 6); started = true; }   // drag anywhere in the bottom half
@@ -1242,7 +1399,7 @@ void runFly() {
   for (int i = 0; i < 3; i++) { cx[i] = W + i * 120; gapY[i] = random(56, H - 40 - GAP); }
   unsigned long last = millis();
   while (true) {
-    server.handleClient();
+    server.handleClient(); playTick(false); if (playOut(curPlayer())) break;
     int x, y; bool down = touchPoint(x, y);
     if (down && quitTap(x, y)) break;
     if (down && !wasDown) { vy = -4.2f; started = true; }   // each tap: a flap
@@ -1309,7 +1466,7 @@ void drawGates() {
   JsonObject d = activeDragon(); String nm = d["n"].as<String>();
   frame();
   lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(QUEST); lcd.drawString("Number gates", 14, 12);
-  button(W - 46, 10, 36, 28, "X", MUTED);
+  button(W - 46, 10, 36, 28, "X", MUTED); drawPlayTime();
   lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK); lcd.drawString("Finish with more than " + String(G.goal) + "!", 14, 36);
   drawPic(P_dragon, 18, 62, 0.75f);
   lcd.setFont(&fonts::FreeSerifBold12pt7b); lcd.setTextColor(RUBRIC); lcd.drawString(String(G.cur), 74, 78);
@@ -1367,7 +1524,7 @@ bool growGarden() {   // a watered plant grows one step every 3 hours, then need
 String gardenNote;
 void drawGarden() {
   growGarden(); JsonArray g = gardenPlots();
-  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(GOOD); lcd.drawString("The garden", 14, 12);
+  frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(GOOD); lcd.drawString("The garden", 14, 12); drawPlayTime();
   for (int i = 0; i < 3; i++) {
     JsonArray a = g[i]; int st = a[0]; bool wet = a[2]; int x = 14 + i * 100;
     lcd.fillRoundRect(x, 36, 92, 132, 6, PAPER2); lcd.drawRoundRect(x, 36, 92, 132, 6, INK);
@@ -1414,7 +1571,15 @@ void drawLevelUp() {
   for (int k = 0; k < 3; k++) { ledSet(true, false, false); delay(90); ledSet(false, true, false); delay(90); ledSet(false, false, true); delay(90); }
   ledOff();
 }
+void timeUp() {   // play time just ran out, or they came back with none left
+  if (screen == S_LESSON) {                       // keep the bond points for what was already taught
+    upNote = ""; JsonObject d = activeDragon();
+    if (L.right && !d.isNull()) { careMsg.clear(); gainXp(d, L.right * 5); upNote = "+" + String(L.right * 5) + " bond points for teaching."; lairDirty = true; }
+  } else if (screen != S_BASE) upNote = "";       // (after a game, S_BASE: gameOver has written it)
+  screen = S_TIMEUP;
+}
 void redraw() {
+  if (playRunning()) { playDay(curPlayer()); if (playOut(curPlayer())) timeUp(); }
   if (lvlUpTo && screen != S_LEVELUP && screen != S_LESSON) { lvlReturn = screen; screen = S_LEVELUP; }
   if (screen != S_BASE) portraitId = -1;
   switch (screen) {
@@ -1423,7 +1588,8 @@ void redraw() {
     case S_SETTINGS: drawSettings(); break; case S_PIN: drawPin(); break; case S_PINOFFER: drawPinOffer(); break;
     case S_TEACH: drawTeachMenu(); break; case S_LESSON: drawLesson(); break; case S_RESULT: drawResult(); break;
     case S_GAMES: drawGamesMenu(); break; case S_GATES: drawGates(); break; case S_GARDEN: drawGarden(); break;
-    case S_PARENT: drawParent(); break; case S_PARENTKID: drawParentKid(); break; default: break;
+    case S_PARENT: drawParent(); break; case S_PARENTKID: drawParentKid(); break;
+    case S_KIDTIME: drawKidTime(); break; case S_MINUTES: drawMinutes(); break; case S_TIMEUP: drawTimeUp(); break; default: break;
   }
   if (lairDirty) saveLair();
   needRedraw = false;
@@ -1431,6 +1597,7 @@ void redraw() {
 void startWifiPortal(bool force);
 void handleTap(int x, int y) {
   JsonArray ps = players();
+  int cx, cy; if (chipAt(cx, cy) && inBox(x, y, cx - 5, cy - 6, CHIP_W + 8, 37)) { openAddTime(); needRedraw = true; return; }
   switch (screen) {
     case S_LEVELUP: lvlUpTo = 0; screen = lvlReturn; break;
     case S_HOME: {
@@ -1440,7 +1607,7 @@ void handleTap(int x, int y) {
       for (int i = 0; i < 6; i++) {
         int k = homePage * 6 + i; if (k >= n) break;
         int bx = 16 + (i % 2) * 146, by = 52 + (i / 2) * 50;
-        if (inBox(x, y, bx, by, 140, 44) && ps[k]["d"].as<JsonArray>().size()) { curP = k; careMsg.clear(); curD = activeIdx(); screen = S_BASE; }
+        if (inBox(x, y, bx, by, 140, 44) && ps[k]["d"].as<JsonArray>().size()) { curP = k; careMsg.clear(); upNote = ""; curD = activeIdx(); screen = S_BASE; }
       }
       break;
     }
@@ -1503,7 +1670,7 @@ void handleTap(int x, int y) {
     case S_PIN: {
       const char *keys[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Clr", "0", "<" };
       for (int i = 0; i < 12; i++) if (inBox(x, y, 148 + (i % 3) * 56, 14 + (i / 3) * 50, 52, 44)) { pinKey(keys[i]); break; }
-      if (inBox(x, y, 0, H - 44, 110, 40)) screen = pinFor ? S_SETTINGS : S_BASE;
+      if (inBox(x, y, 0, H - 44, 110, 40)) screen = pinBack;
       break;
     }
     case S_SETTINGS:
@@ -1514,14 +1681,37 @@ void handleTap(int x, int y) {
       break;
     case S_PARENT:
       if (inBox(x, y, 0, H - 52, 96, 48)) { screen = S_SETTINGS; break; }
-      for (int i = 0; i < 6 && i < (int)ps.size(); i++) if (inBox(x, y, 14 + (i % 2) * 150, 66 + (i / 2) * 40, 142, 34)) { parentP = i; screen = S_PARENTKID; }
+      if (ps.size() > 6 && inBox(x, y, W - 94, H - 52, 94, 48)) { parentPage++; break; }
+      for (int i = 0; i < 6 && parentPage * 6 + i < (int)ps.size(); i++) if (inBox(x, y, 14 + (i % 2) * 150, 66 + (i / 2) * 40, 142, 34)) { parentP = parentPage * 6 + i; screen = S_PARENTKID; }
       break;
     case S_PARENTKID: {
       if (inBox(x, y, W - 90, 0, 90, 44)) { screen = S_PARENT; break; }
+      if (inBox(x, y, 8, 198, W - 16, 38)) { screen = S_KIDTIME; break; }
       JsonObject p = ps[parentP];
-      for (int s = 0; s < NSUBJ; s++) for (int v = 0; v < 4; v++) if (inBox(x, y, 112 + v * 50, 50 + s * 34, 46, 28)) { if (subjLevel(p, s) != v) { setSubjLevel(p, s, v); setSubjStep(p, s, 0); } }
+      for (int s = 0; s < NSUBJ; s++) for (int v = 0; v < 4; v++) if (inBox(x, y, 112 + v * 50, 47 + s * 30, 48, 29)) { if (subjLevel(p, s) != v) { setSubjLevel(p, s, v); setSubjStep(p, s, 0); } }
       break;
     }
+    case S_KIDTIME: {
+      if (inBox(x, y, W - 90, 0, 90, 44)) { screen = S_PARENTKID; break; }
+      JsonObject p = ps[parentP]; int go = -1;
+      if (!hasTimer(p)) { if (inBox(x, y, 10, 88, W - 20, 44)) go = 1; }
+      else if (inBox(x, y, 190, 48, 122, 42)) go = 1;
+      else if (inBox(x, y, 190, 92, 122, 42)) go = 0;
+      else if (inBox(x, y, 190, 136, 122, 42)) { p.remove("pt"); p.remove("pl"); p.remove("pd"); lairDirty = true; }
+      if (go >= 0) { openMinutes(parentP, go, S_KIDTIME); screen = S_MINUTES; }
+      break;
+    }
+    case S_MINUTES: {
+      const char *keys[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Clr", "0", "<" };
+      for (int i = 0; i < 12; i++) if (inBox(x, y, 148 + (i % 3) * 56, 14 + (i / 3) * 50, 52, 44)) { minutesKey(keys[i]); break; }
+      if (inBox(x, y, 6, H - 82, 134, 38)) minutesOk();
+      else if (inBox(x, y, 0, H - 44, 110, 40)) minutesDone();
+      break;
+    }
+    case S_TIMEUP:
+      if (inBox(x, y, 8, 178, 130, 52)) { screen = S_HOME; unlockedP = -1; }
+      else if (inBox(x, y, 142, 178, 170, 52)) openAddTime();
+      break;
     default: break;
   }
   needRedraw = true;
@@ -1530,26 +1720,132 @@ void handleTap(int x, int y) {
 /* ============================================================ Wi-Fi */
 WiFiManager wm;
 WiFiManagerParameter tzParam("tz", "Time zone (POSIX). Mountain: MST7MDT,M3.2.0,M11.1.0  Eastern: EST5EDT,M3.2.0,M11.1.0", "", 64);
+bool webUp = false, mdnsUp = false;
+
+/* ---------- saved networks ---------- */
+const size_t MAX_NETS = 10;
+void saveNets() {
+  JsonDocument j; JsonArray a = j.to<JsonArray>();
+  for (auto &n : nets) { JsonObject o = a.add<JsonObject>(); o["s"] = n.ssid; o["p"] = n.pass; }
+  String t; serializeJson(j, t); prefs.putString("nets", t);
+}
+void loadNets() {
+  nets.clear();
+  if (prefs.isKey("nets")) {
+    JsonDocument j; deserializeJson(j, prefs.getString("nets", "[]"));
+    for (JsonObject o : j.as<JsonArray>()) nets.push_back({ o["s"].as<String>(), o["p"].as<String>() });
+    return;
+  }
+  // first start of this version: bring over the one network that earlier versions kept
+  String s = wm.getWiFiSSID(true), p = wm.getWiFiPass(true);
+  if (s.length()) { nets.push_back({ s, p }); saveNets(); }
+}
+void rememberNet(const String &ssid, const String &pass) {   // only called once a network has worked
+  if (!ssid.length() || (nets.size() && nets[0].ssid == ssid && nets[0].pass == pass)) return;
+  for (size_t i = 0; i < nets.size(); i++) if (nets[i].ssid == ssid) { nets.erase(nets.begin() + i); break; }
+  nets.insert(nets.begin(), { ssid, pass });
+  if (nets.size() > MAX_NETS) nets.resize(MAX_NETS);
+  saveNets();
+}
+
+/* ---------- finding a saved network: look around, then try the ones in range, strongest first ----------
+   Runs a little at a time from loop(), so the lair stays usable while it looks. */
+enum { WF_WAIT, WF_SCAN, WF_JOIN };
+int wfState = WF_WAIT, wfRounds = 0;   // rounds: how many times it has looked without getting on
+unsigned long wfAt = 0;                // WAIT: when the wait began. JOIN: when this try began
+unsigned long wfWait = 0;
+std::vector<Net> wfQueue;
+void wifiLookIn(unsigned long ms) { wfState = WF_WAIT; wfAt = millis(); wfWait = ms; wfQueue.clear(); }
+void wifiChanged() { if (!sleeping && (screen == S_SETTINGS || screen == S_HOME)) needRedraw = true; }
+void wifiUp() {
+  wifiOK = true; wfRounds = 0; wifiLookIn(0);
+  rememberNet(WiFi.SSID(), WiFi.psk());
+  configTzTime(tzString.c_str(), "pool.ntp.org", "time.nist.gov");
+  if (mdnsUp) MDNS.end();
+  mdnsUp = MDNS.begin("dragonlair"); if (mdnsUp) MDNS.addService("http", "tcp", 80);
+  wifiChanged();
+}
+void wifiTryNext() {
+  if (wfQueue.empty()) { bool tried = wfState == WF_JOIN; WiFi.disconnect(); wfRounds++; wifiLookIn(!tried && wfRounds < 15 ? 20000 : 60000); return; }
+  Net n = wfQueue.front(); wfQueue.erase(wfQueue.begin());
+  WiFi.disconnect();
+  WiFi.begin(n.ssid.c_str(), n.pass.length() ? n.pass.c_str() : nullptr);
+  wfState = WF_JOIN; wfAt = millis();
+}
+void wifiTick() {
+  if (WiFi.status() == WL_CONNECTED) { if (!wifiOK) wifiUp(); return; }
+  if (wifiOK) { wifiOK = false; wifiLookIn(3000); wifiChanged(); }   // just lost it
+  if (nets.empty()) return;
+  if (wfState == WF_WAIT) {
+    if (millis() - wfAt < wfWait) return;
+    WiFi.scanNetworks(true, true); wfState = WF_SCAN;
+  } else if (wfState == WF_SCAN) {
+    int n = WiFi.scanComplete();
+    if (n == WIFI_SCAN_RUNNING) return;
+    if (n < 0) { wfRounds++; wifiLookIn(5000); return; }
+    std::vector<std::pair<int, size_t>> seen; bool hidden = false;   // signal, which saved network
+    for (int i = 0; i < n; i++) {
+      String s = WiFi.SSID(i); if (!s.length()) { hidden = true; continue; }
+      for (size_t k = 0; k < nets.size(); k++) if (nets[k].ssid == s) {
+        bool have = false; for (auto &e : seen) if (e.second == k) { have = true; e.first = std::max(e.first, (int)WiFi.RSSI(i)); }
+        if (!have) seen.push_back({ (int)WiFi.RSSI(i), k });
+      }
+    }
+    WiFi.scanDelete();
+    std::sort(seen.begin(), seen.end(), [](const std::pair<int, size_t> &a, const std::pair<int, size_t> &b) { return a.first > b.first; });
+    wfQueue.clear(); for (auto &e : seen) wfQueue.push_back(nets[e.second]);
+    if (wfQueue.empty() && hidden) wfQueue.push_back(nets[0]);   // it may be one that hides its name
+    wifiTryNext();
+  } else if (millis() - wfAt > 15000) wifiTryNext();
+}
+
+/* ---------- the setup page a phone can open ---------- */
 void portalScreen(WiFiManager *) {
   frame(); lcd.setFont(&fonts::FreeSerifBold9pt7b); lcd.setTextColor(RUBRIC); lcd.drawString("Connect the lair to Wi-Fi", 14, 14);
   lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(INK);
-  int y = 42;
-  for (auto &l : wrap("1. On your phone, join the Wi-Fi network named \"Dragon Lair Setup\".\n2. A page opens (or go to 192.168.4.1).\n3. Pick your home Wi-Fi and type its password.\n\nThe lair keeps working without Wi-Fi; it just can't receive new dragons.", W - 28)) { lcd.drawString(l, 14, y); y += 17; }
+  int y = 38;
+  for (auto &l : wrap("1. On your phone, join the Wi-Fi network named \"Dragon Lair Setup\".\n2. A page opens (or go to 192.168.4.1).\n3. Pick your Wi-Fi and type its password.\nThe lair remembers each Wi-Fi it joins. It works without Wi-Fi too, but can't receive new dragons.", W - 28)) { lcd.drawString(l, 14, y); y += 17; }
+  button(W - 114, H - 40, 100, 30, "Not now", INK);
 }
 void startWifiPortal(bool force) {
+  if (webUp) server.stop();   // the setup page needs the same port as the lair's own page
   tzParam.setValue(tzString.c_str(), 64);
   wm.setAPCallback(portalScreen);
   wm.setConfigPortalTimeout(force ? 300 : 180);
   wm.setConnectTimeout(20);
-  bool ok = force ? wm.startConfigPortal("Dragon Lair Setup") : wm.autoConnect("Dragon Lair Setup");
+  wm.setConfigPortalBlocking(false);
+  wifiLookIn(3000);
+  wm.startConfigPortal("Dragon Lair Setup");
+  waitRelease();
+  bool wasTouching = false, phoneSeen = false; int x = 0, y = 0, lx = 0, ly = 0;
+  while (wm.getConfigPortalActive()) {
+    if (wm.process()) break;   // joined the network picked on the phone
+    if (!force) {              // nobody asked for this page, so keep looking for a saved network until a phone joins (looking would keep dropping the phone)
+      if (WiFi.softAPgetStationNum() > 0) phoneSeen = true;
+      if (!phoneSeen) wifiTick();
+      else if (wfState != WF_WAIT) { if (wfState == WF_JOIN && WiFi.status() != WL_CONNECTED) WiFi.disconnect(); wifiLookIn(3000); }
+      if (WiFi.status() == WL_CONNECTED) break;
+    }
+    bool down = touchPoint(x, y);
+    if (down) { lx = x; ly = y; }
+    else if (wasTouching && inBox(lx, ly, W - 120, H - 48, 120, 48)) break;
+    wasTouching = down;
+    delay(5);
+  }
+  if (wm.getConfigPortalActive()) wm.stopConfigPortal();
   String tz = tzParam.getValue();
   if (tz.length() > 3 && tz != tzString) { tzString = tz; prefs.putString("tz", tzString); }
-  wifiOK = ok && WiFi.status() == WL_CONNECTED;
-  if (wifiOK) {
-    configTzTime(tzString.c_str(), "pool.ntp.org", "time.nist.gov");
-    MDNS.begin("dragonlair"); MDNS.addService("http", "tcp", 80);
-  }
-  needRedraw = true;
+  if (WiFi.status() == WL_CONNECTED) wifiUp(); else { wifiOK = false; wfRounds = 0; wifiLookIn(3000); }
+  if (webUp) server.begin();
+  lastActivity = millis(); needRedraw = true;
+}
+void startWifi() {   // when the lair starts: a saved network if one is in range, otherwise the setup page
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(false);   // wifiTick does this, and can change to another network
+  loadNets();
+  wifiLookIn(0);
+  if (nets.size()) while (!wifiOK && wfRounds == 0) { wifiTick(); delay(20); }
+  if (!wifiOK) startWifiPortal(false);
 }
 
 /* ============================================================ web: receiving dragons from the app */
@@ -1769,8 +2065,8 @@ void setup() {
 
   if (!prefs.getBool("calOK", false)) runCalibration();
   wm.addParameter(&tzParam);
-  startWifiPortal(false);
-  setupWeb();
+  startWifi();
+  setupWeb(); webUp = true;
   needRedraw = true;
 }
 
@@ -1779,7 +2075,6 @@ int tx = 0, ty = 0;                 // where the finger was last seen
    A black picture alone saves almost nothing on this kind of screen (the backlight shines either way);
    turning the backlight down is what saves power. A dim line shows it's still on; a tap wakes it. */
 const unsigned long SLEEP_AFTER = 120000;
-bool sleeping = false; unsigned long lastActivity = 0;
 void drawSleep() {
   lcd.fillScreen(TFT_BLACK);
   lcd.setFont(&fonts::FreeSerif9pt7b); lcd.setTextColor(lcd.color565(110, 100, 80)); lcd.setTextDatum(middle_center);
@@ -1787,16 +2082,22 @@ void drawSleep() {
   String t = clockStr(true); lcd.drawString(String("The Dragon Lair") + (t.length() ? "  -  " + t : String("")), W / 2, y);
   lcd.drawString("Tap to wake", W / 2, y + 22); lcd.setTextDatum(top_left);
 }
-void goToSleep() { sleeping = true; ledOff(); drawSleep(); lcd.setBrightness(20); }
+bool grownupScreen() { return screen == S_PARENT || screen == S_PARENTKID || screen == S_KIDTIME || screen == S_MINUTES; }
+void goToSleep() {
+  if (parentOK) { parentOK = false; if (grownupScreen()) screen = S_HOME; }   // don't wake up inside the grown-up part
+  sleeping = true; ledOff(); drawSleep(); lcd.setBrightness(20);
+}
 void wakeUp() { if (!sleeping) return; sleeping = false; lastActivity = millis(); lcd.setBrightness(200); portraitId = -1; needRedraw = true; }
 void loop() {
   server.handleClient();
+  wifiTick();
   int x, y;
   bool down = touchPoint(x, y);
   static std::vector<int16_t> pxs, pys;               // where the finger has been during this press
   if (down) { tx = x; ty = y; if (!touching) { pxs.clear(); pys.clear(); } if (pxs.size() < 60) { pxs.push_back(x); pys.push_back(y); } }
   if (down) lastActivity = millis();
   if (sleeping) {   // any touch just wakes it up; it doesn't press anything
+    if (unlockedP >= 0 && millis() - lastTouch > 180000) unlockedP = -1;   // away for 3 minutes: locked again
     if (down) { waitRelease(); touching = false; lastTouch = millis(); wakeUp(); }
     else { static unsigned long lastSleepDraw = 0; if (millis() - lastSleepDraw > 60000) { lastSleepDraw = millis(); drawSleep(); } delay(20); return; }
   }
@@ -1827,13 +2128,14 @@ void loop() {
   }
   lessonTick();
   if (unlockedP >= 0 && millis() - lastTouch > 180000 && !touching && screen != S_LESSON) { unlockedP = -1; }
-  if (parentOK && millis() - lastTouch > 120000) { parentOK = false; if (screen == S_PARENT || screen == S_PARENTKID) { screen = S_HOME; needRedraw = true; } }
+  if (parentOK && millis() - lastTouch > 120000) { parentOK = false; if (grownupScreen()) { screen = S_HOME; needRedraw = true; } }
   static unsigned long lastTick = 0;
   if (millis() - lastTick > 30000) {   // keep the clock and bars current, without repainting the whole screen
     lastTick = millis();
     if (screen == S_BASE) needRedraw = true; else if (screen == S_HOME) drawHomeClock(); else if (screen == S_GARDEN && growGarden()) needRedraw = true;
     if (lairDirty) saveLair();
   }
+  playTick();
   if (needRedraw) redraw();
   delay(10);
 }
