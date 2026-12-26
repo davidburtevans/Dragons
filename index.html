@@ -165,6 +165,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 #mistCover{display:none;position:absolute;inset:0;z-index:600;background:#e9e3d6;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#6e1610;font-style:italic}
 #mistCover img{width:150px;height:150px}
 .misted #mistCover{display:flex}.misted #pmap,.misted .pmapbtns{visibility:hidden}
+.misted .pmapbtns .js-chat{visibility:visible}.misted .pmapbtns{z-index:610}
 .flipped #pmap{transform:rotate(180deg)}
 .w-mirror #pmap{transform:scaleX(-1)}
 .w-spin #pmap{animation:wspin 40s linear infinite}
@@ -373,7 +374,7 @@ body.skyhome #home .hero p,body.skyhome #heroRose,body.skyhome #hmModes .modehea
 body.skyhome #home main{flex:1;display:flex;flex-direction:column;justify-content:flex-end;width:100%;box-sizing:border-box;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
 body.skyhome #hmModes{margin-bottom:6px}
 body.skyhome .mode{display:block;width:min(82vw,340px);min-height:44px;margin:8px auto;padding:3px 4px;text-align:center;border:3px solid #fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-body.skyhome .mode>span{display:none}body.skyhome .mode b{margin:0;font-size:clamp(15px,4.7vw,22px);white-space:nowrap}
+body.skyhome .mode>span{display:none}body.skyhome .mode b{margin:0;font-size:clamp(15px,4.7vw,19.5px);white-space:nowrap}
 body.skyhome .mode.mq{background:#b48a4f}body.skyhome .mode.mh{background:#4c9a3f}body.skyhome .mode.ms{background:#1563a8}
 #homeBar{display:none}
 body.skyhome #installBtn{width:auto!important;margin:0 auto 4px!important;display:block;min-height:34px;font-size:14px;padding:4px 14px;background:transparent;color:var(--skybot);border-color:var(--skybot)}body.skyhome #installBtn.hidden{display:none}
@@ -485,6 +486,9 @@ body.mm-hike:not(.bs-dark) .modehead.mh-hike{color:#fff}
 body.bs-dark{--bgimg:none!important;--tint:#111;--paper:#000;--card:rgba(255,255,255,.06);--ink:#f0f0f0;--muted:#b5b5b5;--line:rgba(255,255,255,.28);--tex:none;--rubric:#ff8a65;--quest:#c9a6ff;--sign:#8fc3ff;--gold:#e8c35a}
 body.bs-dark,body.bs-dark .overlay,body.bs-dark #scavp,body.bs-dark #hDark{background:#000!important;color:#f0f0f0}
 body.bs-dark button{background:#111;color:#f0f0f0;border-color:#888}body.bs-dark button.primary,body.bs-dark button.on{background:#f0f0f0;color:#000;border-color:#f0f0f0}body.bs-dark button.ember{background:#b3402a;color:#fff;border-color:#b3402a}
+/* battery saver keeps the same home screen: black, with the picture and buttons in dark colors (see skyDark) */
+body.skyhome.bs-dark{--skytop:#cdbf9c;--skybot:#cdbf9c}body.skyhome.bs-dark #home .hero h1{color:var(--skytop)!important}body.bs-dark .hbico{background:transparent;color:var(--skybot)}body.skyhome.bs-dark .mode{box-shadow:none;border-color:#6b6b6b}
+body.skyhome.bs-dark .mode.mq,body.skyhome.bs-dark .mode.mh,body.skyhome.bs-dark .mode.ms{background:#000;color:var(--skybot)}
 body.bs-dark input,body.bs-dark textarea,body.bs-dark select{background:#111;color:#f0f0f0;border-color:#666}
 body.bs-dark .sheet,body.bs-dark .hsheet,body.bs-dark .ptop,body.bs-dark header,body.bs-dark .tabs,body.bs-dark .card,body.bs-dark .htool{background:#000!important;color:#f0f0f0}
 body.bs-dark .msgtxt{background:#1a1a1a;color:#f0f0f0;border-color:#444}body.bs-dark .msg.mine .msgtxt{background:#f0f0f0;color:#000}body.bs-dark .chatlist{background:#050505}
@@ -947,9 +951,9 @@ var SITE = '';   // the GitHub Pages address, filled in when the Android app is 
 var APK = '';    // where the newest Android app download lives, filled in when the Android app is built
 function nplug(n) { return NATIVE ? capacitorExports.registerPlugin(n) : null; }
 var NUpd = nplug('CapacitorUpdater');
-var APP_NATIVE = 41;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
+var APP_NATIVE = 42;   // the Android app build these files need (raise it, and "native" in version.json, only when the app's add-ons change)
 if (NUpd) try { NUpd.notifyAppReady().catch(function () {}); } catch (e) {}
-var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share'), NCam = nplug('Camera'), NApp = nplug('App'), NFO = nplug('FileOpener');
+var BGGeo = nplug('BackgroundGeolocation'), NNotif = nplug('LocalNotifications'), NFs = nplug('Filesystem'), NShare = nplug('Share'), NCam = nplug('Camera'), NApp = nplug('App'), NFO = nplug('FileOpener'), NPin = nplug('AppPin');
 var BASE = NATIVE && SITE ? SITE : location.origin + location.pathname;   // QR codes and links always point at the real website
 
 var DEF = { name: '', stops: [], quests: [], decl: 0, units: 'ft', pace: 2.5, teams: 2, finale: false,
@@ -1229,6 +1233,7 @@ function saveTilesHere(urls, report) {   // the Android app: same job as the ser
 function gpsClass(a) { return a <= 10 ? 'good' : a <= 25 ? 'ok' : 'bad'; }
 function paintGps(txt, cls) { var els = document.querySelectorAll('.js-gps'); for (var i = 0; i < els.length; i++) { els[i].textContent = txt; els[i].className = 'gps js-gps ' + cls; } }
 function onFix(p) {
+  if (questPaused() && !(hk && hk.rec) && !gpsNeededOnce) return;   // a last position arriving just after the quest was paused
   if (p && p.coords && !(onFix._sv > Date.now() - 36e5)) { onFix._sv = Date.now(); save('jr.skyloc', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }); }   // for the home sky
   fix = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, t: Date.now() };
   if (typeof trPoint === 'function') trPoint();
@@ -1239,7 +1244,8 @@ function onFix(p) {
   if (map) drawMe();
   if (centerWanted && !(centerWanted.once && fix.acc > 60)) { var cwOnce = centerWanted.once; try { centerWanted.m.setView([fix.lat, fix.lon], Math.max(centerWanted.m.getZoom(), centerWanted.z)); } catch (e) {} centerWanted = null; gpsNeededOnce = false; if (cwOnce) { gpsOneShotEnd(); msgToastLocal('Found you. GPS is off again to save battery (tap GPS to keep it on).'); } }
   if (hmap && !$('hike').classList.contains('hidden')) hikeOnFix();
-  if (wayTo) { if (wayTo.why === 'out' && SP && SP.h && SP.h.a) { var wp = svEdgePt(SP.h.a, fix.lat, fix.lon); if (wp) { wayTo.lat = wp.lat; wayTo.lon = wp.lon; } } wayDraw(); }
+  if (wayTo) { var wa = wayTo.why !== 'out' ? null : !$('play').classList.contains('hidden') ? hunt.area : SP && SP.h && SP.h.a;   // the boundary of the game on screen, not one left over from another game
+    if (wa && wa.length >= 3) { var wp = svEdgePt(wa, fix.lat, fix.lon); if (wp) { wayTo.lat = wp.lat; wayTo.lon = wp.lon; } } wayDraw(); }
   if (typeof svOnFix === 'function') { svOnFix(); if (svMap && !$('scav').classList.contains('hidden')) { if (svMe) svMe.setLatLng([fix.lat, fix.lon]); else svDrawArea(); } }
 }
 var gpsErr = 0, watchId = null;
@@ -1268,8 +1274,10 @@ function stopGps() {
    and rests (a quick check every 30 seconds) after 3 minutes standing still, except during a quest. */
 var gpsPoll = null, gpsResting = false, gpsAnchor = null;
 var gpsOff = false, gpsNeededOnce = false;   // gpsOff: turned off by tapping the GPS badge
+function questPaused() { return !!(game && game.active && game.paused && !$('play').classList.contains('hidden')); }
 function gpsNeeded() {
   if (gpsOff) return false;
+  if (questPaused() && !(hk && hk.rec) && !gpsNeededOnce) return false;   // a paused quest doesn't use GPS
   var vis = function (id) { return !$(id).classList.contains('hidden'); };
   return gpsNeededOnce || vis('play') || vis('hike') || !!(hk && hk.rec) || (vis('scavp') && typeof svState === 'function' && ['join', 'none'].indexOf(svState()) < 0) || (vis('scav') && vis('svArea')) || (vis('leader') && vis('mapPanel'));
 }
@@ -1303,9 +1311,10 @@ document.addEventListener('visibilitychange', gpsUpdate);
 setTimeout(gpsUpdate, 0);
 /* Tap the GPS badge for help when location isn't working */
 function gpsBusy() {   // something that depends on GPS is running
-  return (game && game.active && !$('play').classList.contains('hidden')) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done && typeof svState === 'function' && svState() === 'play') || !!(hk && hk.rec);
+  return (game && game.active && !game.paused && !$('play').classList.contains('hidden')) || (typeof SP !== 'undefined' && SP && SP.joined && !SP.done && typeof svState === 'function' && svState() === 'play') || !!(hk && hk.rec);
 }
 function gpsToggle() {
+  if (questPaused()) { msgToastLocal('The quest is paused, so GPS is off. Resume it from the Parent menu.', 4000); return; }
   if (gpsOff) { gpsOff = false; gpsUpdate(); msgToastLocal('GPS on', 1000); return; }
   if (watchId == null && !gpsPoll) { gpsOff = false; gpsNeededOnce = true; gpsUpdate(); msgToastLocal('GPS on', 1000); return; }
   if (gpsBusy()) { overlay('<h2>Turn GPS off?</h2><p>' + (hk && hk.rec ? 'Your track stops recording where you are' : 'Signs, hidden spots and the boundary won\u2019t work') + ' until you turn it back on.</p><button class="ember" data-ov="gpsoffyes">Turn GPS off</button><button data-ov="close">Keep it on</button><button class="small" data-ov="gpshelp">GPS help</button>'); return; }
@@ -1400,9 +1409,9 @@ function skyState(t) {
 }
 /* the 1080 x 2400 artwork's own coordinates: the arc rises from behind the mountains at the sides */
 function skyArc(f) { return { x: -60 + 1200 * f, y: 1010 - 680 * Math.sin(Math.PI * f) }; }
-function drawMoon(c, x, y, r, ph, night) {
+function drawMoon(c, x, y, r, ph, night, shade) {
   var k = Math.cos(2 * Math.PI * ph), waxing = ph < 0.5, rx = Math.abs(k) * r;
-  if (night) { c.fillStyle = '#3d3d3d'; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); }   // the dark part hides the stars
+  if (night) { c.fillStyle = shade || '#3d3d3d'; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); }   // the dark part hides the stars
   if (Math.abs(ph - 0.5) < 0.02) { c.fillStyle = night ? '#ffffff' : 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); return; }
   if (ph < 0.02 || ph > 0.98) return;   // new moon: nothing lit
   c.fillStyle = night ? '#ffffff' : 'rgba(255,255,255,.85)'; c.beginPath();
@@ -1418,28 +1427,48 @@ document.addEventListener('click', function (e) {
   var bx = [null, [489, 894, 567, 934], [435, 781, 625, 934], [386, 702, 675, 934], [360, 626, 706, 934], [340, 570, 720, 940]][skyLevel()];   // the antlers, by size
   if (bx && x > bx[0] - 50 && x < bx[2] + 50 && y > bx[1] - 50 && y < bx[3] + 30) { lairHtml.troph = true; overlay(lairHtml()); }
 });
+/* battery saver: a black screen uses the least power, so the rabbit, dragon and mountains are a very dark tan that fades to black at the bottom main button
+   (kept, so it's worked out once per size), and the sun, moon and stars are a dimmer tan */
+var skyLn = { key: '', cv: null }, DARKTAN = '#43351f', DIMTAN = '#a89a78';
+function skyDark(fg, lvl, W, H, sc, ox) {
+  var bt = document.querySelector('#hmModes .mode.ms').getBoundingClientRect();
+  var end = bt.height ? Math.round((bt.bottom + window.scrollY) * H / innerHeight / sc) : 2090; end = Math.max(end, 1400); var start = Math.min(1000, end * 0.6);   // in the artwork's own coordinates
+  var key = [lvl, W, H, end].join(); if (skyLn.key === key) return skyLn.cv;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var c = cv.getContext('2d'); c.setTransform(sc, 0, 0, sc, ox, 0);
+  c.drawImage(fg, 0, 0, 1080, 2400);
+  c.globalCompositeOperation = 'source-in';
+  var g = c.createLinearGradient(0, start, 0, end); g.addColorStop(0, DARKTAN); g.addColorStop(1, '#000000');
+  c.fillStyle = g; c.fillRect(0, 0, 1080, 2400);
+  skyLn = { key: key, cv: cv }; return cv;
+}
 function skyDraw() {
   var cv = $('skyCv'); if (!cv || !document.body.classList.contains('skyhome') || !SKY.cur) return;
   var dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  var c = cv.getContext('2d'), st = SKY.cur, night = st.night, lvl = skyLevel();
+  var c = cv.getContext('2d'), st = SKY.cur, night = st.night, lvl = skyLevel(), dark = document.body.classList.contains('bs-dark');
   var sc = Math.max(W / 1080, H / 2400), ox = (W - 1080 * sc) / 2;   // cover the screen, pinned to the top
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = night ? '#333333' : '#efe3c4'; c.fillRect(0, 0, W, H);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = dark ? '#000000' : night ? '#333333' : '#efe3c4'; c.fillRect(0, 0, W, H);
   c.setTransform(sc, 0, 0, sc, ox, 0);
   if (night) { var stars = skyImg('B_N_S'); if (stars.complete && stars.naturalWidth) c.drawImage(stars, 0, 0, 1080, 2400); }
   if (st.sun != null && !night) { var p = skyArc(st.sun); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(p.x, p.y, 80, 0, 2 * Math.PI); c.fill(); }
-  if (st.moon != null) { var q = skyArc(st.moon); drawMoon(c, q.x, q.y, 66, st.phase, night); }
-  var fg = skyImg((night ? 'B_N_' : 'B_D_') + lvl); if (fg.complete && fg.naturalWidth) c.drawImage(fg, 0, 0, 1080, 2400);
+  if (st.moon != null) { var q = skyArc(st.moon); drawMoon(c, q.x, q.y, 66, st.phase, night || dark, dark ? '#1c1c1c' : ''); }
+  var fg = skyImg((night || dark ? 'B_N_' : 'B_D_') + lvl); if (!fg.complete || !fg.naturalWidth) return;
+  if (!dark) { c.drawImage(fg, 0, 0, 1080, 2400); return; }
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = DIMTAN; c.fillRect(0, 0, 1080, 2400);   // dims the sun, moon and stars; black stays black
+  c.globalCompositeOperation = 'destination-out'; c.drawImage(fg, 0, 0, 1080, 2400);   // the sun and moon still go down behind the mountains
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.drawImage(skyDark(fg, lvl, W, H, sc, ox), 0, 0);
+  c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#000000'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
 }
 /* every half minute: if a new 10-minute step has begun, glide the sun and moon to their new places */
 function skyTick(instant) {
   if (!document.body.classList.contains('skyhome')) return;
   var step = Math.floor(Date.now() / 6e5); if (step === SKY.step && !instant) return;
   SKY.step = step;
-  var to = skyState(step * 6e5), from = SKY.cur;
+  var to = skyState(step * 6e5), from = SKY.cur, dark = document.body.classList.contains('bs-dark');
   document.body.classList.toggle('sky-night', to.night);
-  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', to.night ? '#333333' : '#efe3c4');
-  if (instant || !from || from.night !== to.night || (from.sun == null) !== (to.sun == null) || (from.moon == null) !== (to.moon == null)) { SKY.cur = to; skyDraw(); return; }
+  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', dark ? '#000000' : to.night ? '#333333' : '#efe3c4');
+  if (instant || dark || !from || from.night !== to.night || (from.sun == null) !== (to.sun == null) || (from.moon == null) !== (to.moon == null)) { SKY.cur = to; skyDraw(); return; }
   var t0 = performance.now(); cancelAnimationFrame(SKY.anim);
   (function frame(now) {
     var u = Math.min(1, (now - t0) / 1500), ease = u * u * (3 - 2 * u);
@@ -1458,7 +1487,7 @@ function homeShow() {
   $('home').querySelector('.hero').classList.toggle('hidden', !!homeMode);
   ['home', 'quest', 'scav'].forEach(function (k) { document.body.classList.toggle('m-' + k, k === (homeMode || 'home')); });
   document.body.classList.toggle('mm-quest', homeMode === 'quest'); document.body.classList.toggle('mm-scav', homeMode === 'scav');
-  var sky = !homeMode && !document.body.classList.contains('bs-dark');
+  var sky = !homeMode;
   document.body.classList.toggle('skyhome', sky); if (!sky) document.body.classList.remove('sky-night'); else skyTick(true);
   window.scrollTo(0, 0);
 }
@@ -1520,6 +1549,7 @@ var centerWanted = null;
 function gpsOneShotEnd() { clearTimeout(gpsOneShot); gpsOneShot = null; centerWanted = null; gpsNeededOnce = false; if (!gpsBusy()) { gpsOff = true; gpsUpdate(); } }
 var gpsOneShot = null;   // GPS was off: turn it on just long enough to find you, then off again
 function centerMe(m, z) {
+  if (m === pmap && questPaused()) { msgToastLocal('The quest is paused, so GPS is off. Resume it from the Parent menu.', 4000); return; }
   if (gpsOff) {
     gpsOff = false; gpsNeededOnce = true; clearTimeout(gpsOneShot);
     gpsOneShot = setTimeout(function () { gpsOneShotEnd(); msgToastLocal('Couldn\u2019t find you yet, so GPS is off again. Go outside under open sky and try again.'); }, 45000);
@@ -1909,7 +1939,7 @@ function huntCode(team) {
     q: hunt.quests.map(function (q) { return [q.type, r6(q.glat), r6(q.glon), r6(q.ilat), r6(q.ilon), q.p || {}]; }),
     hz: (hunt.hazards || []).map(function (h) { return [h.type, r6(h.lat), r6(h.lon), Math.round(h.r * 10) / 10, +h.secs || 0, +h.mult || 0, +h.times || 0, h.how === 'walk' ? 0 : 1, Math.round((+h.len || 0) * 10) / 10, +h.shakes || 0, ['spin', 'mirror', 'flip'].indexOf(h.mode || 'spin'), +h.turn || 0]; }),
     o: teamOrder(one ? 0 : team), tn: one ? '' : hunt.teamNames[team], tc: one ? '' : TEAM_COLORS[team],
-    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpForHunt(true), gk: grpKeyOf(hunt.g), lt: hunt.live ? 1 : 0, or: hunt.offR || 0, ba: (hunt.area || []).length >= 3 ? hunt.area.map(function (p) { return [r6(p[0]), r6(p[1])]; }) : 0 };
+    a: startAtValue(), lm: +hunt.limit || 0, z: Date.now(), r: hunt.roster || [], g: grpLeads(), gk: grpKeyOf(hunt.g), lt: hunt.live ? 1 : 0, or: hunt.offR || 0, ba: (hunt.area || []).length >= 3 ? hunt.area.map(function (p) { return [r6(p[0]), r6(p[1])]; }) : 0 };
   if (window.BX) BX.pack(c);   // which dragon boxes are where
   return packCode(c);
 }
@@ -2791,7 +2821,8 @@ function sendToLair(i) {
   var lair = load(K.lair) || [], x = lair[i]; if (!x) return;
   var addr = lairAddress();
   var d = Dragons.fromCode(x.code, x.dn); if (!d) return;
-  var site = location.origin + location.pathname.replace(/[^\/]*$/, '');
+  // the lair's page downloads the picture itself, so it needs the real website: inside the Android app, location.origin is only https://localhost
+  var site = BASE.replace(/[^\/]*$/, '');
   // send the picture's file name when there is one, so the lair gets the real art (even if this phone saved the dragon without it)
   var code = d.file || (d.img ? d.img.split('/').pop() : d.code);
   var q = 'p=' + encodeURIComponent(x.player || 'Tracker') + '&d=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(d.name) +
@@ -2813,6 +2844,7 @@ function beeps(pattern) {
   try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {}
 }
 function keepAwake() {
+  if (game && game.active && game.paused) return;   // paused: let the screen and GPS rest
   try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { wake = w; }, function () {}); } catch (e) {}
   // the Android app: keep following the GPS with the screen off or the phone in a pocket (Android shows a notification while it runs),
   // so the trail keeps growing out of Wi-Fi range and goes to the Quest Leader when there's a way to send it
@@ -2821,6 +2853,20 @@ function keepAwake() {
 setTimeout(function () { if (game && game.active) keepAwake(); }, 3000);   // a quest that was running when the app closed
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && game && game.active) keepAwake(); });
 
+/* Pausing stops everything that follows you: GPS, the boundary, the live trail and the arrow. You can go home and finish later. */
+function pauseQuest() {
+  var now = Date.now(); game.paused = now; game.outB = 0; game.inCount = 0; save(K.game, game);
+  $('svRed').classList.add('hidden'); wayShow(null);
+  gpsNeededOnce = false; centerWanted = null; try { if (wake) wake.release(); } catch (e) {} wake = null;
+  if (!hk.rec) hBgStop();
+  gpsUpdate(); trFlush(true); showPlay(); tick();
+}
+function resumeQuest() {
+  var now = Date.now(); game.start += now - game.paused; game.paused = 0; game.lastT = now;
+  game.last = null; game.backIn = (hunt.area || []).length >= 3;   // walking back from the house isn't "out of bounds": the boundary counts again once they're inside it
+  save(K.game, game); fix = null; gpsOff = false; gpsUpdate(); keepAwake(); showPlay();
+  if ((game.recall || game.warn5) && game.base) wayShow(game.base, 'Back to the start', game.recall ? 'recall' : 'warn');
+}
 function startGame(player) {
   wayShow(null); setTimeout(function () { questElev(); }, 3000);
   setTimeout(function () { if (typeof photosChanged === 'function') photosChanged(); }, 400);
@@ -2938,7 +2984,7 @@ function showPlay() {
   if (game.hz) restoreHazards();
   var s = target();
   $('pStep').textContent = game.recall ? "Time's up" : 'Sign ' + (game.idx + 1) + ' of ' + game.order.length;
-  $('pClue').textContent = game.recall ? 'Head back to where you started (the flag on your map).' : aq ? 'Follow the star on your map to ' + QUESTS[aq.type].item + '.' : ((s && s.clue) || (window.BX && BX.hotOn() ? 'The dragon is close, but no map can show it. Follow the heat!' : 'Find the dragon sign on your map.'));
+  $('pClue').textContent = game.paused ? 'The quest is paused. GPS and the boundary are off until you tap Parent, then Resume the quest.' : game.recall ? 'Head back to where you started (the flag on your map).' : aq ? 'Follow the star on your map to ' + QUESTS[aq.type].item + '.' : ((s && s.clue) || (window.BX && BX.hotOn() ? 'The dragon is close, but no map can show it. Follow the heat!' : 'Find the dragon sign on your map.'));
   navDisplay();
 }
 function navDisplay() {
@@ -2946,12 +2992,13 @@ function navDisplay() {
   if (window.BX && BX.hotDraw()) { $('pNav').classList.add('hidden'); return; }
   $('pNav').classList.toggle('hidden', lvl < 2);
   if (lvl < 2) { $('pSub').textContent = ''; return; }
+  if (game.paused) { $('pBear').textContent = '---°'; $('pCard').textContent = 'PAUSED'; $('pDist').textContent = ''; $('pSub').textContent = 'GPS is off'; return; }
   if (!fix || !s) { $('pBear').textContent = '---°'; $('pCard').textContent = 'waiting for GPS'; $('pDist').textContent = ''; $('pSub').textContent = ''; return; }
   var d = dist(fix, s), mag = ((bearing(fix, s) - (parseFloat(hunt.decl) || 0)) % 360 + 360) % 360, flip = flipped();
   if (flip) { var fm = game.flipMode || 'flip'; mag = fm === 'mirror' ? (360 - mag) % 360 : fm === 'spin' ? (mag + wightAngle()) % 360 : (mag + 180) % 360; }
   var deg = Math.round(mag) % 360;
   $('pBear').textContent = (deg < 10 ? '00' : deg < 100 ? '0' : '') + deg + '°';
-  $('pCard').textContent = game.paused ? 'PAUSED' : cardinal(mag) + (hunt.decl ? ' magnetic' : '');
+  $('pCard').textContent = cardinal(mag) + (hunt.decl ? ' magnetic' : '');
   if (lvl >= 3) { var ct = d > 25 && !(game.aq >= 0) ? climbTxt('q' + (hunt.id || ''), fix, s) : ''; $('pDist').textContent = flip ? backwards(fmtDist(d)) : fmtDist(d); $('pSub').textContent = '≈ ' + (flip ? backwards(paces(d)) : paces(d)) + ' paces' + (ct ? ' \u00b7 ' + ct : ''); }
   else { $('pDist').textContent = ''; $('pSub').textContent = ''; }
 }
@@ -2991,7 +3038,8 @@ function step() {
   save(K.game, game);
 }
 function boundStep() {   // the quest's boundary: warn when a tracker walks out, and tell the Quest Leader
-  var a = hunt.area || []; if (a.length < 3 || !fix || fix.acc > 40 || !game || !game.active) return;
+  var a = hunt.area || []; if (a.length < 3 || !fix || fix.acc > 40 || !game || !game.active || game.paused) return;
+  if (game.backIn) { if (!svInside(a, fix.lat, fix.lon)) return; game.backIn = false; save(K.game, game); }   // just resumed: still on the way back
   var out = !svInside(a, fix.lat, fix.lon) && svEdgeDist(a, fix.lat, fix.lon) > Math.max(5, Math.min(fix.acc, 15));
   if (out && !game.outB) {
     game.outB = Date.now(); game.outN = (game.outN || 0) + 1; save(K.game, game);
@@ -3000,13 +3048,20 @@ function boundStep() {   // the quest's boundary: warn when a tracker walks out,
     $('svRed').classList.remove('hidden'); setTimeout(function () { $('svRed').classList.add('hidden'); }, 6000);
     var wp = svEdgePt(a, fix.lat, fix.lon); if (wp) wayShow(wp, 'Back inside the red line', 'out');
     boundTell('\u26a0\ufe0f ' + (game.player || myName()) + ' left the quest area');
+  } else if (out && !boundStep.told) {   // the app was reopened while outside: show the arrow again
+    var wq = svEdgePt(a, fix.lat, fix.lon); if (wq) wayShow(wq, 'Back inside the red line', 'out');
   } else if (!out && game.outB && svInside(a, fix.lat, fix.lon)) {
     var gone = Math.round((Date.now() - game.outB) / 1000); game.outB = 0; save(K.game, game);
     $('svRed').classList.add('hidden'); beep([523, 784]); if (wayTo && wayTo.why === 'out') wayShow(null);
     boundTell('\u2705 ' + (game.player || myName()) + ' is back inside the quest area (' + fmtTime(gone) + ' outside)');
   }
+  boundStep.told = !!game.outB;
 }
-function boundTell(text) { if (hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on) msgSend(hunt.g, { k: 'm', x: text }).catch(function () {}); }
+var BOUNDMSG = /^(\u26a0\ufe0f .* left the quest area|\u2705 .* is back inside the quest area \(.*\))$/;
+function boundTell(text) {   // tells the Quest Leader. The leader's own phone doesn't tell the trackers about itself
+  if ((game && game.from === 'leader') || (hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].lead)) return;
+  if (hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on) msgSend(hunt.g, { k: 'm', x: text }).catch(function () {});
+}
 function arrive(s) {
   if (s.kind === 'base') { finish("Time's up: back at the start"); return; }
   if (s.kind === 'quest') { completeQuest(); return; }
@@ -3107,6 +3162,7 @@ $('pAbandon').addEventListener('click', function () {
 
 /* ---- journal & clock ---- */
 $('wayBtn').addEventListener('click', function () {
+  if (questPaused()) { msgToastLocal('The quest is paused, so GPS is off. Resume it from the Parent menu.', 4000); return; }
   if (wayTo) { wayShow(null); return; }
   if (game && game.base) wayShow(game.base, 'Back to the start', 'ask');
   else msgToastLocal('The start gets marked once your GPS is steady. Try again in a moment.', 4000);
@@ -3371,9 +3427,33 @@ function showAdventure(id) {
 }
 
 /* ---- parent code & menu ---- */
-var pinEntry = '';
+var pinEntry = '', pinWant = null;   // pinWant: a code asked for somewhere other than the Parent button, { code, then }
+/* ---- keeping the app on the screen (Android's app pinning), with a way out that doesn't need Android's own buttons ---- */
+function pinState() { return NPin ? NPin.status().then(function (r) { return !!(r && r.pinned); }, function () { return null; }) : Promise.resolve(null); }   // null: this phone can't
+function pinDraw() {
+  var el = $('pinBox'); if (!el) return;
+  pinState().then(function (on) {
+    if (on == null) { el.innerHTML = ''; return; }
+    el.innerHTML = on ? '<button data-ov="unpin">Unpin the app</button>' : '<button data-ov="pinapp">Pin the app to the screen</button>';
+  });
+}
+function pinApp() {
+  save('jr.pincode', hunt.pin || '');   // the code that unpins it, even if another quest is loaded later
+  NPin.pin().then(function () { msgToastLocal('If Android asks, tap Got it. To unpin: Parent menu or Settings, then Unpin the app.', 7000); }, function () { overlay('<h2>Couldn\u2019t pin the app</h2><p>Android didn\u2019t allow it on this phone.</p><button data-ov="close">OK</button>'); });
+}
+function pinOff() {
+  var after = function () { return new Promise(function (ok) { setTimeout(ok, 700); }).then(pinState); };
+  NPin.unpin().catch(function () {}).then(after).then(function (on) {
+    if (!on) { msgToastLocal('Unpinned. If Android asks to pin it again, say no.', 4000); return; }
+    overlay('<h2>Still pinned</h2><p>This pin was made by Android, and Android won\u2019t let the app undo it. Hold Back and Recents together, or restart the phone.</p><p>Next time, pin it from the Parent menu or Settings here. Then this button can unpin it.</p><button data-ov="close">OK</button>');
+  });
+}
+function pinAsk() {   // Settings has no code of its own, so ask for the one that was set when it was pinned
+  var c = load('jr.pincode') || hunt.pin; if (!c) { pinOff(); return; }
+  pinEntry = ''; pinWant = { code: String(c), then: pinOff }; pinPad('');
+}
 $('parentBtn').addEventListener('click', function () {
-  if (!hunt.pin) { parentMenu(); return; }
+  pinWant = null; if (!hunt.pin) { parentMenu(); return; }
   pinEntry = ''; pinPad('');
 });
 function pinPad(note) {
@@ -3384,16 +3464,18 @@ function pinPad(note) {
 function parentMenu() {
   overlay('<h2>Parent menu</h2>' + (hunt.pin ? '' : '<p style="font-size:15px">No parent code was set for this quest.</p>') +
     '<button data-ov="go">Back to the quest</button>' +
-    (game.paused ? '<button data-ov="unpause">Resume timer</button>' : '<button data-ov="pause">Pause this phone</button>') +
+    (game.paused ? '<button class="ember" data-ov="unpause">Resume the quest</button>' : '<button data-ov="pause">Pause the quest</button>') +
     (Date.now() < game.start ? '<button data-ov="startnow">Start now</button>' : '<button data-ov="skip">Skip this sign</button>') +
-    '<button data-ov="levels">Change help level</button><button class="primary" data-ov="end">End quest</button>');
+    '<button data-ov="levels">Change help level</button><div id="pinBox" style="display:contents"></div><button class="primary" data-ov="end">End quest</button><p class="hint" id="bxHere">' + (window.BX ? BX.here() : '') + '</p>');
+  pinDraw();
 }
 function overlay(html) { setTimeout(ovClockShow, 0); stopScan(); if (advMap) { try { advMap.remove(); } catch (e) {} advMap = null; } if (typeof peekM !== 'undefined' && peekM) { try { peekM.remove(); } catch (e) {} peekM = null; } $('ov').innerHTML = html; $('ov').classList.remove('hidden'); }
 $('ov').addEventListener('click', function (e) {
   var key = e.target.getAttribute('data-key');
   if (key != null) {
     if (key === 'Clear') pinEntry = ''; else if (key === 'Back') pinEntry = pinEntry.slice(0, -1); else pinEntry += key;
-    if (pinEntry.length >= hunt.pin.length) { if (pinEntry === hunt.pin) { pinEntry = ''; parentMenu(); } else { pinEntry = ''; pinPad('Wrong code'); } }
+    var want = pinWant ? pinWant.code : hunt.pin;
+    if (pinEntry.length >= want.length) { if (pinEntry === want) { pinEntry = ''; if (pinWant) { var pt = pinWant.then; pinWant = null; $('ov').classList.add('hidden'); pt(); } else parentMenu(); } else { pinEntry = ''; pinPad('Wrong code'); } }
     else pinPad('');
     return;
   }
@@ -3460,6 +3542,9 @@ $('ov').addEventListener('click', function (e) {
     return;
   }
   if (a === 'close') { $('ov').classList.add('hidden'); return; }
+  if (a === 'pinapp') { $('ov').classList.add('hidden'); pinApp(); return; }
+  if (a === 'unpin') { $('ov').classList.add('hidden'); pinOff(); return; }
+  if (a === 'unpinask') { pinAsk(); return; }
   if (a === 'scan') { scanQR(); return; }
   if (a === 'phagain') { $('ov').classList.add('hidden'); takePhoto(camCtx); return; }
   if (a === 'camfile') { $('ov').classList.add('hidden'); $('camIn').value = ''; $('camIn').click(); return; }
@@ -3552,8 +3637,8 @@ $('ov').addEventListener('click', function (e) {
   if (a === 'done') { $('play').style.borderTop = ''; setRole(role); return; }
   if (!game) return;
   if (a === 'setlvl') { game.level = +e.target.getAttribute('data-lv'); game.mapKey = ''; save(K.game, game); showPlay(); }
-  if (a === 'pause' && game.active) { game.paused = now; save(K.game, game); navDisplay(); tick(); }
-  if (a === 'unpause' && game.paused) { game.start += now - game.paused; game.paused = 0; game.lastT = now; save(K.game, game); showPlay(); }
+  if (a === 'pause' && game.active && !game.paused) pauseQuest();
+  if (a === 'unpause' && game.paused) resumeQuest();
   if (a === 'startnow' && game.active) { game.start = now; game.lastT = now; save(K.game, game); tick(); }
   if (a === 'skip' && game.active) { var s = target(); if (s) arrive(s); }
   if (a === 'end' && game.active) finish('Ended early');
@@ -3572,6 +3657,7 @@ $('ov').addEventListener('click', function (e) {
   }
   if (a === 'note' && game.active) { showPlay(); firstClue(); }
 });
+setInterval(function () { var el = $('bxHere'); if (el && window.BX && !$('ov').classList.contains('hidden')) el.innerHTML = BX.here(); }, 1000);
 setInterval(tick, 1000); if (window.BX) setInterval(BX.tick, 1000);
 
 /* ================= start-up ================= */
@@ -4176,7 +4262,7 @@ function hBgStart(msg) {   // Android app: keep following the GPS with the scree
       if (err) { if (err.code === 'NOT_AUTHORIZED') overlay('<h2>Location is off for this app</h2><p>Recording needs location permission.</p><button class="primary" data-ov="locsettings">Open settings</button><button data-ov="close">Not now</button>'); return; }
       if (loc) { gpsErr = 0; onFix({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy, altitude: loc.altitude } }); }
     });
-  }).then(function (id) { hBgId = id; hBgStart.busy = false; }, function () { hBgStart.busy = false; });
+  }).then(function (id) { hBgId = id; hBgStart.busy = false; if (!hk.rec && !(game && game.active && !game.paused)) hBgStop(); }, function () { hBgStart.busy = false; });
 }
 function hBgStop() { if (BGGeo && hBgId) { try { BGGeo.removeWatcher({ id: hBgId }); } catch (e) {} } hBgId = null; }
 function hWakeOn() {
@@ -5432,7 +5518,7 @@ var LOCS = { min: 'Every minute', msg: 'When I send a message', off: 'Don’t sh
 function grpJoin(g) {
   var old = GROUPS[g.gid] || {};
   if (!g.k && old.k) g.k = old.k;
-  GROUPS[g.gid] = Object.assign({ last: '', unread: 0, loc: null, members: {} }, old, g, { on: true, at: Date.now() });
+  GROUPS[g.gid] = Object.assign({ last: '', unread: 0, loc: null, members: {} }, old, g, { on: true, at: Date.now(), lead: !!(old.lead || g.lead) });   // scanning your own quest's code doesn't stop you being its leader
   grpSave(); msgListen(); chatBtns();
   if (!old.on) msgSend(g.gid, { k: 'h' });   // say hello so the others know we're here
   return GROUPS[g.gid];
@@ -5453,6 +5539,7 @@ function grpForHunt(make) {   // the Quest Leader's group for this quest
   if (hunt.g && (!GROUPS[hunt.g] || !GROUPS[hunt.g].on) && (grpKeyOf(hunt.g) || make)) grpJoin({ gid: hunt.g, k: grpKeyOf(hunt.g) || grpSecretNew(), name: hunt.name || 'Dragon quest', kind: 'quest', lead: true, loc: SET.loc.lead });
   return hunt.g;
 }
+function grpLeads() { var g = grpForHunt(true); if (GROUPS[g] && !GROUPS[g].lead) { GROUPS[g].lead = true; grpSave(); } return g; }   // whoever shares the quest's code is its leader
 function grpForScav() {
   if (!SV.g || !grpKeyOf(SV.g)) { SV.g = gidNew(); svSave(); grpJoin({ gid: SV.g, k: grpSecretNew(), name: SV.name || 'On the Hunt', kind: 'scav', lead: true, loc: SET.loc.lead }); }
   if (!GROUPS[SV.g].on) grpJoin({ gid: SV.g, name: SV.name || 'On the Hunt', kind: 'scav', lead: true, loc: SET.loc.lead });
@@ -5526,6 +5613,7 @@ function msgGot(m, via) {
   if (m.la != null && m.lo != null) { mem.la = m.la; mem.lo = m.lo; mem.lt = m.t || Date.now(); }
   if (m.k === 'h' && !m.re) { setTimeout(function () { msgSend(m.g, { k: 'h', re: 1 }); }, 500 + Math.random() * 1500); }   // answer a hello so they see us too
   if (m.k === 'm') {
+    if (g.kind === 'quest' && !g.lead && role === 'player' && BOUNDMSG.test(m.x || '')) { grpSave(); return; }   // who's out of bounds is for the Quest Leader, not the other trackers
     if (m.to && m.to !== DEV && m.to !== myName()) { grpSave(); return; }   // a private message for someone else
     var list = msgsOf(m.g); if (list.some(function (x) { return x.i === m.i || (m.rt && x.rt === m.rt); })) { grpSave(); return; }
     list.push(m); list.sort(function (a, b) { return a.t - b.t; }); msgsSave(m.g, list);
@@ -5622,7 +5710,7 @@ setInterval(function () {
    points stay saved on the phone and go with the next batch, so the leader still gets the whole path. */
 var TRQ = load('ddd.trq') || [], trLast = null, trBusy = false, trSentAt = 0;
 var TR_COLORS = ['#d81b60', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00897b', '#6d4c41', '#3949ab'];
-function trActive() { return !!(game && game.active && hunt.live && hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on); }
+function trActive() { return !!(game && game.active && !game.paused && hunt.live && hunt.g && GROUPS[hunt.g] && GROUPS[hunt.g].on); }
 function trPoint() {
   if (!trActive() || !fix || fix.acc > 100) return;
   var step = Math.max(6.1, fix.acc || 0);   // 20 ft, or the GPS's own uncertainty if that's bigger (no false movement)
@@ -6208,7 +6296,7 @@ function dmRadioSend(c, m) {
   });
 }
 /* receipts: "delivered" when their phone (or radio) got it, "read" when they opened the conversation */
-function dmReadMark(c, mi, tag) { var l = dmMsgs(c.id), hit = false; l.forEach(function (y) { if (y.me && ((mi && y.i === mi) || (tag && y.rt === tag))) { y.st = 'read'; hit = true; } }); if (hit) { dmMsgsSave(c.id, l); dmRefresh(); } }
+function dmReadMark(c, mi, tag) { var l = dmMsgs(c.id), hit = false; l.forEach(function (y) { if (y.me && ((mi && y.i === mi) || (tag && y.rt === tag))) { if (mi && y.st !== 'read' && y.st !== 'delivered') y.via = 'net'; y.st = 'read'; hit = true; } }); if (hit) { dmMsgsSave(c.id, l); dmRefresh(); } }
 function dmReadSend(c) {   // tell them which of their messages I've now seen
   if (SET.rcpt === false || dmOpenId !== c.id || $('ov').classList.contains('hidden') || document.visibilityState !== 'visible') return;
   var l = dmMsgs(c.id), net = [], tags = [];
@@ -6315,15 +6403,16 @@ function brNetIn(env) {   // a locked message with from/to on the outside arrive
   if (rp.to === myId6()) { brOpen(rp); return; }
   if (!SET.bridge) return;
   var to = BRD[rp.to], from = BRD[rp.from];
-  if (!to || !from || !to.mc || !MC) { brLog('\u274c Internet message not passed to radio: ' + (!MC ? 'the bridge radio isn\u2019t connected' : !to || !from ? 'a phone isn\u2019t registered' : to.n + '\u2019s radio is unknown')); return; }
+  var tell = function (ok) { if (from && rp.idx === rp.n - 1) relayPost('jrm' + from.id, JSON.stringify({ v: 1, k: 'bh', to: rp.to, mid: rp.mid, ok: ok ? 1 : 0 })).catch(function () {}); };   // "it reached home": and could I pass it on?
+  if (!to || !from || !to.mc || !MC) { tell(false); brLog('\u274c Internet message not passed to radio: ' + (!MC ? 'the bridge radio isn\u2019t connected' : !to || !from ? 'a phone isn\u2019t registered' : to.n + '\u2019s radio is unknown')); return; }
   dmRadioOnce({ mc: to.mc }, rp.raw).then(function (r) {
-    brStat('dd'); brLog('\u2705 ' + from.n + ' \u2192 ' + to.n + ': internet \u2192 radio');
+    brStat('dd'); brLog('\u2705 ' + from.n + ' \u2192 ' + to.n + ': internet \u2192 radio'); tell(true);
     if (rp.idx !== rp.n - 1 || !r || r.expectedAckCrc == null) return;
     DMACK[r.expectedAckCrc] = function () {   // their radio confirmed: tell the sender
       brPost('jrm' + from.id, JSON.stringify({ v: 1, k: 'bk', to: rp.to, mid: rp.mid }), function () {}, 'Delivered note for ' + from.n);
     };
     setTimeout(function () { delete DMACK[r.expectedAckCrc]; }, 60000);
-  }, function () {});
+  }, function () { tell(false); });
 }
 function brOpen(rp) {   // a message for me that came through the bridge
   var c = ctById6(rp.from); if (!c) return;
@@ -6348,7 +6437,7 @@ function brRcptIn(env) {   // (bridge) pass a delivered/read note down to the se
 function brRcptGot(s, tags) {   // (phone) the bridge's radio says my messages were delivered / read
   Object.keys(CTS).forEach(function (id) {
     var l = dmMsgs(id), hit = false;
-    l.forEach(function (y) { if (y.me && y.rt && tags.indexOf(y.rt) >= 0 && y.st !== 'read') { if (s === 'r') y.st = 'read'; else y.st = 'delivered'; y.via = 'bridge'; hit = true; } });
+    l.forEach(function (y) { if (y.me && y.rt && tags.indexOf(y.rt) >= 0 && y.st !== 'read') { if (y.st !== 'delivered') y.via = 'bridge'; y.st = s === 'r' ? 'read' : 'delivered'; hit = true; } });
     if (hit) dmMsgsSave(id, l);
   });
   dmRefresh();
@@ -6357,17 +6446,24 @@ function brAckGot(env) {   // (phone) the bridge says my message reached their r
   if (!env || typeof env.mid !== 'string') return;
   var c = ctById6(String(env.to || '')); if (!c) return;
   var l = dmMsgs(c.id), hit = false;
-  l.forEach(function (y) { if (y.me && y.bmid === env.mid && y.st !== 'read') { y.st = 'delivered'; y.via = 'bridge'; hit = true; } });
+  l.forEach(function (y) { if (y.me && y.bmid === env.mid && y.st !== 'read' && y.st !== 'delivered') { y.st = 'delivered'; y.via = 'bridge'; hit = true; } });
+  if (hit) { dmMsgsSave(c.id, l); dmRefresh(); }
+}
+function brHomeGot(env) {   // (phone) the bridge says my message reached it, and whether it could pass it on by radio
+  if (!env || typeof env.mid !== 'string') return;
+  var c = ctById6(String(env.to || '')); if (!c) return;
+  var l = dmMsgs(c.id), hit = false;
+  l.forEach(function (y) { if (y.me && y.bmid === env.mid && (y.st === 'sent' || y.st === 'sending' || y.st === 'noreply')) { y.st = env.ok ? 'homesent' : 'homestuck'; y.via = 'bridge'; hit = true; } });
   if (hit) { dmMsgsSave(c.id, l); dmRefresh(); }
 }
 function dmViaBridge(c, mi, byRadio) {   // (phone) send one of my messages again, through the home bridge
   if (!BRIDGE || !rmSealOk(c) || !ME) return Promise.reject();
   var m = dmFind(c, mi); if (!m || m.bv || m.st === 'delivered' || m.st === 'read') return Promise.reject();
   var body = ((m.x || '') + (m.la != null ? ' #pos ' + m.la + ',' + m.lo : '')).trim().slice(0, 200) + (m.rt ? ' ~' + m.rt : '');
-  var mark = function (st, why) { var l = dmMsgs(c.id); l.forEach(function (y) { if (y.i === mi) { y.st = st; y.via = 'bridge'; y.bv = 1; if (pm) y.bmid = pm; y.why = why || ''; } }); dmMsgsSave(c.id, l); dmRefresh(); };
-  var pm = null;
+  var mark = function (st, why) { var l = dmMsgs(c.id); l.forEach(function (y) { if (y.i === mi) { if (/^(delivered|read|athome|homesent|homestuck)$/.test(y.st)) return; y.st = st; y.via = 'bridge'; y.bv = 1; y.bby = by; if (pm) y.bmid = pm; y.why = why || ''; } }); dmMsgsSave(c.id, l); dmRefresh(); };
+  var pm = null, by = !byRadio && netUp() ? 'net' : 'radio', was = m.st;
   return rmSeal(c.pk, body, ME.id, c.id).then(function (parts) {
-    pm = parts.mid;
+    pm = parts.mid; dmMark(c.id, mi, function (y) { y.bmid = pm; });
     var chain = Promise.resolve();
     if (!byRadio && netUp()) {
       parts.forEach(function (pt) { chain = chain.then(function () { return relayPost('jrm' + BRIDGE.id, JSON.stringify({ v: 1, k: 'rx', e: pt })); }); });
@@ -6382,7 +6478,7 @@ function dmViaBridge(c, mi, byRadio) {   // (phone) send one of my messages agai
       });
     }
     throw new Error(byRadio ? (MC ? 'no radio for the bridge' : 'radio off') : 'no way to the bridge');
-  }).catch(function (e) { mark('failed', 'couldn\u2019t reach the home bridge: ' + brWhy(e)); throw e; });
+  }).catch(function (e) { if (was !== 'sent') mark('failed', 'couldn\u2019t reach the home bridge: ' + brWhy(e)); throw e; });
 }
 function brWhy(e) {   // a plain reason the bridge couldn't be reached by radio
   var m = e && e.message;
@@ -6510,7 +6606,7 @@ function dmListen() {
   if (DMES && !!DMES.poll === !!poll) return;
   if (DMES) { try { DMES.close(); } catch (e) {} DMES = null; }
   var since = encodeURIComponent(load(K.dmlast) || '48h'), topic = NTFY + 'jrm' + ME.id;
-  var got = function (d) { if (!d || d.event !== 'message') return; save(K.dmlast, d.id); var env = null; try { env = JSON.parse(d.message); } catch (e) { return; } if (env && env.k === 'rx') { brNetIn(env); return; } if (env && env.k === 'bk') { brAckGot(env); return; } if (env && env.k === 'bd') { brRcptIn(env); return; } dmNetGot(env); };
+  var got = function (d) { if (!d || d.event !== 'message') return; save(K.dmlast, d.id); var env = null; try { env = JSON.parse(d.message); } catch (e) { return; } if (env && env.k === 'rx') { brNetIn(env); return; } if (env && env.k === 'bk') { brAckGot(env); return; } if (env && env.k === 'bh') { brHomeGot(env); return; } if (env && env.k === 'bd') { brRcptIn(env); return; } dmNetGot(env); };
   if (poll || typeof EventSource === 'undefined') {
     var run = function () { relayGet(topic + '/json?poll=1&since=' + encodeURIComponent(load(K.dmlast) || '48h')).then(function (t) { t.split('\n').forEach(function (l) { try { got(JSON.parse(l)); } catch (e) {} }); }).catch(function () {}); };
     var slow = !(RELAY.native && !(bsOn() && SET.bs && SET.bs.poll)), lastRun = Date.now();
@@ -6546,7 +6642,7 @@ function dmNetGot(env) {
     if (p.adv) c.adv = p.adv;
     if (c.adv && MC && c.inRadio !== (MYRADIO && MYRADIO.mc)) MC.importContact(b64u8(c.adv)).then(function () { c.inRadio = MYRADIO && MYRADIO.mc; ctsSave(); }, function () {});
     if (p.k === 'm') { var isNew = !dmMsgs(c.id).some(function (x) { return x.i === p.i; }); dmStore(c, { i: sStr(p.i, 80), rt: sStr(p.rt, 4), t: sNum(p.t, 0, 9e15, Date.now()), x: sStr(p.x, 2000), la: sLat(p.la) ? +p.la : undefined, lo: sLon(p.lo) ? +p.lo : undefined, via: 'net' }); if (isNew) dmNetSend(c, { k: 'a', s: 'd', i: [p.i] }).catch(function () {}); dmReadSend(c); }
-    else if (p.k === 'a') { if (c.nmiss) { c.nmiss = 0; ctsSave(); } sArr(p.t, 60).forEach(function (tg) { if (p.s === 'r') dmReadMark(c, null, sStr(tg, 4)); }); sArr(p.i, 60).forEach(function (mi) { if (p.s === 'r') dmReadMark(c, sStr(mi, 80)); else dmMark(c.id, sStr(mi, 80), function (y) { if (y.me && y.st !== 'read') y.st = 'delivered'; }); }); }
+    else if (p.k === 'a') { if (c.nmiss) { c.nmiss = 0; ctsSave(); } sArr(p.t, 60).forEach(function (tg) { if (p.s === 'r') dmReadMark(c, null, sStr(tg, 4)); }); sArr(p.i, 60).forEach(function (mi) { if (p.s === 'r') dmReadMark(c, sStr(mi, 80)); else dmMark(c.id, sStr(mi, 80), function (y) { if (y.me && y.st !== 'read') { if (y.st !== 'delivered') y.via = 'net'; y.st = 'delivered'; } }); }); }
     else if (p.k === 'e' || p.k === 'd') {   // they edited or deleted one of their own messages
       var l = dmMsgs(c.id), hit = false;
       dmApplyCtl(c, p.k, p.i, p.rt, p.x);
@@ -6573,7 +6669,7 @@ function dmToast(c, txt) {
 }
 function dmHow(c) {   // which way a message to c goes right now
   var pref = c.via || 'auto', radio = !!(MC && c.mc), net = !c.radioOnly && !!c.pk;
-  if (pref === 'radio') return radio ? 'radio' : 'none-radio';
+  if (pref === 'radio') return radio ? 'radio' : net ? 'net' : 'none-radio';   // radio picked but not connected: don't get stuck, go by internet
   if (pref === 'net') return net ? 'net' : 'none-net';
   return radio ? 'radio' : net ? 'net' : 'none';
 }
@@ -6588,18 +6684,21 @@ function dmSend(c, x, withLoc) {
   var byRadio = function () { return dmRadioSend(c, m).then(function () { mark('sent', 'radio'); }, function (e) {
     var why = e && e.code === 'timeout' ? 'your radio didn\u2019t answer' : e && e.code === 'none' ? 'your radio isn\u2019t connected' : RADIO_ERR[e && e.code] || ('radio error ' + (e && e.code));
     var l2 = dmMsgs(c.id); l2.forEach(function (y) { if (y.i === m.i) y.why = why; }); dmMsgsSave(c.id, l2); throw e; }); };
+  var canNet = !!c.pk && !c.radioOnly;
+  var later = function () { if (canNet && !DMQ.some(function (q) { return q.body.i === m.i; })) { DMQ.push({ id: c.id, body: body }); dmqSave(); } return Promise.reject(); };   // keep it and send it by itself when there's a signal
   var recent = how === 'radio' && c.rmiss && Date.now() - c.rmiss < 20 * 60000;   // their radio didn't answer a little while ago
   if (recent && ((netUp() && c.pk && !c.radioOnly) || (BRIDGE && rmSealOk(c)))) {
     if (netUp() && c.pk && !c.radioOnly) { m.via = 'net'; mark('sending', 'net'); }
     var viaB = function () { dmMark(c.id, m.i, function (y) { y.st = 'noreply'; }); dmMaybeBridge(c, m.i, true); };
-    if (netUp() && c.pk && !c.radioOnly) byNet().catch(function () { if (BRIDGE && rmSealOk(c)) viaB(); else mark('failed'); }); else viaB();
+    if (netUp() && c.pk && !c.radioOnly) byNet().catch(function () { if (BRIDGE && rmSealOk(c)) viaB(); else later().catch(function () { mark('waiting'); }); }); else viaB();
     // check now and then whether their radio is back
     if (MC && c.mc && Date.now() - (c.rprobe || 0) > 5 * 60000) { c.rprobe = Date.now(); dmRadioOnce(c, '#ping').then(function (r) { if (r && r.expectedAckCrc != null) DMACK[r.expectedAckCrc] = function () { c.rmiss = 0; ctsSave(); }; }, function () {}); }
     return;
   }
-  var p = how === 'radio' ? byRadio().catch(function () { return c.pk && !c.radioOnly && navigator.onLine && (c.via || 'auto') === 'auto' ? byNet() : Promise.reject(); })
-    : how === 'net' ? byNet().catch(function () { if (MC && c.mc && (c.via || 'auto') === 'auto') return byRadio(); DMQ.push({ id: c.id, body: body }); dmqSave(); return Promise.reject(); })
+  var p = how === 'radio' ? byRadio().catch(function () { return canNet && navigator.onLine ? byNet().catch(later) : later(); })
+    : how === 'net' ? byNet().catch(function () { return MC && c.mc && (c.via || 'auto') !== 'net' ? byRadio().catch(later) : later(); })
     : Promise.reject();
+  if (how === 'none-radio' || how === 'none') dmMark(c.id, m.i, function (y) { y.why = 'your radio isn\u2019t connected'; });
   p.then(function () {   // sent by internet: if their phone doesn't confirm, they may only have a radio, so try the bridge
     var mm = dmFind(c, m.i); if (!(mm && mm.via === 'net' && BRIDGE && rmSealOk(c))) return;
     if (c.nmiss && Date.now() - c.nmiss < 20 * 60000) { dmMaybeBridge(c, m.i); return; }   // their phone didn't confirm a little while ago: send through the bridge right away too
@@ -6616,7 +6715,7 @@ setInterval(function () {   // messages that waited for a signal
     var b = q.body, ctl = b.k === 'e' || b.k === 'd';
     var viaRadio = ctl && MC && c.mc && b.rt && (c.via || 'auto') !== 'net';
     var p = viaRadio ? dmRadioText(c, '#' + b.k + ' ' + b.rt + (b.k === 'e' ? ' ' + String(b.x || '').slice(0, rmSealOk(c) ? 240 : 130) : '')) : navigator.onLine ? dmNetSend(c, b) : Promise.reject();
-    p.then(function () { if (!ctl) { var l = dmMsgs(c.id); l.forEach(function (y) { if (y.i === b.i) { y.st = 'sent'; y.via = 'net'; } }); dmMsgsSave(c.id, l); dmRefresh(); } }, function () { DMQ.push(q); dmqSave(); });
+    p.then(function () { if (!ctl) { var l = dmMsgs(c.id); l.forEach(function (y) { if (y.i === b.i && (y.st === 'waiting' || y.st === 'failed' || y.st === 'sending')) { y.st = 'sent'; y.via = 'net'; y.why = ''; } }); dmMsgsSave(c.id, l); dmRefresh(); } }, function () { DMQ.push(q); dmqSave(); });
   });
   dmqSave();
 }, 20000);
@@ -6664,6 +6763,7 @@ function dmEditSave(c, i) {
 }
 function dmDelMsg(c, i, all) {
   var mm = dmFind(c, i), l = dmMsgs(c.id).filter(function (m) { return m.i !== i; }); dmMsgsSave(c.id, l);
+  DMQ = DMQ.filter(function (q) { return !(q.id === c.id && q.body.k === 'm' && q.body.i === i); }); dmqSave();   // still waiting: don't send it later
   if (all) dmSendCtl(c, { k: 'd', i: i, rt: mm && mm.rt, n: myName() });
   var last = l[l.length - 1]; c.lx = last ? (last.x || 'Location').slice(0, 60) : ''; ctsSave();
   dmOpen(c.id);
@@ -6825,8 +6925,8 @@ function dmRefresh() {
   var l = dmMsgs(c.id);
   el.innerHTML = l.length ? l.map(function (m) {
     var st = m.st === 'failed' ? ' · <span style="color:#b3261e">not sent' + (m.why ? ': ' + esc(m.why) : '') + '</span>' : m.st === 'sending' ? ' · sending…' : m.st === 'waiting' ? ' · waiting to send' + (m.why ? ': ' + esc(m.why) : '') :
-      m.st === 'read' ? ' · <span style="color:#1f5fa8">read \u2713\u2713</span>' : m.st === 'delivered' ? ' · delivered \u2713' + (m.via === 'bridge' ? ' through home' : '') : m.st === 'athome' ? ' · reached home, on its way' : m.me && m.via === 'bridge' && m.st === 'sent' ? ' · sent through home' : m.me && m.via === 'net' && m.st === 'sent' ? ' · sent' : m.st === 'noreply' ? ' · <span style="color:#b3261e">their radio didn\u2019t answer</span>' : m.me && m.via === 'radio' && m.st === 'sent' ? ' · sent, waiting for their radio' : '';
-    return '<div class="msg dmmsg' + (m.me ? ' mine' : '') + '" data-ov="dmmsg" data-mi="' + esc(m.i) + '"><div class="msgwho">' + (m.me ? 'Me' : esc(c.n)) + ' · ' + esc(new Date(m.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (m.via === 'radio' ? 'radio' : m.via === 'bridge' ? 'through home' : 'internet') + (m.lk ? ' \ud83d\udd12' : '') + (m.ed ? ' · edited' : '') + st + '</div>' +
+      m.st === 'read' ? ' · <span style="color:#1f5fa8">read \u2713\u2713</span>' : m.st === 'delivered' ? ' · delivered \u2713' : m.st === 'athome' ? ' · reached home' : m.st === 'homesent' ? ' · home passed it on, waiting for their radio' : m.st === 'homestuck' ? ' · <span style="color:#b3261e">reached home, but home couldn\u2019t pass it on</span>' : m.me && m.via === 'bridge' && m.st === 'sent' ? ' · sent, no answer yet from their phone or home' : m.me && m.via === 'net' && m.st === 'sent' ? ' · sent' : m.st === 'noreply' ? ' · <span style="color:#b3261e">their radio didn\u2019t answer</span>' : m.me && m.via === 'radio' && m.st === 'sent' ? ' · sent, waiting for their radio' : '';
+    return '<div class="msg dmmsg' + (m.me ? ' mine' : '') + '" data-ov="dmmsg" data-mi="' + esc(m.i) + '"><div class="msgwho">' + (m.me ? 'Me' : esc(c.n)) + ' · ' + esc(new Date(m.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (m.via === 'radio' ? 'radio' : m.via === 'bridge' ? (!m.me || /^(delivered|read|athome|homesent|homestuck)$/.test(m.st) ? 'through home' : m.bby === 'radio' ? 'radio' : 'internet') : 'internet') + (m.lk ? ' \ud83d\udd12' : '') + (m.ed ? ' · edited' : '') + st + '</div>' +
       '<div class="msgtxt">' + esc(m.x || '') + (m.la != null ? (m.x ? '<br>' : '') + '<button class="small dmlocbtn" data-ov="dmmap" data-mi="' + esc(m.i) + '"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> See on map' + (fix ? ' \u00b7 ' + fmtDist(dist(fix, { lat: m.la, lon: m.lo })) + ' ' + cardinal(bearing(fix, { lat: m.la, lon: m.lo })) : '') + '</button>' : '') + '</div></div>';
   }).join('') : '<p class="hint">No messages yet.</p>';
   el.scrollTop = el.scrollHeight;
@@ -7226,7 +7326,9 @@ function dataOK(what, bytes, go) {
 
 function settingsApply() {
   var b = document.body;
+  var wasDark = b.classList.contains('bs-dark');
   b.classList.toggle('bs-dark', bsOn() && SET.bs.dark);
+  if (b.classList.contains('bs-dark') !== wasDark) skyTick(true);   // redraw the home screen's picture the other way
   b.classList.toggle('bs-map', bsOn() && SET.bs.map);
   b.classList.toggle('bs-anim', bsOn() && SET.bs.anim);
   $('setBtn').innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg> Settings' + (bsOn() ? ' \u00b7 battery saver on' : '') + (SET.ds.on ? ' \u00b7 data saver on' : '');
@@ -7282,6 +7384,7 @@ function showSettings(msg) {
         : '<p class="hint">No dragons on this phone yet.</p>');
     })() +
     (window.BX ? sec('box', '<svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Dragon boxes', BX.settings()) : '') +
+    (NPin ? sec('pin', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Pin the app', '<p class="hint">Keeps the app on the screen, so players can\u2019t switch to anything else. If the quest has a parent code, you need it to unpin. Pin it here rather than with Android\u2019s own pin button, so the app can always unpin itself.</p><div class="row"><button class="small" data-ov="pinapp">Pin the app</button><button class="small" data-ov="unpinask">Unpin the app</button></div>') : '') +
     sec('lochist', '<svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg> Location history',
       '<label>Keep my recorded hikes, quest logs and collected routes</label><select data-set="locKeep">' + LOCKEEP.map(function (o) { return '<option value="' + o[0] + '"' + ((+SET.locKeep || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<p class="hint">Older ones are deleted automatically. Other people\u2019s live positions and trails are always deleted after 2 days.</p>' +
@@ -7721,7 +7824,7 @@ function handleBack() {
 fetch('art/dragons/catalog.txt', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
   .then(function (t) { Dragons.setLibrary(t); if (!$('sharePanel').classList.contains('hidden')) renderLibrary(); });
 if (game && game.qs) game.qs = game.qs.map(function (x) { return x === 'offered' ? 'new' : x; });
-if (game && game.active && game.order && (game.recall || game.order[game.idx] != null)) { showPlay(); handleIncoming(); if ((game.recall || game.warn5) && game.base) wayShow(game.base, 'Back to the start', 'recall'); }
+if (game && game.active && game.order && (game.recall || game.order[game.idx] != null)) { showPlay(); handleIncoming(); if ((game.recall || game.warn5) && game.base && !game.paused) wayShow(game.base, 'Back to the start', 'recall'); }
 else if (!handleIncoming()) {
   setRole(role);
   var tabBack = null; try { tabBack = JSON.parse(sessionStorage.getItem('ddd.tab')); sessionStorage.removeItem('ddd.tab'); } catch (e) {}
@@ -7730,7 +7833,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 75, APP_DATE = 'Dec 25, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 80, APP_DATE = 'Dec 25, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/boxes.js', './lib/boxsounds.mp3', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----

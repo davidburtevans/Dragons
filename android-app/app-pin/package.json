@@ -1,0 +1,7 @@
+{
+  "name": "jackrabbit-app-pin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jackrabbit's own small add-on: pins the app to the screen and unpins it again.",
+  "capacitor": { "android": { "src": "android" } }
+}
