@@ -7430,7 +7430,8 @@ document.addEventListener('change', function (e) {
   var nm = $('setName'); if (nm) SET.name = nm.value.trim();
   setPut(path, v); setSave();
   if (path === 'notif' && v !== 'off') notifAsk();
-  if (path === 'bs.on') { bsManual = true; }
+  if (path === 'bs.on') { bsManual = true; SET.bs.autoOn = false; setSave(); }   // turned on by hand: only a hand turns it off
+  if (path === 'bs.auto') bsCheck();
   settingsApply(); chatBtns();
   if (path === 'via' || path === 'bs.on' || path === 'ds.on') showSettings();
 });
@@ -7454,15 +7455,20 @@ if (NATIVE && NNotif && NNotif.addListener) try { NNotif.addListener('localNotif
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.t === 'openchat' && e.data.gid) openFromNote(e.data.gid); });
 
 /* ---- battery saver ---- */
-var bsManual = false;
+/* It turns itself on when the battery is low, and off again once the phone is charging or has clearly been charged
+   (which may have happened while the app was closed). A choice made by hand wins until the next charge. */
+var bsManual = false, bsCheck = function () {};
 if (navigator.getBattery) navigator.getBattery().then(function (bat) {
-  var check = function () {
-    if (!SET.bs.auto || bsManual) return;
-    var low = !bat.charging && bat.level * 100 <= SET.bs.auto;
-    if (low && !SET.bs.on) { SET.bs.on = true; SET.bs.autoOn = true; setSave(); settingsApply(); msgToastLocal('<svg class="ico" aria-hidden="true"><use href="#i-battery"/></svg> Battery is low (' + Math.round(bat.level * 100) + '%), so battery saver is on. Settings to change it.'); }
-    if (bat.charging && SET.bs.on && SET.bs.autoOn) { SET.bs.on = false; SET.bs.autoOn = false; setSave(); settingsApply(); }
+  bsCheck = function () {
+    var pct = Math.round(bat.level * 100), auto = +SET.bs.auto || 0, fresh = bat.charging || pct > auto + 5;
+    if (fresh) bsManual = false;
+    if (SET.bs.on && SET.bs.autoOn && fresh) { SET.bs.on = false; SET.bs.autoOn = false; setSave(); settingsApply(); return; }
+    if (!auto || bsManual || SET.bs.on || bat.charging || pct > auto) return;
+    SET.bs.on = true; SET.bs.autoOn = true; setSave(); settingsApply(); msgToastLocal('<svg class="ico" aria-hidden="true"><use href="#i-battery"/></svg> Battery is low (' + pct + '%), so battery saver is on. Settings to change it.');
   };
-  bat.addEventListener('levelchange', check); bat.addEventListener('chargingchange', check); check();
+  var look = function () { bsCheck(); };
+  bat.addEventListener('levelchange', look); bat.addEventListener('chargingchange', look); look();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });   // coming back to the app
 }).catch(function () {});
 /* the black screen after a while without touching the phone */
 var idleT = null;
@@ -7833,7 +7839,7 @@ else if (!handleIncoming()) {
   if (movedMsg) movedNote(movedMsg);
 }
 /* version line: keep APP_VERSION the same as the number in sw.js */
-var APP_VERSION = 80, APP_DATE = 'Dec 25, 2026';   // keep the same as version.json and the number in sw.js
+var APP_VERSION = 81, APP_DATE = 'Dec 26, 2026';   // keep the same as version.json and the number in sw.js
 var APP_FILES = ['./', './index.html', './sw.js', './manifest.json', './lib/dragons.js', './lib/wmm.js', './lib/pako.js', './lib/jsqr.js', './lib/meshcore.js', './lib/boxes.js', './lib/boxsounds.mp3', './lib/qrcode.js', './lib/leaflet.js', './lib/leaflet.css'];
 /* how much this app is storing on the phone, and a way to clear the saved maps */
 /* ---- where you've been: how long the phone keeps it ----
