@@ -1,7 +1,7 @@
 {
   "name": "jackrabbit-app-pin",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Jackrabbit's own small add-on: pins the app to the screen and unpins it again.",
+  "description": "Jackrabbit's own small add-on: pins the app to the screen and unpins it again, and finds the Dragon Lair on the home Wi-Fi.",
   "capacitor": { "android": { "src": "android" } }
 }
